@@ -123,7 +123,13 @@
     var selMuscleState = React.useState(null);
     var selMuscle = selMuscleState[0], setSelMuscle = selMuscleState[1];
     var heatmapData = PT.computeMuscleHeatmap(state, hmTf);
+    var radarData = PT.computeMuscleRadar(state, hmTf);
+    var last7Days = PT.getLast7DaysActivity(state);
     var selMuscleInfo = selMuscle && heatmapData.muscles[selMuscle] ? heatmapData.muscles[selMuscle] : null;
+    var workedList = Object.keys(heatmapData.muscles).map(function (k) { return heatmapData.muscles[k]; })
+      .filter(function (m) { return m.effectiveSets > 0; })
+      .sort(function (a, b) { return b.effectiveSets - a.effectiveSets; })
+      .slice(0, 6);
 
     var bwState = React.useState("");
     var bwInput = bwState[0], setBwInput = bwState[1];
@@ -193,21 +199,43 @@
         </div>
 
 
-        {/* Interactive Hevy-Style Front + Back Human Anatomy Muscle Heatmap */}
+        {/* Hevy-Style 7-Day Activity Strip */}
+        <div className="card stack-sm" data-testid="seven-day-strip" style={{ padding: "14px 14px" }}>
+          <div className="row-between">
+            <span className="eyebrow" style={{ color: "var(--text-2)" }}>Last 7 Days Activity</span>
+            <span className="body-xs tabular">
+              {last7Days.filter(function (d) { return d.trained; }).length} strength · {last7Days.filter(function (d) { return d.cardio; }).length} cardio
+            </span>
+          </div>
+          <div className="seven-day-grid">
+            {last7Days.map(function (d) {
+              return (
+                <div key={d.iso} className={"day-pill" + (d.isToday ? " today" : "") + (d.trained ? " trained" : "")}>
+                  <span className="day-dow">{d.dow}</span>
+                  <span className="day-num tabular">{d.dayNum}</span>
+                  <span className="day-dot" style={{ background: d.trained ? "#FF5A1F" : d.cardio ? "#10B981" : "transparent" }} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Unified 5-Timeframe Anatomy Heatmap, Balance & Muscle Distribution Card */}
         <div className="card-elevated stack-md" data-testid="muscle-heatmap-card">
           <div className="row-between">
             <div>
               <div className="eyebrow" style={{ color: "var(--accent)" }}>Anatomy &amp; Balance</div>
               <h2 className="h3" style={{ marginTop: "2px" }}>Muscle Heatmap</h2>
             </div>
-            <span className="badge badge-cobalt tabular">
-              {heatmapData.sessionCount} {heatmapData.sessionCount === 1 ? "session" : "sessions"}
+            <span className={"badge " + (heatmapData.balanceTone === "green" ? "badge-green" : heatmapData.balanceTone === "amber" ? "badge-amber" : "badge-cobalt")} data-testid="balance-status-badge">
+              {heatmapData.balanceStatus}
             </span>
           </div>
 
-          {/* 4 Timeframe Selector Pills */}
-          <div className="segmented" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+          {/* Unified 5-Timeframe Selector (syncs Heatmap, Radar Chart & Balance Insight) */}
+          <div className="segmented" style={{ gridTemplateColumns: "repeat(5, 1fr)", gap: "3px" }}>
             {[
+              { id: "2d",    label: "2 Days" },
               { id: "last3", label: "Last 3" },
               { id: "7d",    label: "7 Days" },
               { id: "30d",   label: "30 Days" },
@@ -219,7 +247,7 @@
                   type="button"
                   data-testid={"heatmap-tf-" + tf.id}
                   className={"seg-btn" + (hmTf === tf.id ? " active" : "")}
-                  style={{ fontSize: "12.5px" }}
+                  style={{ fontSize: "11.5px", minHeight: "38px", padding: "0 2px" }}
                   onClick={function () { setHmTf(tf.id); setSelMuscle(null); }}
                 >
                   {tf.label}
@@ -286,10 +314,42 @@
             </div>
           )}
 
-          {/* Smart Muscle Balance Coach Insight */}
+          {/* Smart Muscle Balance Coach Insight (Even vs Skewed) */}
           <div className="coach-note" data-testid="muscle-balance-insight">
-            {heatmapData.balanceInsight}
+            <strong>{heatmapData.balanceStatus}</strong> ({heatmapData.sessionCount} {heatmapData.sessionCount === 1 ? "session" : "sessions"}): {heatmapData.balanceInsight}
           </div>
+
+          <div className="divider" />
+
+          {/* 6-Axis Muscle Distribution Radar Chart (Synced to Same Timeframe) */}
+          <div className="stack-sm" style={{ gap: "8px" }}>
+            <div className="row-between">
+              <h3 className="h3" style={{ fontSize: "16px" }}>Muscle Distribution</h3>
+              <span className="body-xs">Current vs. prior window</span>
+            </div>
+            <PT.MuscleRadarChart radar={radarData} />
+          </div>
+
+          {/* Set Count per Muscle Group Breakdown */}
+          {workedList.length > 0 && (
+            <div className="stack-sm" data-testid="muscle-set-counts" style={{ gap: "7px", paddingTop: "4px" }}>
+              <div className="eyebrow" style={{ color: "var(--text-2)" }}>Effective Sets by Muscle Group</div>
+              {workedList.map(function (m) {
+                var pct = heatmapData.maxSets > 0 ? Math.min(100, Math.round((m.effectiveSets / heatmapData.maxSets) * 100)) : 0;
+                return (
+                  <div key={m.id} className="stack-sm" style={{ gap: "3px" }}>
+                    <div className="row-between body-xs">
+                      <span style={{ fontWeight: 700, color: "var(--text)" }}>{m.label}</span>
+                      <span className="tabular" style={{ fontWeight: 700, color: "var(--accent)" }}>{m.effectiveSets} sets</span>
+                    </div>
+                    <div className="prog-track" style={{ height: "6px" }}>
+                      <div className="prog-fill" style={{ width: pct + "%" }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Movement Pattern Area-Filled Trend */}

@@ -869,6 +869,54 @@ html[data-theme="dark"] {
   border-color: var(--accent);
 }
 
+
+/* ── SCULPTED ANATOMY GRADIENTS & 7-DAY ACTIVITY STRIP ── */
+:root {
+  --anat-grad-hi: #F1F5F9;
+  --anat-grad-lo: #CBD5E1;
+}
+html[data-theme="dark"] {
+  --anat-grad-hi: #334155;
+  --anat-grad-lo: #0F172A;
+}
+.seven-day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px 6px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.day-pill.today {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+.day-pill.trained {
+  border-color: rgba(255, 90, 31, 0.35);
+}
+.day-dow {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.day-num {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.day-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+}
+
   </style>
 </head>
 <body>
@@ -1750,6 +1798,114 @@ html[data-theme="dark"] {
     };
   }
 
+
+  // ── "TELL COACH / ADJUST TODAY" NATURAL LANGUAGE PARSER & SESSION ADAPTER ──
+  var HIGH_IMPACT_IDS = { home_emom_cardio: true, gym_kb_swing: true };
+  var FLOOR_EXERCISE_IDS = {
+    home_glute_bridge: true, home_single_leg_bridge: true, home_hamstring_walkout: true,
+    home_pushup: true, home_decline_pushup: true, home_floor_squeeze: true,
+    home_pike_pushup: true, home_prone_ytw: true, home_floor_pullover: true,
+    home_superman_pull: true, gym_dead_bug: true, gym_plank: true,
+    home_dead_bug: true, home_plank: true, home_side_plank: true
+  };
+  var NO_FLOOR_SWAP = {
+    home_glute_bridge: "home_reverse_lunge",
+    home_single_leg_bridge: "home_split_squat",
+    home_hamstring_walkout: "home_reverse_lunge",
+    home_pushup: "home_incline_pushup",
+    home_decline_pushup: "home_incline_pushup",
+    home_floor_squeeze: "home_incline_pushup",
+    home_pike_pushup: "home_wall_slide",
+    home_prone_ytw: "home_towel_row",
+    home_floor_pullover: "home_towel_row",
+    home_superman_pull: "home_wall_slide",
+    gym_dead_bug: "gym_pallof_press",
+    gym_plank: "gym_pallof_press",
+    home_dead_bug: "home_march_hold",
+    home_plank: "home_march_hold",
+    home_side_plank: "home_march_hold"
+  };
+
+  function parseCoachNote(text, baseChips) {
+    var raw = String(text || "").trim();
+    var lower = raw.toLowerCase();
+    var chips = baseChips || {};
+    var out = {
+      note: raw,
+      noJumping: !!chips.noJumping,
+      skipAbs: !!chips.skipAbs,
+      noFloor: !!chips.noFloor,
+      gentle: !!chips.gentle,
+      focus: chips.focus || "planned" // planned | upper | lower | core | arms
+    };
+
+    if (!lower) return out;
+
+    // Jumping / impact / heavy or spicy meal / stomach discomfort
+    if (/(no jump|no jumping|avoid jump|without jump|no impact|low impact|no plyo|no burpee|spicy|heavy meal|ate heavy|ate something heavy|full stomach|bloated|nausea|stomach)/.test(lower)) {
+      out.noJumping = true;
+    }
+
+    // Skip abs / core / abdomen discomfort
+    var mentionsAb = /(abs|abdomen|abdominal|core|stomach|belly)/.test(lower);
+    var negAb = /(skip|avoid|no |not feeling|isn't feeling|isnt feeling|doesn't feel|doesnt feel|aside from|except|sore|hurt|off|heavy|spicy|bloated|upset|leave out|without)/.test(lower);
+    if ((mentionsAb && negAb) || /(spicy|heavy meal|ate heavy|ate something heavy|full stomach|bloated|nausea)/.test(lower)) {
+      out.skipAbs = true;
+    }
+
+    // No floor work
+    if (/(no floor|off the floor|standing only|don't want to lie|dont want to lie|no lying|stay standing|skip floor)/.test(lower)) {
+      out.noFloor = true;
+    }
+
+    // Gentle / light / tired
+    if (/(gentle|light day|take it easy|go easy|low energy|tired|exhausted|sluggish|not feeling great|rough day|easy day)/.test(lower)) {
+      out.gentle = true;
+    }
+
+    // Focus overrides (only if not explicitly negated and user didn't already pick a non-planned chip)
+    if (out.focus === "planned") {
+      if (/(focus on upper|upper body|do upper|just upper|only upper)/.test(lower) && !/(no upper|skip upper|avoid upper)/.test(lower)) {
+        out.focus = "upper";
+      } else if (/(focus on lower|lower body|leg day|focus on legs|do legs|just legs)/.test(lower) && !/(no legs|skip legs|avoid legs|no lower)/.test(lower)) {
+        out.focus = "lower";
+      } else if (/(arms|shoulders|biceps|triceps)/.test(lower) && !/(no arms|skip arms|avoid arms|shoulder pain|shoulder hurt)/.test(lower)) {
+        out.focus = "arms";
+      } else if (mentionsAb && !negAb && /(focus|want to do|work on|hit|train|more)/.test(lower)) {
+        out.focus = "core";
+      }
+    }
+
+    return out;
+  }
+
+  var FOCUS_SLOTS = {
+    upper: [
+      { pattern: "horizontal_push", gymId: "gym_db_bench",     homeId: "home_pushup",      sets: 3, main: true },
+      { pattern: "horizontal_pull", gymId: "gym_cable_row",    homeId: "home_towel_row",   sets: 3, main: true },
+      { pattern: "vertical_push",   gymId: "gym_db_ohp",       homeId: "home_pike_pushup", sets: 3, main: true },
+      { pattern: "vertical_pull",   gymId: "gym_lat_pulldown", homeId: "home_floor_pullover", sets: 3, main: false }
+    ],
+    lower: [
+      { pattern: "squat", gymId: "gym_goblet_squat",  homeId: "home_bw_squat",          sets: 3, main: true },
+      { pattern: "hinge", gymId: "gym_db_rdl",        homeId: "home_single_leg_bridge", sets: 3, main: true },
+      { pattern: "lunge", gymId: "gym_reverse_lunge", homeId: "home_reverse_lunge",     sets: 3, main: true },
+      { pattern: "core",  gymId: "gym_pallof_press",  homeId: "home_march_hold",        sets: 2, main: false }
+    ],
+    core: [
+      { pattern: "core", gymId: "gym_dead_bug",     homeId: "home_dead_bug",   sets: 3, main: true },
+      { pattern: "core", gymId: "gym_pallof_press", homeId: "home_side_plank", sets: 3, main: true },
+      { pattern: "core", gymId: "gym_plank",        homeId: "home_plank",      sets: 3, main: true },
+      { pattern: "conditioning", gymId: "gym_incline_walk", homeId: "home_brisk_walk", sets: 1, main: false }
+    ],
+    arms: [
+      { pattern: "vertical_push",   gymId: "gym_db_ohp",       homeId: "home_pike_pushup", sets: 3, main: true },
+      { pattern: "horizontal_push", gymId: "gym_incline_db_press", homeId: "home_pushup",  sets: 3, main: true },
+      { pattern: "horizontal_pull", gymId: "gym_face_pull",    homeId: "home_prone_ytw",   sets: 3, main: true },
+      { pattern: "vertical_pull",   gymId: "gym_neutral_pulldown", homeId: "home_towel_row", sets: 3, main: false }
+    ]
+  };
+
   function buildSessionPlan(state, opts) {
     opts = opts || {};
     var today = opts.todayISO || localISO();
@@ -1766,12 +1922,25 @@ html[data-theme="dark"] {
     var gapInfo = getLastWorkoutGap(state, today);
     var isReEntry = gapInfo.isReEntry;
     var activePain = getActivePainJoints(state);
+    var adj = opts.coachAdjust ? parseCoachNote(opts.coachAdjust.note, opts.coachAdjust) : null;
+    var isGentle = readiness === "low_energy" || !!(adj && adj.gentle);
+
+    // Apply optional focus override (Upper / Lower / Core / Arms) or use planned day slots
+    var slots = (adj && adj.focus && adj.focus !== "planned" && FOCUS_SLOTS[adj.focus])
+      ? FOCUS_SLOTS[adj.focus].slice()
+      : dayDef.slots.slice();
+
+    if (adj && adj.skipAbs) {
+      slots = slots.filter(function (s) { return s.pattern !== "core"; });
+      if (slots.length < 3) {
+        slots.push({ pattern: "horizontal_pull", gymId: "gym_face_pull", homeId: "home_wall_slide", sets: 2, main: false });
+      }
+    }
 
     // Filter slots for Express 25-min mode (keep 3 primary compound slots)
-    var slots = dayDef.slots.slice();
     if (readiness === "express") {
       slots = slots.filter(function (s) { return s.main; }).slice(0, 3);
-    } else if (readiness === "low_energy" || isReEntry) {
+    } else if (isGentle || isReEntry) {
       slots = slots.filter(function (s) { return !s.finisher; });
     }
 
@@ -1781,6 +1950,24 @@ html[data-theme="dark"] {
       var exId = (state.exerciseSwaps && state.exerciseSwaps[swapKey]) ||
         (location === "home" ? (prog.homeExId || slot.homeId) : slot.gymId);
       var ex = EXERCISES[exId] || EXERCISES[location === "home" ? slot.homeId : slot.gymId];
+
+      // Apply "Tell Coach / Adjust Today" exercise swaps (no jumping / no floor)
+      var coachSwappedReason = null;
+      if (adj && adj.noJumping && HIGH_IMPACT_IDS[ex.id]) {
+        var lowImpactId = location === "gym" ? "gym_incline_walk" : "home_brisk_walk";
+        if (ex.pattern === "hinge") lowImpactId = location === "gym" ? "gym_db_rdl" : "home_glute_bridge";
+        if (EXERCISES[lowImpactId]) {
+          coachSwappedReason = "Low-impact swap";
+          ex = EXERCISES[lowImpactId];
+        }
+      }
+      if (adj && adj.noFloor && FLOOR_EXERCISE_IDS[ex.id]) {
+        var standId = NO_FLOOR_SWAP[ex.id];
+        if (standId && EXERCISES[standId]) {
+          coachSwappedReason = "Standing/no-floor swap";
+          ex = EXERCISES[standId];
+        }
+      }
 
       // Auto-swap if active pain flag conflicts with this exercise's joint load
       var painSwappedFrom = null;
@@ -1793,13 +1980,13 @@ html[data-theme="dark"] {
         }
       }
 
-      // Compute sets: base + mesocycle week modifier + readiness/re-entry scaling
+      // Compute sets: base + mesocycle week modifier + readiness/re-entry/gentle scaling
       var sets = slot.sets;
       if (slot.main && !ex.timedMinutes) {
         sets += weekMeta.setMod;
       }
       if (isReEntry && !ex.timedMinutes) sets = Math.max(2, sets - 1);
-      if (readiness === "low_energy" && !ex.timedMinutes) sets = Math.max(2, sets - 1);
+      if (isGentle && !ex.timedMinutes) sets = Math.max(2, sets - 1);
       if (readiness === "express" && !ex.timedMinutes) sets = Math.min(sets, 2);
       sets = Math.max(1, sets);
 
@@ -1813,7 +2000,7 @@ html[data-theme="dark"] {
         }
         var mult = weekMeta.loadMult;
         if (isReEntry) mult = Math.min(mult, 0.85);
-        if (readiness === "low_energy") mult = Math.min(mult, 0.9);
+        if (isGentle) mult = Math.min(mult, 0.9);
         targetWeight = roundWeight(baseW * mult);
       }
 
@@ -1846,6 +2033,7 @@ html[data-theme="dark"] {
         rirText: rirText,
         isCalibration: isCalibration,
         painSwappedFrom: painSwappedFrom,
+        coachSwappedReason: coachSwappedReason,
         lastSummary: prog.lastDate
           ? (ex.isBodyweight
               ? ("Last: " + (prog.homeReps || ex.repRange[0]) + (ex.timed ? "s" : " reps"))
@@ -1870,6 +2058,20 @@ html[data-theme="dark"] {
       briefingNote = "Low-energy adjustment: trimmed 1 set per lift and dropped load ~10%. Showing up cleanly today beats skipping.";
     }
 
+    var coachAdjustmentSummary = null;
+    if (adj && (adj.noJumping || adj.skipAbs || adj.noFloor || adj.gentle || (adj.focus && adj.focus !== "planned"))) {
+      var parts = [];
+      if (adj.focus && adj.focus !== "planned") {
+        var fLabel = adj.focus === "upper" ? "Upper Body" : adj.focus === "lower" ? "Lower Body" : adj.focus === "arms" ? "Arms & Shoulders" : "Core";
+        parts.push("shifted today's focus to " + fLabel);
+      }
+      if (adj.noJumping) parts.push("removed jumping & high-impact moves");
+      if (adj.skipAbs) parts.push("skipped direct ab/core work");
+      if (adj.noFloor) parts.push("swapped out floor exercises");
+      if (adj.gentle) parts.push("dialed load & sets down gently");
+      coachAdjustmentSummary = "Adjusted for today: " + parts.join(", ") + ". Everything else stays on track.";
+    }
+
     var warmups = (WARMUPS[dayKey] || WARMUPS.A).slice(0, readiness === "express" ? 2 : 4);
     var cooldowns = (COOLDOWNS[dayKey] || COOLDOWNS.A).slice(0, readiness === "express" ? 2 : 3);
 
@@ -1885,6 +2087,7 @@ html[data-theme="dark"] {
       daysSinceLast: gapInfo.daysSince,
       estMin: estMin,
       briefingNote: briefingNote,
+      coachAdjustmentSummary: coachAdjustmentSummary,
       warmups: warmups,
       exercises: exercises,
       cooldowns: cooldowns
@@ -2137,7 +2340,7 @@ html[data-theme="dark"] {
     if (tf === "last3") {
       filtered = workouts.slice(0, 3);
     } else {
-      var windowDays = tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
+      var windowDays = tf === "2d" ? 2 : tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
       filtered = workouts.filter(function (w) {
         return daysBetween(w.date, today) <= windowDays;
       });
@@ -2211,7 +2414,36 @@ html[data-theme="dark"] {
       .sort(function (a, b) { return a.effectiveSets - b.effectiveSets; })
       .slice(0, 3);
 
-    var tfLabel = tf === "last3" ? "your last 3 sessions" : tf === "7d" ? "the last 7 days" : tf === "1y" ? "the last year" : "the last 30 days";
+    var tfLabel = tf === "2d" ? "the last 2 days" : tf === "last3" ? "your last 3 sessions" : tf === "7d" ? "the last 7 days" : tf === "1y" ? "the last year" : "the last 30 days";
+
+    // Compute Even-vs-Skewed Balance Summary across Upper Push, Upper Pull, Core, Lower
+    var regTotals = { upper_push: 0, upper_pull: 0, core: 0, lower: 0 };
+    list.forEach(function (s) {
+      if (regTotals[s.region] !== undefined) regTotals[s.region] += s.effectiveSets;
+    });
+    var upperSum = regTotals.upper_push + regTotals.upper_pull;
+    var lowerSum = regTotals.lower;
+    var totalReg = upperSum + lowerSum + regTotals.core;
+    var balanceStatus = "Getting Started";
+    var balanceTone = "cobalt";
+    if (filtered.length > 0 && totalReg > 0) {
+      if (upperSum > lowerSum * 1.75 && lowerSum < 4) {
+        balanceStatus = "Skewed Toward Upper Body";
+        balanceTone = "amber";
+      } else if (lowerSum > upperSum * 1.75 && upperSum < 4) {
+        balanceStatus = "Skewed Toward Lower Body";
+        balanceTone = "amber";
+      } else if (regTotals.upper_push > regTotals.upper_pull * 1.7 && regTotals.upper_push >= 4) {
+        balanceStatus = "Push-Heavy (Add Rows/Pulls)";
+        balanceTone = "amber";
+      } else if (regTotals.upper_pull > regTotals.upper_push * 1.7 && regTotals.upper_pull >= 4) {
+        balanceStatus = "Pull-Heavy (Add Presses)";
+        balanceTone = "amber";
+      } else {
+        balanceStatus = "Evenly Balanced";
+        balanceTone = "green";
+      }
+    }
     var balanceInsight = "";
     if (!filtered.length) {
       balanceInsight = "Complete your first workout to light up your anatomy map and see which muscles are getting the most work.";
@@ -2237,8 +2469,117 @@ html[data-theme="dark"] {
       muscles: stats,
       topMuscles: topMuscles,
       underworkedMuscles: underworked,
+      balanceStatus: balanceStatus,
+      balanceTone: balanceTone,
       balanceInsight: balanceInsight
     };
+  }
+
+
+  // ── 6-AXIS MUSCLE DISTRIBUTION RADAR (CURRENT VS PREVIOUS EQUIVALENT WINDOW) ──
+  var RADAR_AXES = [
+    { id: "chest",     label: "Chest",     muscles: ["chest"] },
+    { id: "back",      label: "Back",      muscles: ["upper_back", "lats", "traps", "lower_back"] },
+    { id: "shoulders", label: "Shoulders", muscles: ["front_delts", "side_delts", "rear_delts"] },
+    { id: "arms",      label: "Arms",      muscles: ["biceps", "triceps", "forearms"] },
+    { id: "core",      label: "Core",      muscles: ["abs", "obliques"] },
+    { id: "legs",      label: "Legs",      muscles: ["quads", "hamstrings", "glutes", "calves"] }
+  ];
+
+  function scoreAxesFromWorkouts(wkts) {
+    var raw = { chest: 0, back: 0, shoulders: 0, arms: 0, core: 0, legs: 0 };
+    var muscleToAxis = {};
+    RADAR_AXES.forEach(function (a) {
+      a.muscles.forEach(function (m) { muscleToAxis[m] = a.id; });
+    });
+    wkts.forEach(function (w) {
+      (w.exercises || []).forEach(function (exRec) {
+        var ex = lib.EXERCISES[exRec.exerciseId];
+        if (!ex) return;
+        var sc = (exRec.sets || []).length;
+        if (!sc) return;
+        var hitPrim = {};
+        (ex.primaryMuscles || []).forEach(function (m) {
+          var ax = muscleToAxis[m];
+          if (ax && !hitPrim[ax]) { raw[ax] += sc; hitPrim[ax] = true; }
+        });
+        var hitSec = {};
+        (ex.secondaryMuscles || []).forEach(function (m) {
+          var ax = muscleToAxis[m];
+          if (ax && !hitPrim[ax] && !hitSec[ax]) { raw[ax] += sc * 0.5; hitSec[ax] = true; }
+        });
+      });
+    });
+    Object.keys(raw).forEach(function (k) { raw[k] = Math.round(raw[k] * 10) / 10; });
+    return raw;
+  }
+
+  function computeMuscleRadar(state, timeframe, todayOverride) {
+    var tf = timeframe || "30d";
+    var today = todayOverride || localISO();
+    var workouts = (state && state.workouts) ? state.workouts.slice() : [];
+    workouts.sort(function (a, b) {
+      if (a.date === b.date) return (b.id || "").localeCompare(a.id || "");
+      return a.date < b.date ? 1 : -1;
+    });
+
+    var curW = [], prevW = [];
+    if (tf === "last3") {
+      curW = workouts.slice(0, 3);
+      prevW = workouts.slice(3, 6);
+    } else {
+      var win = tf === "2d" ? 2 : tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
+      curW = workouts.filter(function (w) {
+        var d = daysBetween(w.date, today);
+        return d >= 0 && d <= win;
+      });
+      prevW = workouts.filter(function (w) {
+        var d = daysBetween(w.date, today);
+        return d > win && d <= win * 2;
+      });
+    }
+
+    var current = scoreAxesFromWorkouts(curW);
+    var previous = scoreAxesFromWorkouts(prevW);
+    var maxVal = 1;
+    RADAR_AXES.forEach(function (a) {
+      if (current[a.id] > maxVal) maxVal = current[a.id];
+      if (previous[a.id] > maxVal) maxVal = previous[a.id];
+    });
+
+    return {
+      timeframe: tf,
+      axes: RADAR_AXES,
+      current: current,
+      previous: previous,
+      hasPrevious: prevW.length > 0,
+      maxVal: maxVal
+    };
+  }
+
+  function getLast7DaysActivity(state, todayOverride) {
+    var todayStr = todayOverride || localISO();
+    var parts = todayStr.split("-");
+    var base = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    var wSet = {};
+    ((state && state.workouts) || []).forEach(function (w) { wSet[w.date] = true; });
+    var cSet = {};
+    ((state && state.cardio) || []).forEach(function (c) { cSet[c.date] = true; });
+    var DOW = ["S", "M", "T", "W", "T", "F", "S"];
+    var days = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+      var iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      days.push({
+        iso: iso,
+        dow: DOW[d.getDay()],
+        dayNum: d.getDate(),
+        isToday: i === 0,
+        trained: !!wSet[iso],
+        cardio: !!cSet[iso]
+      });
+    }
+    return days;
   }
 
   // ── LAST TIME VS TODAY + LIVE PR HELPER ──
@@ -2474,6 +2815,9 @@ html[data-theme="dark"] {
   PT.getWarmupSetSuggestion = getWarmupSetSuggestion;
   PT.generateSessionCommentary = generateSessionCommentary;
   PT.answerCoachQuestion = answerCoachQuestion;
+  PT.parseCoachNote = parseCoachNote;
+  PT.computeMuscleRadar = computeMuscleRadar;
+  PT.getLast7DaysActivity = getLast7DaysActivity;
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -2499,7 +2843,10 @@ html[data-theme="dark"] {
       getExerciseHistory: getExerciseHistory,
       getWarmupSetSuggestion: getWarmupSetSuggestion,
       generateSessionCommentary: generateSessionCommentary,
-      answerCoachQuestion: answerCoachQuestion
+      answerCoachQuestion: answerCoachQuestion,
+      parseCoachNote: parseCoachNote,
+      computeMuscleRadar: computeMuscleRadar,
+      getLast7DaysActivity: getLast7DaysActivity
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);
@@ -3549,28 +3896,33 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var onSelectMuscle = props.onSelectMuscle || null;
     var compact = !!props.compact;
     var showPills = props.showPills !== false;
+    var uid = props.uid || mode;
     var MUSCLE_GROUPS = PT.MUSCLE_GROUPS || {};
     function getFill(muscleId) {
       if (mode === "heatmap" && heatmap && heatmap[muscleId]) {
         return HEAT_FILL[heatmap[muscleId].level || 0] || HEAT_FILL[0];
       }
       if (primary.indexOf(muscleId) >= 0) return "#FF5A1F";
-      if (secondary.indexOf(muscleId) >= 0) return "#60A5FA";
+      if (secondary.indexOf(muscleId) >= 0) return "#3B82F6";
       return "var(--anat-muscle-idle)";
     }
-    function getOpacity(muscleId) {
-      if (selectedMuscle && selectedMuscle !== muscleId && mode === "heatmap") return 0.72;
-      return 1;
+    function isHighlighted(muscleId) {
+      if (mode === "heatmap" && heatmap && heatmap[muscleId]) {
+        return (heatmap[muscleId].level || 0) > 0;
+      }
+      return primary.indexOf(muscleId) >= 0 || secondary.indexOf(muscleId) >= 0;
     }
     function mProps(muscleId) {
       var isSelected = selectedMuscle === muscleId;
       var interactive = typeof onSelectMuscle === "function";
+      var hi = isHighlighted(muscleId);
       return {
         fill: getFill(muscleId),
-        fillOpacity: getOpacity(muscleId),
+        fillOpacity: selectedMuscle && selectedMuscle !== muscleId && mode === "heatmap" ? 0.62 : hi ? 0.94 : 0.88,
         stroke: isSelected ? "var(--text)" : "var(--anat-stroke)",
-        strokeWidth: isSelected ? 2 : 1.15,
+        strokeWidth: isSelected ? 2.1 : 1.05,
         strokeLinejoin: "round",
+        strokeLinecap: "round",
         style: interactive ? {
           cursor: "pointer",
           transition: "fill 0.25s ease, fill-opacity 0.2s ease"
@@ -3583,7 +3935,10 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         } : undefined
       };
     }
-    var svgHeight = compact ? 196 : 252;
+    var svgHeight = compact ? 208 : 264;
+    var bodyGradId = "anatBodyGrad_" + uid;
+    var shadeGradId = "anatShade_" + uid;
+    var SILHOUETTE_PATH = "M100 10 C110 10 116 18 115 30 C114 39 110 45 108 48 L109 58 C117 62 128 65 138 71 " + "C148 77 154 88 156 104 C159 124 164 146 169 167 C173 181 177 190 175 201 " + "C173 210 166 213 161 208 C157 204 156 195 155 186 C150 168 145 148 139 129 " + "C136 120 134 113 132 110 C131 128 128 148 126 165 C128 178 132 192 132 210 " + "C132 232 128 258 123 279 C125 296 126 318 122 338 C119 351 118 361 122 370 " + "C125 376 122 382 114 382 C106 382 103 376 105 366 C106 354 105 340 104 322 " + "C102 301 102 284 103 272 C102 248 102 220 100 206 " + "C98 220 98 248 97 272 C98 284 98 301 96 322 C95 340 94 354 95 366 " + "C97 376 94 382 86 382 C78 382 75 376 78 370 C82 361 81 351 78 338 " + "C74 318 75 296 77 279 C72 258 68 232 68 210 C68 192 72 178 74 165 " + "C72 148 69 128 68 110 C66 113 64 120 61 129 C55 148 50 168 45 186 " + "C44 195 43 204 39 208 C34 213 27 210 25 201 C23 190 27 181 31 167 " + "C36 146 41 124 44 104 C46 88 52 77 62 71 C72 65 83 62 91 58 L92 48 " + "C90 45 86 39 85 30 C84 18 90 10 100 10 Z";
     return React.createElement("div", {
       className: "anatomy-wrap",
       "data-testid": mode === "heatmap" ? "anatomy-heatmap" : "anatomy-exercise"
@@ -3592,202 +3947,197 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, React.createElement("div", {
       className: "anatomy-col"
     }, React.createElement("svg", {
-      viewBox: "0 0 180 340",
+      viewBox: "0 0 200 390",
       height: svgHeight,
       className: "anatomy-svg",
       role: "img",
       "aria-label": "Front human anatomy"
-    }, React.createElement("g", {
-      fill: "var(--anat-base)",
+    }, React.createElement("defs", null, React.createElement("linearGradient", {
+      id: bodyGradId,
+      x1: "0",
+      y1: "0",
+      x2: "1",
+      y2: "1"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: "var(--anat-grad-hi)"
+    }), React.createElement("stop", {
+      offset: "55%",
+      stopColor: "var(--anat-base)"
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: "var(--anat-grad-lo)"
+    })), React.createElement("radialGradient", {
+      id: shadeGradId,
+      cx: "45%",
+      cy: "30%",
+      r: "65%"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: "#FFFFFF",
+      stopOpacity: "0.22"
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: "#0F172A",
+      stopOpacity: "0.08"
+    }))), React.createElement("path", {
+      d: SILHOUETTE_PATH,
+      fill: "url(#" + bodyGradId + ")",
       stroke: "var(--anat-outline)",
-      strokeWidth: "1.2"
-    }, React.createElement("ellipse", {
-      cx: "90",
-      cy: "24",
-      rx: "14.5",
-      ry: "18"
+      strokeWidth: "1.4",
+      strokeLinejoin: "round"
     }), React.createElement("path", {
-      d: "M81 40 L81 53 L99 53 L99 40 Z"
-    }), React.createElement("path", {
-      d: "M68 158 L112 158 L104 182 L90 188 L76 182 Z"
+      d: "M88 62 Q100 66 112 62",
+      fill: "none",
+      stroke: "var(--anat-outline)",
+      strokeWidth: "1",
+      opacity: "0.65"
     }), React.createElement("ellipse", {
-      cx: "75",
-      cy: "244",
-      rx: "9",
-      ry: "7"
+      cx: "83",
+      cy: "276",
+      rx: "7",
+      ry: "5.5",
+      fill: "none",
+      stroke: "var(--anat-outline)",
+      strokeWidth: "1",
+      opacity: "0.55"
     }), React.createElement("ellipse", {
-      cx: "105",
-      cy: "244",
-      rx: "9",
-      ry: "7"
-    }), React.createElement("ellipse", {
-      cx: "26",
-      cy: "182",
-      rx: "6.5",
-      ry: "10.5",
-      transform: "rotate(8 26 182)"
-    }), React.createElement("ellipse", {
-      cx: "154",
-      cy: "182",
-      rx: "6.5",
-      ry: "10.5",
-      transform: "rotate(-8 154 182)"
-    }), React.createElement("path", {
-      d: "M66 318 Q64 330 74 332 Q83 332 82 318 Z"
-    }), React.createElement("path", {
-      d: "M98 318 Q97 332 106 332 Q116 330 114 318 Z"
-    })), React.createElement("path", _extends({
-      d: "M81 48 L62 58 L70 64 L84 56 Z"
+      cx: "117",
+      cy: "276",
+      rx: "7",
+      ry: "5.5",
+      fill: "none",
+      stroke: "var(--anat-outline)",
+      strokeWidth: "1",
+      opacity: "0.55"
+    }), React.createElement("path", _extends({
+      d: "M91 57 C83 60 74 64 67 69 C74 71 83 70 92 65 Z"
     }, mProps("traps"))), React.createElement("path", _extends({
-      d: "M99 48 L118 58 L110 64 L96 56 Z"
+      d: "M109 57 C117 60 126 64 133 69 C126 71 117 70 108 65 Z"
     }, mProps("traps"))), React.createElement("path", _extends({
-      d: "M58 59 Q43 65 42 84 L51 86 Q53 71 63 65 Z"
+      d: "M62 72 C51 77 45 88 45 103 C49 102 52 99 54 94 C55 84 60 77 65 73 Z"
     }, mProps("side_delts"))), React.createElement("path", _extends({
-      d: "M122 59 Q137 65 138 84 L129 86 Q127 71 117 65 Z"
+      d: "M138 72 C149 77 155 88 155 103 C151 102 148 99 146 94 C145 84 140 77 135 73 Z"
     }, mProps("side_delts"))), React.createElement("path", _extends({
-      d: "M63 60 Q52 67 51 85 L62 86 Q66 72 71 64 Z"
+      d: "M66 72 C58 78 54 89 55 102 C61 103 67 98 70 89 C72 81 71 75 66 72 Z"
     }, mProps("front_delts"))), React.createElement("path", _extends({
-      d: "M117 60 Q128 67 129 85 L118 86 Q114 72 109 64 Z"
+      d: "M134 72 C142 78 146 89 145 102 C139 103 133 98 130 89 C128 81 129 75 134 72 Z"
     }, mProps("front_delts"))), React.createElement("path", _extends({
-      d: "M64 64 L88 64 L88 94 Q75 98 63 90 Q60 76 64 64 Z"
+      d: "M72 73 C81 71 91 72 98 75 L98 106 C88 110 74 107 69 98 C67 89 69 79 72 73 Z"
     }, mProps("chest"))), React.createElement("path", _extends({
-      d: "M116 64 L92 64 L92 94 Q105 98 117 90 Q120 76 116 64 Z"
+      d: "M128 73 C119 71 109 72 102 75 L102 106 C112 110 126 107 131 98 C133 89 131 79 128 73 Z"
     }, mProps("chest"))), React.createElement("path", _extends({
-      d: "M43 86 L58 88 Q57 110 51 128 L39 125 Q39 105 43 86 Z"
+      d: "M46 105 C51 105 57 104 61 107 C60 122 56 135 51 144 C45 143 41 139 41 133 C42 122 44 113 46 105 Z"
     }, mProps("biceps"))), React.createElement("path", _extends({
-      d: "M137 86 L122 88 Q123 110 129 128 L141 125 Q141 105 137 86 Z"
+      d: "M154 105 C149 105 143 104 139 107 C140 122 144 135 149 144 C155 143 159 139 159 133 C158 122 156 113 154 105 Z"
     }, mProps("biceps"))), React.createElement("path", _extends({
-      d: "M39 128 L50 130 L34 171 L24 169 Q28 148 39 128 Z"
+      d: "M41 145 C46 145 51 147 52 152 C49 166 44 179 40 190 C36 190 32 187 31 182 C33 169 37 156 41 145 Z"
     }, mProps("forearms"))), React.createElement("path", _extends({
-      d: "M141 128 L130 130 L146 171 L156 169 Q152 148 141 128 Z"
+      d: "M159 145 C154 145 149 147 148 152 C151 166 156 179 160 190 C164 190 168 187 169 182 C167 169 163 156 159 145 Z"
     }, mProps("forearms"))), React.createElement("path", _extends({
-      d: "M64 95 L74 98 L75 154 L66 154 Q62 125 64 95 Z"
+      d: "M71 109 C76 111 81 113 83 116 C83 136 83 156 84 172 C79 170 75 166 74 160 C72 143 70 126 71 109 Z"
     }, mProps("obliques"))), React.createElement("path", _extends({
-      d: "M116 95 L106 98 L105 154 L114 154 Q118 125 116 95 Z"
-    }, mProps("obliques"))), React.createElement("rect", _extends({
-      x: "77",
-      y: "98",
-      width: "11.5",
-      height: "16",
-      rx: "3.5"
-    }, mProps("abs"))), React.createElement("rect", _extends({
-      x: "91.5",
-      y: "98",
-      width: "11.5",
-      height: "16",
-      rx: "3.5"
-    }, mProps("abs"))), React.createElement("rect", _extends({
-      x: "77",
-      y: "117",
-      width: "11.5",
-      height: "16",
-      rx: "3.5"
-    }, mProps("abs"))), React.createElement("rect", _extends({
-      x: "91.5",
-      y: "117",
-      width: "11.5",
-      height: "16",
-      rx: "3.5"
+      d: "M129 109 C124 111 119 113 117 116 C117 136 117 156 116 172 C121 170 125 166 126 160 C128 143 130 126 129 109 Z"
+    }, mProps("obliques"))), React.createElement("path", _extends({
+      d: "M86 112 C90 110 95 110 98 112 L98 128 C94 129 89 129 86 127 Z"
     }, mProps("abs"))), React.createElement("path", _extends({
-      d: "M77.5 136 L88.5 136 L88.5 158 Q80 156 77.5 147 Z"
+      d: "M114 112 C110 110 105 110 102 112 L102 128 C106 129 111 129 114 127 Z"
     }, mProps("abs"))), React.createElement("path", _extends({
-      d: "M102.5 136 L91.5 136 L91.5 158 Q100 156 102.5 147 Z"
+      d: "M86 131 C90 130 95 130 98 131 L98 148 C94 149 89 149 86 147 Z"
     }, mProps("abs"))), React.createElement("path", _extends({
-      d: "M65 162 Q58 202 64 238 L84 238 Q88 205 87 183 L74 162 Z"
+      d: "M114 131 C110 130 105 130 102 131 L102 148 C106 149 111 149 114 147 Z"
+    }, mProps("abs"))), React.createElement("path", _extends({
+      d: "M86 151 C90 150 95 150 98 151 L98 179 C91 176 87 167 86 151 Z"
+    }, mProps("abs"))), React.createElement("path", _extends({
+      d: "M114 151 C110 150 105 150 102 151 L102 179 C109 176 113 167 114 151 Z"
+    }, mProps("abs"))), React.createElement("path", _extends({
+      d: "M74 176 C81 182 88 190 95 198 C97 224 95 250 92 268 C85 270 78 269 75 264 C69 239 69 205 74 176 Z"
     }, mProps("quads"))), React.createElement("path", _extends({
-      d: "M115 162 Q122 202 116 238 L96 238 Q92 205 93 183 L106 162 Z"
+      d: "M126 176 C119 182 112 190 105 198 C103 224 105 250 108 268 C115 270 122 269 125 264 C131 239 131 205 126 176 Z"
     }, mProps("quads"))), React.createElement("path", _extends({
-      d: "M65 251 Q60 280 68 317 L80 317 Q85 282 83 251 Z"
+      d: "M78 286 C83 284 90 285 94 289 C96 312 95 335 93 354 C89 356 84 355 81 350 C76 330 75 307 78 286 Z"
     }, mProps("calves"))), React.createElement("path", _extends({
-      d: "M115 251 Q120 280 112 317 L100 317 Q95 282 97 251 Z"
-    }, mProps("calves")))), React.createElement("div", {
+      d: "M122 286 C117 284 110 285 106 289 C104 312 105 335 107 354 C111 356 116 355 119 350 C124 330 125 307 122 286 Z"
+    }, mProps("calves"))), React.createElement("path", {
+      d: SILHOUETTE_PATH,
+      fill: "url(#" + shadeGradId + ")",
+      pointerEvents: "none"
+    })), React.createElement("div", {
       className: "anatomy-caption"
     }, "FRONT")), React.createElement("div", {
       className: "anatomy-col"
     }, React.createElement("svg", {
-      viewBox: "0 0 180 340",
+      viewBox: "0 0 200 390",
       height: svgHeight,
       className: "anatomy-svg",
       role: "img",
       "aria-label": "Back human anatomy"
-    }, React.createElement("g", {
-      fill: "var(--anat-base)",
+    }, React.createElement("defs", null, React.createElement("linearGradient", {
+      id: bodyGradId + "_b",
+      x1: "0",
+      y1: "0",
+      x2: "1",
+      y2: "1"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: "var(--anat-grad-hi)"
+    }), React.createElement("stop", {
+      offset: "55%",
+      stopColor: "var(--anat-base)"
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: "var(--anat-grad-lo)"
+    }))), React.createElement("path", {
+      d: SILHOUETTE_PATH,
+      fill: "url(#" + bodyGradId + "_b)",
       stroke: "var(--anat-outline)",
-      strokeWidth: "1.2"
-    }, React.createElement("ellipse", {
-      cx: "90",
-      cy: "24",
-      rx: "14.5",
-      ry: "18"
-    }), React.createElement("path", {
-      d: "M81 40 L81 51 L99 51 L99 40 Z"
-    }), React.createElement("ellipse", {
-      cx: "75",
-      cy: "244",
-      rx: "9",
-      ry: "7"
-    }), React.createElement("ellipse", {
-      cx: "105",
-      cy: "244",
-      rx: "9",
-      ry: "7"
-    }), React.createElement("ellipse", {
-      cx: "26",
-      cy: "182",
-      rx: "6.5",
-      ry: "10.5",
-      transform: "rotate(8 26 182)"
-    }), React.createElement("ellipse", {
-      cx: "154",
-      cy: "182",
-      rx: "6.5",
-      ry: "10.5",
-      transform: "rotate(-8 154 182)"
-    }), React.createElement("path", {
-      d: "M66 318 Q64 330 74 332 Q83 332 82 318 Z"
-    }), React.createElement("path", {
-      d: "M98 318 Q97 332 106 332 Q116 330 114 318 Z"
-    })), React.createElement("path", _extends({
-      d: "M81 48 L99 48 L116 61 L90 92 L64 61 Z"
+      strokeWidth: "1.4",
+      strokeLinejoin: "round"
+    }), React.createElement("path", _extends({
+      d: "M91 55 C95 53 105 53 109 55 C118 62 127 67 132 74 C121 86 110 98 100 112 C90 98 79 86 68 74 C73 67 82 62 91 55 Z"
     }, mProps("traps"))), React.createElement("path", _extends({
-      d: "M58 59 Q43 65 42 84 L50 86 Q52 71 61 65 Z"
+      d: "M62 72 C51 77 45 88 45 103 C49 102 52 99 54 94 C55 84 60 77 65 73 Z"
     }, mProps("side_delts"))), React.createElement("path", _extends({
-      d: "M122 59 Q137 65 138 84 L130 86 Q128 71 119 65 Z"
+      d: "M138 72 C149 77 155 88 155 103 C151 102 148 99 146 94 C145 84 140 77 135 73 Z"
     }, mProps("side_delts"))), React.createElement("path", _extends({
-      d: "M62 61 Q51 67 50 86 L63 86 Q67 74 68 65 Z"
+      d: "M67 74 C58 79 54 90 55 103 C62 103 69 98 72 89 C73 83 72 78 67 74 Z"
     }, mProps("rear_delts"))), React.createElement("path", _extends({
-      d: "M118 61 Q129 67 130 86 L117 86 Q113 74 112 65 Z"
+      d: "M133 74 C142 79 146 90 145 103 C138 103 131 98 128 89 C127 83 128 78 133 74 Z"
     }, mProps("rear_delts"))), React.createElement("path", _extends({
-      d: "M68 67 L89 92 L89 108 L65 102 Q64 84 68 67 Z"
+      d: "M74 82 C83 94 92 105 98 115 L98 131 C86 128 76 122 71 114 C69 102 70 91 74 82 Z"
     }, mProps("upper_back"))), React.createElement("path", _extends({
-      d: "M112 67 L91 92 L91 108 L115 102 Q116 84 112 67 Z"
+      d: "M126 82 C117 94 108 105 102 115 L102 131 C114 128 124 122 129 114 C131 102 130 91 126 82 Z"
     }, mProps("upper_back"))), React.createElement("path", _extends({
-      d: "M62 90 L74 106 L78 144 L67 146 Q59 120 62 90 Z"
+      d: "M70 112 C76 121 83 129 88 134 C88 148 86 162 83 171 C77 167 73 160 72 150 C69 136 68 123 70 112 Z"
     }, mProps("lats"))), React.createElement("path", _extends({
-      d: "M118 90 L106 106 L102 144 L113 146 Q121 120 118 90 Z"
+      d: "M130 112 C124 121 117 129 112 134 C112 148 114 162 117 171 C123 167 127 160 128 150 C131 136 132 123 130 112 Z"
     }, mProps("lats"))), React.createElement("path", _extends({
-      d: "M77 110 L103 110 L100 152 L80 152 Z"
+      d: "M89 133 C95 131 105 131 111 133 C113 148 112 163 108 174 C103 176 97 176 92 174 C88 163 87 148 89 133 Z"
     }, mProps("lower_back"))), React.createElement("path", _extends({
-      d: "M43 87 L58 89 Q58 112 51 129 L39 126 Q38 106 43 87 Z"
+      d: "M46 105 C51 104 57 104 61 107 C61 123 56 136 51 145 C45 144 41 140 41 134 C42 123 44 113 46 105 Z"
     }, mProps("triceps"))), React.createElement("path", _extends({
-      d: "M137 87 L122 89 Q122 112 129 129 L141 126 Q142 106 137 87 Z"
+      d: "M154 105 C149 104 143 104 139 107 C139 123 144 136 149 145 C155 144 159 140 159 134 C158 123 156 113 154 105 Z"
     }, mProps("triceps"))), React.createElement("path", _extends({
-      d: "M39 129 L50 131 L34 171 L24 169 Q28 148 39 129 Z"
+      d: "M41 146 C46 146 51 148 52 153 C49 167 44 179 40 190 C36 190 32 187 31 182 C33 169 37 157 41 146 Z"
     }, mProps("forearms"))), React.createElement("path", _extends({
-      d: "M141 129 L130 131 L146 171 L156 169 Q152 148 141 129 Z"
+      d: "M159 146 C154 146 149 148 148 153 C151 167 156 179 160 190 C164 190 168 187 169 182 C167 169 163 157 159 146 Z"
     }, mProps("forearms"))), React.createElement("path", _extends({
-      d: "M67 154 L89 154 L89 190 Q74 195 65 182 Q62 167 67 154 Z"
+      d: "M75 174 C82 175 91 177 98 180 L98 216 C86 221 73 216 70 203 C69 191 71 181 75 174 Z"
     }, mProps("glutes"))), React.createElement("path", _extends({
-      d: "M113 154 L91 154 L91 190 Q106 195 115 182 Q118 167 113 154 Z"
+      d: "M125 174 C118 175 109 177 102 180 L102 216 C114 221 127 216 130 203 C131 191 129 181 125 174 Z"
     }, mProps("glutes"))), React.createElement("path", _extends({
-      d: "M65 187 Q61 214 66 238 L85 238 Q88 214 88 192 Z"
+      d: "M72 214 C80 220 90 221 97 218 C96 238 94 256 91 270 C84 271 78 269 75 264 C71 248 70 231 72 214 Z"
     }, mProps("hamstrings"))), React.createElement("path", _extends({
-      d: "M115 187 Q119 214 114 238 L95 238 Q92 214 92 192 Z"
+      d: "M128 214 C120 220 110 221 103 218 C104 238 106 256 109 270 C116 271 122 269 125 264 C129 248 130 231 128 214 Z"
     }, mProps("hamstrings"))), React.createElement("path", _extends({
-      d: "M65 251 Q59 278 68 317 L80 317 Q86 280 83 251 Z"
+      d: "M78 286 C83 283 91 285 95 290 C97 312 95 335 93 354 C89 356 84 355 81 350 C75 331 74 307 78 286 Z"
     }, mProps("calves"))), React.createElement("path", _extends({
-      d: "M115 251 Q121 278 112 317 L100 317 Q94 280 97 251 Z"
-    }, mProps("calves")))), React.createElement("div", {
+      d: "M122 286 C117 283 109 285 105 290 C103 312 105 335 107 354 C111 356 116 355 119 350 C125 331 126 307 122 286 Z"
+    }, mProps("calves"))), React.createElement("path", {
+      d: SILHOUETTE_PATH,
+      fill: "url(#" + shadeGradId + ")",
+      pointerEvents: "none"
+    })), React.createElement("div", {
       className: "anatomy-caption"
     }, "BACK"))), mode === "exercise" && showPills && React.createElement("div", {
       className: "anatomy-pills"
@@ -3810,7 +4160,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       }, React.createElement("span", {
         className: "muscle-dot",
         style: {
-          background: "#60A5FA"
+          background: "#3B82F6"
         }
       }), g ? g.label : mId);
     })), mode === "heatmap" && React.createElement("div", {
@@ -3848,7 +4198,140 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "body-xs"
     }, "Peak")));
   }
+  function MuscleRadarChart(props) {
+    var radar = props.radar;
+    if (!radar || !radar.axes) return null;
+    var axes = radar.axes;
+    var cx = 130,
+      cy = 112,
+      R = 76;
+    var n = axes.length;
+    function pt(idx, frac) {
+      var angle = -Math.PI / 2 + idx * 2 * Math.PI / n;
+      return {
+        x: cx + Math.cos(angle) * R * frac,
+        y: cy + Math.sin(angle) * R * frac
+      };
+    }
+    function polyStr(vals) {
+      return axes.map(function (a, i) {
+        var frac = Math.max(0.08, Math.min(1, (vals[a.id] || 0) / Math.max(1, radar.maxVal)));
+        var p = pt(i, frac);
+        return p.x.toFixed(1) + "," + p.y.toFixed(1);
+      }).join(" ");
+    }
+    return React.createElement("div", {
+      className: "radar-wrap",
+      "data-testid": "muscle-radar-chart"
+    }, React.createElement("svg", {
+      viewBox: "0 0 260 226",
+      width: "100%",
+      style: {
+        maxWidth: "268px",
+        display: "block",
+        margin: "0 auto"
+      },
+      role: "img",
+      "aria-label": "Muscle distribution radar chart"
+    }, [0.33, 0.66, 1].map(function (lvl, li) {
+      var ring = axes.map(function (_, i) {
+        var p = pt(i, lvl);
+        return p.x.toFixed(1) + "," + p.y.toFixed(1);
+      }).join(" ");
+      return React.createElement("polygon", {
+        key: li,
+        points: ring,
+        fill: "none",
+        stroke: "var(--border-strong)",
+        strokeWidth: "1",
+        opacity: "0.65"
+      });
+    }), axes.map(function (a, i) {
+      var outer = pt(i, 1);
+      var lbl = pt(i, 1.24);
+      var curV = radar.current[a.id] || 0;
+      return React.createElement("g", {
+        key: a.id
+      }, React.createElement("line", {
+        x1: cx,
+        y1: cy,
+        x2: outer.x,
+        y2: outer.y,
+        stroke: "var(--border-strong)",
+        strokeWidth: "1",
+        opacity: "0.55"
+      }), React.createElement("text", {
+        x: lbl.x,
+        y: lbl.y,
+        textAnchor: "middle",
+        dominantBaseline: "central",
+        fill: "var(--text-2)",
+        fontSize: "11",
+        fontWeight: "700"
+      }, a.label, " (", curV, ")"));
+    }), radar.hasPrevious && React.createElement("polygon", {
+      points: polyStr(radar.previous),
+      fill: "rgba(37, 99, 235, 0.12)",
+      stroke: "#3B82F6",
+      strokeWidth: "1.75",
+      strokeDasharray: "4 3",
+      strokeLinejoin: "round"
+    }), React.createElement("polygon", {
+      points: polyStr(radar.current),
+      fill: "rgba(255, 90, 31, 0.24)",
+      stroke: "#FF5A1F",
+      strokeWidth: "2.2",
+      strokeLinejoin: "round"
+    }), axes.map(function (a, i) {
+      var frac = Math.max(0.08, Math.min(1, (radar.current[a.id] || 0) / Math.max(1, radar.maxVal)));
+      var p = pt(i, frac);
+      return React.createElement("circle", {
+        key: "d_" + a.id,
+        cx: p.x,
+        cy: p.y,
+        r: "3.2",
+        fill: "#FF5A1F",
+        stroke: "var(--surface)",
+        strokeWidth: "1.2"
+      });
+    })), React.createElement("div", {
+      className: "row",
+      style: {
+        justifyContent: "center",
+        gap: "16px",
+        marginTop: "4px"
+      }
+    }, React.createElement("span", {
+      className: "body-xs",
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "5px",
+        fontWeight: 700,
+        color: "var(--text)"
+      }
+    }, React.createElement("span", {
+      className: "muscle-dot",
+      style: {
+        background: "#FF5A1F"
+      }
+    }), " Current period"), React.createElement("span", {
+      className: "body-xs",
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "5px",
+        fontWeight: 600
+      }
+    }, React.createElement("span", {
+      className: "muscle-dot",
+      style: {
+        background: "#3B82F6"
+      }
+    }), " Previous period", radar.hasPrevious ? "" : " (none yet)")));
+  }
   PT.AnatomyMap = AnatomyMap;
+  PT.MuscleRadarChart = MuscleRadarChart;
 })(typeof window !== "undefined" ? window : globalThis);
 
 /* components/ConfettiBurst.jsx */
@@ -4404,6 +4887,18 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var previewIdxState = React.useState(null);
     var previewIdx = previewIdxState[0],
       setPreviewIdx = previewIdxState[1];
+    var tellOpenState = React.useState(false);
+    var tellOpen = tellOpenState[0],
+      setTellOpen = tellOpenState[1];
+    var coachAdjust = props.coachAdjust || {
+      note: "",
+      noJumping: false,
+      skipAbs: false,
+      noFloor: false,
+      gentle: false,
+      focus: "planned"
+    };
+    var hasCustomAdjust = !!(coachAdjust.note || coachAdjust.noJumping || coachAdjust.skipAbs || coachAdjust.noFloor || coachAdjust.gentle || coachAdjust.focus && coachAdjust.focus !== "planned");
     var savedWorkout = props.savedWorkout || null;
     var savedSetsCount = savedWorkout && savedWorkout.items ? savedWorkout.items.reduce(function (s, it) {
       return s + (it.loggedSets && it.loggedSets.length || 0);
@@ -4411,7 +4906,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var plan = PT.buildSessionPlan(state, {
       location: location,
       readiness: readiness,
-      dayKey: overrideDayKey || undefined
+      dayKey: overrideDayKey || undefined,
+      coachAdjust: hasCustomAdjust ? coachAdjust : undefined
     });
     var weekInfo = PT.getSessionsThisWeek(state);
     var target = state.profile && state.profile.weeklyTarget || 3;
@@ -4678,7 +5174,176 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           props.onChangeReadiness(r.id);
         }
       }, r.label);
-    }))), React.createElement("button", {
+    }))), React.createElement("div", {
+      className: "stack-sm",
+      style: {
+        gap: "8px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("button", {
+      type: "button",
+      "data-testid": "tell-coach-toggle",
+      className: "pill" + (tellOpen || hasCustomAdjust ? " active" : ""),
+      style: {
+        minHeight: "36px",
+        padding: "5px 13px",
+        fontSize: "13px",
+        gap: "6px"
+      },
+      onClick: function () {
+        setTellOpen(function (v) {
+          return !v;
+        });
+      }
+    }, React.createElement(Icons.Sparkle, {
+      size: 14
+    }), hasCustomAdjust ? "Adjusted Today · Edit" : "Adjust Today / Tell Coach"), hasCustomAdjust && React.createElement("button", {
+      type: "button",
+      "data-testid": "tell-coach-reset",
+      className: "btn-ghost",
+      style: {
+        fontSize: "12.5px",
+        padding: "4px 8px",
+        color: "var(--accent)",
+        fontWeight: 700
+      },
+      onClick: function () {
+        props.onChangeCoachAdjust({
+          note: "",
+          noJumping: false,
+          skipAbs: false,
+          noFloor: false,
+          gentle: false,
+          focus: "planned"
+        });
+        setTellOpen(false);
+      }
+    }, "Reset to Planned")), plan.coachAdjustmentSummary && React.createElement("div", {
+      className: "coach-note coach-note-green",
+      "data-testid": "coach-adjust-summary",
+      style: {
+        fontSize: "13.5px",
+        fontWeight: 600
+      }
+    }, plan.coachAdjustmentSummary), tellOpen && React.createElement("div", {
+      className: "card stack-sm",
+      "data-testid": "tell-coach-panel",
+      style: {
+        padding: "14px",
+        background: "var(--surface-2)",
+        boxShadow: "none",
+        gap: "10px"
+      }
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)",
+        marginBottom: "6px"
+      }
+    }, "Tell Coach How Today Looks"), React.createElement("input", {
+      type: "text",
+      className: "input",
+      "data-testid": "tell-coach-input",
+      style: {
+        background: "var(--surface)",
+        fontSize: "14px"
+      },
+      placeholder: "e.g. \"No jumping today, ate something heavy\" or \"Skip abs, focus on upper\"",
+      value: coachAdjust.note || "",
+      onChange: function (e) {
+        props.onChangeCoachAdjust(Object.assign({}, coachAdjust, {
+          note: e.target.value
+        }));
+      }
+    })), React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Quick Constraints"), React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "6px"
+      }
+    }, [{
+      key: "noJumping",
+      label: "No jumping / impact"
+    }, {
+      key: "skipAbs",
+      label: "Skip abs / core"
+    }, {
+      key: "noFloor",
+      label: "No floor work"
+    }, {
+      key: "gentle",
+      label: "Gentle / light day"
+    }].map(function (c) {
+      var on = !!coachAdjust[c.key];
+      return React.createElement("button", {
+        key: c.key,
+        type: "button",
+        "data-testid": "chip-" + c.key,
+        className: "pill" + (on ? " active" : ""),
+        style: {
+          minHeight: "34px",
+          padding: "4px 11px",
+          fontSize: "12.5px"
+        },
+        onClick: function () {
+          var patch = {};
+          patch[c.key] = !on;
+          props.onChangeCoachAdjust(Object.assign({}, coachAdjust, patch));
+        }
+      }, c.label);
+    }))), React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Focus Override (Optional)"), React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "6px"
+      }
+    }, [{
+      id: "planned",
+      label: "Planned"
+    }, {
+      id: "upper",
+      label: "Upper Body"
+    }, {
+      id: "lower",
+      label: "Lower Body"
+    }, {
+      id: "core",
+      label: "Core"
+    }, {
+      id: "arms",
+      label: "Arms & Shoulders"
+    }].map(function (f) {
+      var on = (coachAdjust.focus || "planned") === f.id;
+      return React.createElement("button", {
+        key: f.id,
+        type: "button",
+        "data-testid": "focus-" + f.id,
+        className: "pill" + (on ? " active" : ""),
+        style: {
+          minHeight: "32px",
+          padding: "4px 10px",
+          fontSize: "12px"
+        },
+        onClick: function () {
+          props.onChangeCoachAdjust(Object.assign({}, coachAdjust, {
+            focus: f.id
+          }));
+        }
+      }, f.label);
+    }))))), React.createElement("button", {
       type: "button",
       className: "btn-primary",
       "data-testid": "start-workout-btn",
@@ -4750,7 +5415,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }
       }, ex.name), React.createElement("div", {
         className: "body-xs"
-      }, item.patternLabel, item.painSwappedFrom ? " · Joint-friendly swap" : ""))), React.createElement("div", {
+      }, item.patternLabel, item.painSwappedFrom ? " · Joint-friendly swap" : item.coachSwappedReason ? " · " + item.coachSwappedReason : ""))), React.createElement("div", {
         className: "body-xs tabular",
         style: {
           fontWeight: 700,
@@ -7154,7 +7819,16 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var selMuscle = selMuscleState[0],
       setSelMuscle = selMuscleState[1];
     var heatmapData = PT.computeMuscleHeatmap(state, hmTf);
+    var radarData = PT.computeMuscleRadar(state, hmTf);
+    var last7Days = PT.getLast7DaysActivity(state);
     var selMuscleInfo = selMuscle && heatmapData.muscles[selMuscle] ? heatmapData.muscles[selMuscle] : null;
+    var workedList = Object.keys(heatmapData.muscles).map(function (k) {
+      return heatmapData.muscles[k];
+    }).filter(function (m) {
+      return m.effectiveSets > 0;
+    }).sort(function (a, b) {
+      return b.effectiveSets - a.effectiveSets;
+    }).slice(0, 6);
     var bwState = React.useState("");
     var bwInput = bwState[0],
       setBwInput = bwState[1];
@@ -7275,6 +7949,41 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         marginTop: "1px"
       }
     }, "Cardio / Wk"))), React.createElement("div", {
+      className: "card stack-sm",
+      "data-testid": "seven-day-strip",
+      style: {
+        padding: "14px 14px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("span", {
+      className: "eyebrow",
+      style: {
+        color: "var(--text-2)"
+      }
+    }, "Last 7 Days Activity"), React.createElement("span", {
+      className: "body-xs tabular"
+    }, last7Days.filter(function (d) {
+      return d.trained;
+    }).length, " strength \xB7 ", last7Days.filter(function (d) {
+      return d.cardio;
+    }).length, " cardio")), React.createElement("div", {
+      className: "seven-day-grid"
+    }, last7Days.map(function (d) {
+      return React.createElement("div", {
+        key: d.iso,
+        className: "day-pill" + (d.isToday ? " today" : "") + (d.trained ? " trained" : "")
+      }, React.createElement("span", {
+        className: "day-dow"
+      }, d.dow), React.createElement("span", {
+        className: "day-num tabular"
+      }, d.dayNum), React.createElement("span", {
+        className: "day-dot",
+        style: {
+          background: d.trained ? "#FF5A1F" : d.cardio ? "#10B981" : "transparent"
+        }
+      }));
+    }))), React.createElement("div", {
       className: "card-elevated stack-md",
       "data-testid": "muscle-heatmap-card"
     }, React.createElement("div", {
@@ -7290,13 +7999,18 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         marginTop: "2px"
       }
     }, "Muscle Heatmap")), React.createElement("span", {
-      className: "badge badge-cobalt tabular"
-    }, heatmapData.sessionCount, " ", heatmapData.sessionCount === 1 ? "session" : "sessions")), React.createElement("div", {
+      className: "badge " + (heatmapData.balanceTone === "green" ? "badge-green" : heatmapData.balanceTone === "amber" ? "badge-amber" : "badge-cobalt"),
+      "data-testid": "balance-status-badge"
+    }, heatmapData.balanceStatus)), React.createElement("div", {
       className: "segmented",
       style: {
-        gridTemplateColumns: "repeat(4, 1fr)"
+        gridTemplateColumns: "repeat(5, 1fr)",
+        gap: "3px"
       }
     }, [{
+      id: "2d",
+      label: "2 Days"
+    }, {
       id: "last3",
       label: "Last 3"
     }, {
@@ -7315,7 +8029,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         "data-testid": "heatmap-tf-" + tf.id,
         className: "seg-btn" + (hmTf === tf.id ? " active" : ""),
         style: {
-          fontSize: "12.5px"
+          fontSize: "11.5px",
+          minHeight: "38px",
+          padding: "0 2px"
         },
         onClick: function () {
           setHmTf(tf.id);
@@ -7408,7 +8124,69 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }))), React.createElement("div", {
       className: "coach-note",
       "data-testid": "muscle-balance-insight"
-    }, heatmapData.balanceInsight)), React.createElement("div", {
+    }, React.createElement("strong", null, heatmapData.balanceStatus), " (", heatmapData.sessionCount, " ", heatmapData.sessionCount === 1 ? "session" : "sessions", "): ", heatmapData.balanceInsight), React.createElement("div", {
+      className: "divider"
+    }), React.createElement("div", {
+      className: "stack-sm",
+      style: {
+        gap: "8px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("h3", {
+      className: "h3",
+      style: {
+        fontSize: "16px"
+      }
+    }, "Muscle Distribution"), React.createElement("span", {
+      className: "body-xs"
+    }, "Current vs. prior window")), React.createElement(PT.MuscleRadarChart, {
+      radar: radarData
+    })), workedList.length > 0 && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "muscle-set-counts",
+      style: {
+        gap: "7px",
+        paddingTop: "4px"
+      }
+    }, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--text-2)"
+      }
+    }, "Effective Sets by Muscle Group"), workedList.map(function (m) {
+      var pct = heatmapData.maxSets > 0 ? Math.min(100, Math.round(m.effectiveSets / heatmapData.maxSets * 100)) : 0;
+      return React.createElement("div", {
+        key: m.id,
+        className: "stack-sm",
+        style: {
+          gap: "3px"
+        }
+      }, React.createElement("div", {
+        className: "row-between body-xs"
+      }, React.createElement("span", {
+        style: {
+          fontWeight: 700,
+          color: "var(--text)"
+        }
+      }, m.label), React.createElement("span", {
+        className: "tabular",
+        style: {
+          fontWeight: 700,
+          color: "var(--accent)"
+        }
+      }, m.effectiveSets, " sets")), React.createElement("div", {
+        className: "prog-track",
+        style: {
+          height: "6px"
+        }
+      }, React.createElement("div", {
+        className: "prog-fill",
+        style: {
+          width: pct + "%"
+        }
+      })));
+    }))), React.createElement("div", {
       className: "card-elevated stack-md"
     }, React.createElement("div", {
       className: "row-between"
@@ -8110,6 +8888,16 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var dayTuple = React.useState(null);
     var overrideDayKey = dayTuple[0],
       setOverrideDayKey = dayTuple[1];
+    var coachAdjTuple = React.useState({
+      note: "",
+      noJumping: false,
+      skipAbs: false,
+      noFloor: false,
+      gentle: false,
+      focus: "planned"
+    });
+    var coachAdjust = coachAdjTuple[0],
+      setCoachAdjust = coachAdjTuple[1];
     var activePlanTuple = React.useState(null);
     var activePlan = activePlanTuple[0],
       setActivePlan = activePlanTuple[1];
@@ -8291,6 +9079,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       location: location,
       readiness: readiness,
       overrideDayKey: overrideDayKey,
+      coachAdjust: coachAdjust,
+      onChangeCoachAdjust: setCoachAdjust,
       onChangeLocation: setLocation,
       onChangeReadiness: setReadiness,
       onOverrideDay: setOverrideDayKey,

@@ -332,6 +332,114 @@
     };
   }
 
+
+  // ── "TELL COACH / ADJUST TODAY" NATURAL LANGUAGE PARSER & SESSION ADAPTER ──
+  var HIGH_IMPACT_IDS = { home_emom_cardio: true, gym_kb_swing: true };
+  var FLOOR_EXERCISE_IDS = {
+    home_glute_bridge: true, home_single_leg_bridge: true, home_hamstring_walkout: true,
+    home_pushup: true, home_decline_pushup: true, home_floor_squeeze: true,
+    home_pike_pushup: true, home_prone_ytw: true, home_floor_pullover: true,
+    home_superman_pull: true, gym_dead_bug: true, gym_plank: true,
+    home_dead_bug: true, home_plank: true, home_side_plank: true
+  };
+  var NO_FLOOR_SWAP = {
+    home_glute_bridge: "home_reverse_lunge",
+    home_single_leg_bridge: "home_split_squat",
+    home_hamstring_walkout: "home_reverse_lunge",
+    home_pushup: "home_incline_pushup",
+    home_decline_pushup: "home_incline_pushup",
+    home_floor_squeeze: "home_incline_pushup",
+    home_pike_pushup: "home_wall_slide",
+    home_prone_ytw: "home_towel_row",
+    home_floor_pullover: "home_towel_row",
+    home_superman_pull: "home_wall_slide",
+    gym_dead_bug: "gym_pallof_press",
+    gym_plank: "gym_pallof_press",
+    home_dead_bug: "home_march_hold",
+    home_plank: "home_march_hold",
+    home_side_plank: "home_march_hold"
+  };
+
+  function parseCoachNote(text, baseChips) {
+    var raw = String(text || "").trim();
+    var lower = raw.toLowerCase();
+    var chips = baseChips || {};
+    var out = {
+      note: raw,
+      noJumping: !!chips.noJumping,
+      skipAbs: !!chips.skipAbs,
+      noFloor: !!chips.noFloor,
+      gentle: !!chips.gentle,
+      focus: chips.focus || "planned" // planned | upper | lower | core | arms
+    };
+
+    if (!lower) return out;
+
+    // Jumping / impact / heavy or spicy meal / stomach discomfort
+    if (/(no jump|no jumping|avoid jump|without jump|no impact|low impact|no plyo|no burpee|spicy|heavy meal|ate heavy|ate something heavy|full stomach|bloated|nausea|stomach)/.test(lower)) {
+      out.noJumping = true;
+    }
+
+    // Skip abs / core / abdomen discomfort
+    var mentionsAb = /(abs|abdomen|abdominal|core|stomach|belly)/.test(lower);
+    var negAb = /(skip|avoid|no |not feeling|isn't feeling|isnt feeling|doesn't feel|doesnt feel|aside from|except|sore|hurt|off|heavy|spicy|bloated|upset|leave out|without)/.test(lower);
+    if ((mentionsAb && negAb) || /(spicy|heavy meal|ate heavy|ate something heavy|full stomach|bloated|nausea)/.test(lower)) {
+      out.skipAbs = true;
+    }
+
+    // No floor work
+    if (/(no floor|off the floor|standing only|don't want to lie|dont want to lie|no lying|stay standing|skip floor)/.test(lower)) {
+      out.noFloor = true;
+    }
+
+    // Gentle / light / tired
+    if (/(gentle|light day|take it easy|go easy|low energy|tired|exhausted|sluggish|not feeling great|rough day|easy day)/.test(lower)) {
+      out.gentle = true;
+    }
+
+    // Focus overrides (only if not explicitly negated and user didn't already pick a non-planned chip)
+    if (out.focus === "planned") {
+      if (/(focus on upper|upper body|do upper|just upper|only upper)/.test(lower) && !/(no upper|skip upper|avoid upper)/.test(lower)) {
+        out.focus = "upper";
+      } else if (/(focus on lower|lower body|leg day|focus on legs|do legs|just legs)/.test(lower) && !/(no legs|skip legs|avoid legs|no lower)/.test(lower)) {
+        out.focus = "lower";
+      } else if (/(arms|shoulders|biceps|triceps)/.test(lower) && !/(no arms|skip arms|avoid arms|shoulder pain|shoulder hurt)/.test(lower)) {
+        out.focus = "arms";
+      } else if (mentionsAb && !negAb && /(focus|want to do|work on|hit|train|more)/.test(lower)) {
+        out.focus = "core";
+      }
+    }
+
+    return out;
+  }
+
+  var FOCUS_SLOTS = {
+    upper: [
+      { pattern: "horizontal_push", gymId: "gym_db_bench",     homeId: "home_pushup",      sets: 3, main: true },
+      { pattern: "horizontal_pull", gymId: "gym_cable_row",    homeId: "home_towel_row",   sets: 3, main: true },
+      { pattern: "vertical_push",   gymId: "gym_db_ohp",       homeId: "home_pike_pushup", sets: 3, main: true },
+      { pattern: "vertical_pull",   gymId: "gym_lat_pulldown", homeId: "home_floor_pullover", sets: 3, main: false }
+    ],
+    lower: [
+      { pattern: "squat", gymId: "gym_goblet_squat",  homeId: "home_bw_squat",          sets: 3, main: true },
+      { pattern: "hinge", gymId: "gym_db_rdl",        homeId: "home_single_leg_bridge", sets: 3, main: true },
+      { pattern: "lunge", gymId: "gym_reverse_lunge", homeId: "home_reverse_lunge",     sets: 3, main: true },
+      { pattern: "core",  gymId: "gym_pallof_press",  homeId: "home_march_hold",        sets: 2, main: false }
+    ],
+    core: [
+      { pattern: "core", gymId: "gym_dead_bug",     homeId: "home_dead_bug",   sets: 3, main: true },
+      { pattern: "core", gymId: "gym_pallof_press", homeId: "home_side_plank", sets: 3, main: true },
+      { pattern: "core", gymId: "gym_plank",        homeId: "home_plank",      sets: 3, main: true },
+      { pattern: "conditioning", gymId: "gym_incline_walk", homeId: "home_brisk_walk", sets: 1, main: false }
+    ],
+    arms: [
+      { pattern: "vertical_push",   gymId: "gym_db_ohp",       homeId: "home_pike_pushup", sets: 3, main: true },
+      { pattern: "horizontal_push", gymId: "gym_incline_db_press", homeId: "home_pushup",  sets: 3, main: true },
+      { pattern: "horizontal_pull", gymId: "gym_face_pull",    homeId: "home_prone_ytw",   sets: 3, main: true },
+      { pattern: "vertical_pull",   gymId: "gym_neutral_pulldown", homeId: "home_towel_row", sets: 3, main: false }
+    ]
+  };
+
   function buildSessionPlan(state, opts) {
     opts = opts || {};
     var today = opts.todayISO || localISO();
@@ -348,12 +456,25 @@
     var gapInfo = getLastWorkoutGap(state, today);
     var isReEntry = gapInfo.isReEntry;
     var activePain = getActivePainJoints(state);
+    var adj = opts.coachAdjust ? parseCoachNote(opts.coachAdjust.note, opts.coachAdjust) : null;
+    var isGentle = readiness === "low_energy" || !!(adj && adj.gentle);
+
+    // Apply optional focus override (Upper / Lower / Core / Arms) or use planned day slots
+    var slots = (adj && adj.focus && adj.focus !== "planned" && FOCUS_SLOTS[adj.focus])
+      ? FOCUS_SLOTS[adj.focus].slice()
+      : dayDef.slots.slice();
+
+    if (adj && adj.skipAbs) {
+      slots = slots.filter(function (s) { return s.pattern !== "core"; });
+      if (slots.length < 3) {
+        slots.push({ pattern: "horizontal_pull", gymId: "gym_face_pull", homeId: "home_wall_slide", sets: 2, main: false });
+      }
+    }
 
     // Filter slots for Express 25-min mode (keep 3 primary compound slots)
-    var slots = dayDef.slots.slice();
     if (readiness === "express") {
       slots = slots.filter(function (s) { return s.main; }).slice(0, 3);
-    } else if (readiness === "low_energy" || isReEntry) {
+    } else if (isGentle || isReEntry) {
       slots = slots.filter(function (s) { return !s.finisher; });
     }
 
@@ -363,6 +484,24 @@
       var exId = (state.exerciseSwaps && state.exerciseSwaps[swapKey]) ||
         (location === "home" ? (prog.homeExId || slot.homeId) : slot.gymId);
       var ex = EXERCISES[exId] || EXERCISES[location === "home" ? slot.homeId : slot.gymId];
+
+      // Apply "Tell Coach / Adjust Today" exercise swaps (no jumping / no floor)
+      var coachSwappedReason = null;
+      if (adj && adj.noJumping && HIGH_IMPACT_IDS[ex.id]) {
+        var lowImpactId = location === "gym" ? "gym_incline_walk" : "home_brisk_walk";
+        if (ex.pattern === "hinge") lowImpactId = location === "gym" ? "gym_db_rdl" : "home_glute_bridge";
+        if (EXERCISES[lowImpactId]) {
+          coachSwappedReason = "Low-impact swap";
+          ex = EXERCISES[lowImpactId];
+        }
+      }
+      if (adj && adj.noFloor && FLOOR_EXERCISE_IDS[ex.id]) {
+        var standId = NO_FLOOR_SWAP[ex.id];
+        if (standId && EXERCISES[standId]) {
+          coachSwappedReason = "Standing/no-floor swap";
+          ex = EXERCISES[standId];
+        }
+      }
 
       // Auto-swap if active pain flag conflicts with this exercise's joint load
       var painSwappedFrom = null;
@@ -375,13 +514,13 @@
         }
       }
 
-      // Compute sets: base + mesocycle week modifier + readiness/re-entry scaling
+      // Compute sets: base + mesocycle week modifier + readiness/re-entry/gentle scaling
       var sets = slot.sets;
       if (slot.main && !ex.timedMinutes) {
         sets += weekMeta.setMod;
       }
       if (isReEntry && !ex.timedMinutes) sets = Math.max(2, sets - 1);
-      if (readiness === "low_energy" && !ex.timedMinutes) sets = Math.max(2, sets - 1);
+      if (isGentle && !ex.timedMinutes) sets = Math.max(2, sets - 1);
       if (readiness === "express" && !ex.timedMinutes) sets = Math.min(sets, 2);
       sets = Math.max(1, sets);
 
@@ -395,7 +534,7 @@
         }
         var mult = weekMeta.loadMult;
         if (isReEntry) mult = Math.min(mult, 0.85);
-        if (readiness === "low_energy") mult = Math.min(mult, 0.9);
+        if (isGentle) mult = Math.min(mult, 0.9);
         targetWeight = roundWeight(baseW * mult);
       }
 
@@ -428,6 +567,7 @@
         rirText: rirText,
         isCalibration: isCalibration,
         painSwappedFrom: painSwappedFrom,
+        coachSwappedReason: coachSwappedReason,
         lastSummary: prog.lastDate
           ? (ex.isBodyweight
               ? ("Last: " + (prog.homeReps || ex.repRange[0]) + (ex.timed ? "s" : " reps"))
@@ -452,6 +592,20 @@
       briefingNote = "Low-energy adjustment: trimmed 1 set per lift and dropped load ~10%. Showing up cleanly today beats skipping.";
     }
 
+    var coachAdjustmentSummary = null;
+    if (adj && (adj.noJumping || adj.skipAbs || adj.noFloor || adj.gentle || (adj.focus && adj.focus !== "planned"))) {
+      var parts = [];
+      if (adj.focus && adj.focus !== "planned") {
+        var fLabel = adj.focus === "upper" ? "Upper Body" : adj.focus === "lower" ? "Lower Body" : adj.focus === "arms" ? "Arms & Shoulders" : "Core";
+        parts.push("shifted today's focus to " + fLabel);
+      }
+      if (adj.noJumping) parts.push("removed jumping & high-impact moves");
+      if (adj.skipAbs) parts.push("skipped direct ab/core work");
+      if (adj.noFloor) parts.push("swapped out floor exercises");
+      if (adj.gentle) parts.push("dialed load & sets down gently");
+      coachAdjustmentSummary = "Adjusted for today: " + parts.join(", ") + ". Everything else stays on track.";
+    }
+
     var warmups = (WARMUPS[dayKey] || WARMUPS.A).slice(0, readiness === "express" ? 2 : 4);
     var cooldowns = (COOLDOWNS[dayKey] || COOLDOWNS.A).slice(0, readiness === "express" ? 2 : 3);
 
@@ -467,6 +621,7 @@
       daysSinceLast: gapInfo.daysSince,
       estMin: estMin,
       briefingNote: briefingNote,
+      coachAdjustmentSummary: coachAdjustmentSummary,
       warmups: warmups,
       exercises: exercises,
       cooldowns: cooldowns
@@ -719,7 +874,7 @@
     if (tf === "last3") {
       filtered = workouts.slice(0, 3);
     } else {
-      var windowDays = tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
+      var windowDays = tf === "2d" ? 2 : tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
       filtered = workouts.filter(function (w) {
         return daysBetween(w.date, today) <= windowDays;
       });
@@ -793,7 +948,36 @@
       .sort(function (a, b) { return a.effectiveSets - b.effectiveSets; })
       .slice(0, 3);
 
-    var tfLabel = tf === "last3" ? "your last 3 sessions" : tf === "7d" ? "the last 7 days" : tf === "1y" ? "the last year" : "the last 30 days";
+    var tfLabel = tf === "2d" ? "the last 2 days" : tf === "last3" ? "your last 3 sessions" : tf === "7d" ? "the last 7 days" : tf === "1y" ? "the last year" : "the last 30 days";
+
+    // Compute Even-vs-Skewed Balance Summary across Upper Push, Upper Pull, Core, Lower
+    var regTotals = { upper_push: 0, upper_pull: 0, core: 0, lower: 0 };
+    list.forEach(function (s) {
+      if (regTotals[s.region] !== undefined) regTotals[s.region] += s.effectiveSets;
+    });
+    var upperSum = regTotals.upper_push + regTotals.upper_pull;
+    var lowerSum = regTotals.lower;
+    var totalReg = upperSum + lowerSum + regTotals.core;
+    var balanceStatus = "Getting Started";
+    var balanceTone = "cobalt";
+    if (filtered.length > 0 && totalReg > 0) {
+      if (upperSum > lowerSum * 1.75 && lowerSum < 4) {
+        balanceStatus = "Skewed Toward Upper Body";
+        balanceTone = "amber";
+      } else if (lowerSum > upperSum * 1.75 && upperSum < 4) {
+        balanceStatus = "Skewed Toward Lower Body";
+        balanceTone = "amber";
+      } else if (regTotals.upper_push > regTotals.upper_pull * 1.7 && regTotals.upper_push >= 4) {
+        balanceStatus = "Push-Heavy (Add Rows/Pulls)";
+        balanceTone = "amber";
+      } else if (regTotals.upper_pull > regTotals.upper_push * 1.7 && regTotals.upper_pull >= 4) {
+        balanceStatus = "Pull-Heavy (Add Presses)";
+        balanceTone = "amber";
+      } else {
+        balanceStatus = "Evenly Balanced";
+        balanceTone = "green";
+      }
+    }
     var balanceInsight = "";
     if (!filtered.length) {
       balanceInsight = "Complete your first workout to light up your anatomy map and see which muscles are getting the most work.";
@@ -819,8 +1003,117 @@
       muscles: stats,
       topMuscles: topMuscles,
       underworkedMuscles: underworked,
+      balanceStatus: balanceStatus,
+      balanceTone: balanceTone,
       balanceInsight: balanceInsight
     };
+  }
+
+
+  // ── 6-AXIS MUSCLE DISTRIBUTION RADAR (CURRENT VS PREVIOUS EQUIVALENT WINDOW) ──
+  var RADAR_AXES = [
+    { id: "chest",     label: "Chest",     muscles: ["chest"] },
+    { id: "back",      label: "Back",      muscles: ["upper_back", "lats", "traps", "lower_back"] },
+    { id: "shoulders", label: "Shoulders", muscles: ["front_delts", "side_delts", "rear_delts"] },
+    { id: "arms",      label: "Arms",      muscles: ["biceps", "triceps", "forearms"] },
+    { id: "core",      label: "Core",      muscles: ["abs", "obliques"] },
+    { id: "legs",      label: "Legs",      muscles: ["quads", "hamstrings", "glutes", "calves"] }
+  ];
+
+  function scoreAxesFromWorkouts(wkts) {
+    var raw = { chest: 0, back: 0, shoulders: 0, arms: 0, core: 0, legs: 0 };
+    var muscleToAxis = {};
+    RADAR_AXES.forEach(function (a) {
+      a.muscles.forEach(function (m) { muscleToAxis[m] = a.id; });
+    });
+    wkts.forEach(function (w) {
+      (w.exercises || []).forEach(function (exRec) {
+        var ex = lib.EXERCISES[exRec.exerciseId];
+        if (!ex) return;
+        var sc = (exRec.sets || []).length;
+        if (!sc) return;
+        var hitPrim = {};
+        (ex.primaryMuscles || []).forEach(function (m) {
+          var ax = muscleToAxis[m];
+          if (ax && !hitPrim[ax]) { raw[ax] += sc; hitPrim[ax] = true; }
+        });
+        var hitSec = {};
+        (ex.secondaryMuscles || []).forEach(function (m) {
+          var ax = muscleToAxis[m];
+          if (ax && !hitPrim[ax] && !hitSec[ax]) { raw[ax] += sc * 0.5; hitSec[ax] = true; }
+        });
+      });
+    });
+    Object.keys(raw).forEach(function (k) { raw[k] = Math.round(raw[k] * 10) / 10; });
+    return raw;
+  }
+
+  function computeMuscleRadar(state, timeframe, todayOverride) {
+    var tf = timeframe || "30d";
+    var today = todayOverride || localISO();
+    var workouts = (state && state.workouts) ? state.workouts.slice() : [];
+    workouts.sort(function (a, b) {
+      if (a.date === b.date) return (b.id || "").localeCompare(a.id || "");
+      return a.date < b.date ? 1 : -1;
+    });
+
+    var curW = [], prevW = [];
+    if (tf === "last3") {
+      curW = workouts.slice(0, 3);
+      prevW = workouts.slice(3, 6);
+    } else {
+      var win = tf === "2d" ? 2 : tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
+      curW = workouts.filter(function (w) {
+        var d = daysBetween(w.date, today);
+        return d >= 0 && d <= win;
+      });
+      prevW = workouts.filter(function (w) {
+        var d = daysBetween(w.date, today);
+        return d > win && d <= win * 2;
+      });
+    }
+
+    var current = scoreAxesFromWorkouts(curW);
+    var previous = scoreAxesFromWorkouts(prevW);
+    var maxVal = 1;
+    RADAR_AXES.forEach(function (a) {
+      if (current[a.id] > maxVal) maxVal = current[a.id];
+      if (previous[a.id] > maxVal) maxVal = previous[a.id];
+    });
+
+    return {
+      timeframe: tf,
+      axes: RADAR_AXES,
+      current: current,
+      previous: previous,
+      hasPrevious: prevW.length > 0,
+      maxVal: maxVal
+    };
+  }
+
+  function getLast7DaysActivity(state, todayOverride) {
+    var todayStr = todayOverride || localISO();
+    var parts = todayStr.split("-");
+    var base = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    var wSet = {};
+    ((state && state.workouts) || []).forEach(function (w) { wSet[w.date] = true; });
+    var cSet = {};
+    ((state && state.cardio) || []).forEach(function (c) { cSet[c.date] = true; });
+    var DOW = ["S", "M", "T", "W", "T", "F", "S"];
+    var days = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+      var iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      days.push({
+        iso: iso,
+        dow: DOW[d.getDay()],
+        dayNum: d.getDate(),
+        isToday: i === 0,
+        trained: !!wSet[iso],
+        cardio: !!cSet[iso]
+      });
+    }
+    return days;
   }
 
   // ── LAST TIME VS TODAY + LIVE PR HELPER ──
@@ -1056,6 +1349,9 @@
   PT.getWarmupSetSuggestion = getWarmupSetSuggestion;
   PT.generateSessionCommentary = generateSessionCommentary;
   PT.answerCoachQuestion = answerCoachQuestion;
+  PT.parseCoachNote = parseCoachNote;
+  PT.computeMuscleRadar = computeMuscleRadar;
+  PT.getLast7DaysActivity = getLast7DaysActivity;
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -1081,7 +1377,10 @@
       getExerciseHistory: getExerciseHistory,
       getWarmupSetSuggestion: getWarmupSetSuggestion,
       generateSessionCommentary: generateSessionCommentary,
-      answerCoachQuestion: answerCoachQuestion
+      answerCoachQuestion: answerCoachQuestion,
+      parseCoachNote: parseCoachNote,
+      computeMuscleRadar: computeMuscleRadar,
+      getLast7DaysActivity: getLast7DaysActivity
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);

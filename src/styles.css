@@ -853,3 +853,51 @@ html[data-theme="dark"] {
   outline: none;
   border-color: var(--accent);
 }
+
+
+/* ── SCULPTED ANATOMY GRADIENTS & 7-DAY ACTIVITY STRIP ── */
+:root {
+  --anat-grad-hi: #F1F5F9;
+  --anat-grad-lo: #CBD5E1;
+}
+html[data-theme="dark"] {
+  --anat-grad-hi: #334155;
+  --anat-grad-lo: #0F172A;
+}
+.seven-day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px 6px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.day-pill.today {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+.day-pill.trained {
+  border-color: rgba(255, 90, 31, 0.35);
+}
+.day-dow {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.day-num {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.day-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+}

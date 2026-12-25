@@ -19,6 +19,9 @@
     var dayTuple = React.useState(null);
     var overrideDayKey = dayTuple[0], setOverrideDayKey = dayTuple[1];
 
+    var coachAdjTuple = React.useState({ note: "", noJumping: false, skipAbs: false, noFloor: false, gentle: false, focus: "planned" });
+    var coachAdjust = coachAdjTuple[0], setCoachAdjust = coachAdjTuple[1];
+
     var activePlanTuple = React.useState(null);
     var activePlan = activePlanTuple[0], setActivePlan = activePlanTuple[1];
 
@@ -193,6 +196,8 @@
             location={location}
             readiness={readiness}
             overrideDayKey={overrideDayKey}
+            coachAdjust={coachAdjust}
+            onChangeCoachAdjust={setCoachAdjust}
             onChangeLocation={setLocation}
             onChangeReadiness={setReadiness}
             onOverrideDay={setOverrideDayKey}

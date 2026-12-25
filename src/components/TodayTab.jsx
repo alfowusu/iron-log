@@ -42,6 +42,10 @@
 
     var previewIdxState = React.useState(null);
     var previewIdx = previewIdxState[0], setPreviewIdx = previewIdxState[1];
+    var tellOpenState = React.useState(false);
+    var tellOpen = tellOpenState[0], setTellOpen = tellOpenState[1];
+    var coachAdjust = props.coachAdjust || { note: "", noJumping: false, skipAbs: false, noFloor: false, gentle: false, focus: "planned" };
+    var hasCustomAdjust = !!(coachAdjust.note || coachAdjust.noJumping || coachAdjust.skipAbs || coachAdjust.noFloor || coachAdjust.gentle || (coachAdjust.focus && coachAdjust.focus !== "planned"));
     var savedWorkout = props.savedWorkout || null;
     var savedSetsCount = savedWorkout && savedWorkout.items
       ? savedWorkout.items.reduce(function (s, it) { return s + ((it.loggedSets && it.loggedSets.length) || 0); }, 0)
@@ -50,7 +54,8 @@
     var plan = PT.buildSessionPlan(state, {
       location: location,
       readiness: readiness,
-      dayKey: overrideDayKey || undefined
+      dayKey: overrideDayKey || undefined,
+      coachAdjust: hasCustomAdjust ? coachAdjust : undefined
     });
 
     var weekInfo = PT.getSessionsThisWeek(state);
@@ -237,6 +242,121 @@
               </div>
             </div>
 
+
+            {/* "Tell Coach / Adjust Today" Sleek Pre-Session Adaptation */}
+            <div className="stack-sm" style={{ gap: "8px" }}>
+              <div className="row-between">
+                <button
+                  type="button"
+                  data-testid="tell-coach-toggle"
+                  className={"pill" + (tellOpen || hasCustomAdjust ? " active" : "")}
+                  style={{ minHeight: "36px", padding: "5px 13px", fontSize: "13px", gap: "6px" }}
+                  onClick={function () { setTellOpen(function (v) { return !v; }); }}
+                >
+                  <Icons.Sparkle size={14} />
+                  {hasCustomAdjust ? "Adjusted Today · Edit" : "Adjust Today / Tell Coach"}
+                </button>
+                {hasCustomAdjust && (
+                  <button
+                    type="button"
+                    data-testid="tell-coach-reset"
+                    className="btn-ghost"
+                    style={{ fontSize: "12.5px", padding: "4px 8px", color: "var(--accent)", fontWeight: 700 }}
+                    onClick={function () {
+                      props.onChangeCoachAdjust({ note: "", noJumping: false, skipAbs: false, noFloor: false, gentle: false, focus: "planned" });
+                      setTellOpen(false);
+                    }}
+                  >
+                    Reset to Planned
+                  </button>
+                )}
+              </div>
+
+              {plan.coachAdjustmentSummary && (
+                <div className="coach-note coach-note-green" data-testid="coach-adjust-summary" style={{ fontSize: "13.5px", fontWeight: 600 }}>
+                  {plan.coachAdjustmentSummary}
+                </div>
+              )}
+
+              {tellOpen && (
+                <div className="card stack-sm" data-testid="tell-coach-panel" style={{ padding: "14px", background: "var(--surface-2)", boxShadow: "none", gap: "10px" }}>
+                  <div>
+                    <div className="eyebrow" style={{ color: "var(--cobalt)", marginBottom: "6px" }}>Tell Coach How Today Looks</div>
+                    <input
+                      type="text"
+                      className="input"
+                      data-testid="tell-coach-input"
+                      style={{ background: "var(--surface)", fontSize: "14px" }}
+                      placeholder='e.g. "No jumping today, ate something heavy" or "Skip abs, focus on upper"'
+                      value={coachAdjust.note || ""}
+                      onChange={function (e) {
+                        props.onChangeCoachAdjust(Object.assign({}, coachAdjust, { note: e.target.value }));
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="body-xs" style={{ fontWeight: 700, marginBottom: "6px" }}>Quick Constraints</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      {[
+                        { key: "noJumping", label: "No jumping / impact" },
+                        { key: "skipAbs",   label: "Skip abs / core" },
+                        { key: "noFloor",   label: "No floor work" },
+                        { key: "gentle",    label: "Gentle / light day" }
+                      ].map(function (c) {
+                        var on = !!coachAdjust[c.key];
+                        return (
+                          <button
+                            key={c.key}
+                            type="button"
+                            data-testid={"chip-" + c.key}
+                            className={"pill" + (on ? " active" : "")}
+                            style={{ minHeight: "34px", padding: "4px 11px", fontSize: "12.5px" }}
+                            onClick={function () {
+                              var patch = {};
+                              patch[c.key] = !on;
+                              props.onChangeCoachAdjust(Object.assign({}, coachAdjust, patch));
+                            }}
+                          >
+                            {c.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="body-xs" style={{ fontWeight: 700, marginBottom: "6px" }}>Focus Override (Optional)</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      {[
+                        { id: "planned", label: "Planned" },
+                        { id: "upper",   label: "Upper Body" },
+                        { id: "lower",   label: "Lower Body" },
+                        { id: "core",    label: "Core" },
+                        { id: "arms",    label: "Arms & Shoulders" }
+                      ].map(function (f) {
+                        var on = (coachAdjust.focus || "planned") === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            data-testid={"focus-" + f.id}
+                            className={"pill" + (on ? " active" : "")}
+                            style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
+                            onClick={function () {
+                              props.onChangeCoachAdjust(Object.assign({}, coachAdjust, { focus: f.id }));
+                            }}
+                          >
+                            {f.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Bold Above-the-Fold Primary CTA */}
             <button
               type="button"
@@ -283,7 +403,7 @@
                           <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{ex.name}</div>
                           <div className="body-xs">
                             {item.patternLabel}
-                            {item.painSwappedFrom ? " · Joint-friendly swap" : ""}
+                            {item.painSwappedFrom ? " · Joint-friendly swap" : item.coachSwappedReason ? (" · " + item.coachSwappedReason) : ""}
                           </div>
                         </div>
                       </div>
