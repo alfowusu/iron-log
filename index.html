@@ -702,6 +702,173 @@ input[type="number"]::-webkit-outer-spin-button {
   flex-shrink: 0;
 }
 
+
+/* ── HEVY-STYLE ANATOMY MAP & MUSCLE HEATMAP ── */
+:root {
+  --anat-base: #E2E8F0;
+  --anat-outline: #CBD5E1;
+  --anat-stroke: #FFFFFF;
+  --anat-muscle-idle: #CBD5E1;
+}
+html[data-theme="dark"] {
+  --anat-base: #1E293B;
+  --anat-outline: #334155;
+  --anat-stroke: #0F172A;
+  --anat-muscle-idle: #334155;
+}
+
+.anatomy-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+.anatomy-figures {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  width: 100%;
+  padding: 6px 4px 2px;
+}
+.anatomy-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.anatomy-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.anatomy-caption {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+}
+.anatomy-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.muscle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.muscle-pill-primary {
+  background: var(--accent-soft);
+  border-color: rgba(255, 90, 31, 0.28);
+  color: var(--accent);
+}
+.muscle-pill-secondary {
+  background: var(--cobalt-soft);
+  border-color: rgba(37, 99, 235, 0.25);
+  color: var(--cobalt);
+}
+.muscle-pill-idle {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-2);
+}
+.muscle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding-top: 2px;
+}
+.heatmap-scale {
+  display: flex;
+  gap: 4px;
+}
+.heatmap-scale span {
+  width: 22px;
+  height: 8px;
+  border-radius: 4px;
+  display: block;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  transition: all 0.15s ease;
+}
+.pill.active {
+  background: var(--accent);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+.btn-danger {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-subtle {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
   </style>
 </head>
 <body>
@@ -726,6 +893,27 @@ input[type="number"]::-webkit-outer-spin-button {
     conditioning:    { id: "conditioning",    label: "Conditioning",     short: "Cardio",     lower: true }
   };
 
+
+  var MUSCLE_GROUPS = {
+    chest:       { id: "chest",       label: "Chest",       region: "upper_push", side: "front" },
+    front_delts: { id: "front_delts", label: "Front Delts", region: "upper_push", side: "front" },
+    side_delts:  { id: "side_delts",  label: "Side Delts",  region: "upper_push", side: "both"  },
+    rear_delts:  { id: "rear_delts",  label: "Rear Delts",  region: "upper_pull", side: "back"  },
+    traps:       { id: "traps",       label: "Traps",       region: "upper_pull", side: "both"  },
+    upper_back:  { id: "upper_back",  label: "Upper Back",  region: "upper_pull", side: "back"  },
+    lats:        { id: "lats",        label: "Lats",        region: "upper_pull", side: "back"  },
+    lower_back:  { id: "lower_back",  label: "Lower Back",  region: "core",       side: "back"  },
+    biceps:      { id: "biceps",      label: "Biceps",      region: "upper_pull", side: "front" },
+    triceps:     { id: "triceps",     label: "Triceps",     region: "upper_push", side: "back"  },
+    forearms:    { id: "forearms",    label: "Forearms",    region: "upper_pull", side: "both"  },
+    abs:         { id: "abs",         label: "Abs",         region: "core",       side: "front" },
+    obliques:    { id: "obliques",    label: "Obliques",    region: "core",       side: "front" },
+    quads:       { id: "quads",       label: "Quads",       region: "lower",      side: "front" },
+    hamstrings:  { id: "hamstrings",  label: "Hamstrings",  region: "lower",      side: "back"  },
+    glutes:      { id: "glutes",      label: "Glutes",      region: "lower",      side: "back"  },
+    calves:      { id: "calves",      label: "Calves",      region: "lower",      side: "both"  }
+  };
+
   var JOINTS = [
     { id: "shoulder",   label: "Shoulder" },
     { id: "knee",       label: "Knee" },
@@ -744,25 +932,29 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_goblet_squat", name: "Goblet Squat", pattern: "squat", loc: "gym", equipment: "Dumbbell",
       cues: ["Hold weight tight to chest and brace your ribs down.", "Sit between your heels; keep knees tracking over mid-foot."],
       diagram: "squat", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 35, step: 5,
-      jointLoad: ["knee", "hip", "ankle"], compound: true
+      jointLoad: ["knee", "hip", "ankle"], compound: true,
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["abs","upper_back","calves"]
     },
     gym_leg_press: {
       id: "gym_leg_press", name: "Leg Press", pattern: "squat", loc: "gym", equipment: "Machine",
       cues: ["Feet shoulder-width on mid-plate; lower under control.", "Keep your lower back pressed flat against the pad—no rounding."],
       diagram: "squat", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 135, step: 10,
-      jointLoad: ["knee", "hip"], compound: true
+      jointLoad: ["knee", "hip"], compound: true,
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves"]
     },
     gym_back_squat: {
       id: "gym_back_squat", name: "Barbell Back Squat", pattern: "squat", loc: "gym", equipment: "Barbell",
       cues: ["Big breath into belly before descending; keep chest tall.", "Drive evenly through full foot to stand tall."],
       diagram: "squat", repRange: [6, 10], restSec: 120, isBodyweight: false, startWeight: 95, step: 5,
-      jointLoad: ["knee", "lower_back", "hip", "shoulder"], compound: true
+      jointLoad: ["knee", "lower_back", "hip", "shoulder"], compound: true,
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","lower_back","abs"]
     },
     gym_box_squat: {
       id: "gym_box_squat", name: "Box Goblet Squat", pattern: "squat", loc: "gym", equipment: "Dumbbell + Bench",
       cues: ["Control down to lightly tap the bench—do not plop.", "Keep shins more vertical to stay friendly on the knees."],
       diagram: "squat", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 30, step: 5,
-      jointLoad: ["hip"], compound: true
+      jointLoad: ["hip"], compound: true,
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","abs"]
     },
 
     // ── SQUAT (HOME LADDER) ──
@@ -770,25 +962,29 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_bw_squat", name: "Bodyweight Squat", pattern: "squat", loc: "home", equipment: "No equipment",
       cues: ["Reach hips back and down; keep heels planted flat.", "Control 2 seconds down, drive up with full hip extension."],
       diagram: "squat", repRange: [12, 20], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["knee", "hip", "ankle"], compound: true, ladderNext: "home_tempo_squat"
+      jointLoad: ["knee", "hip", "ankle"], compound: true, ladderNext: "home_tempo_squat",
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves","abs"]
     },
     home_tempo_squat: {
       id: "home_tempo_squat", name: "3-Sec Tempo Squat", pattern: "squat", loc: "home", equipment: "No equipment",
       cues: ["Count 3 full seconds on the way down and pause 1 second.", "Stand up crisply without letting knees cave inward."],
       diagram: "squat", repRange: [10, 15], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["knee", "hip"], compound: true, ladderPrev: "home_bw_squat", ladderNext: "home_bulgarian_squat"
+      jointLoad: ["knee", "hip"], compound: true, ladderPrev: "home_bw_squat", ladderNext: "home_bulgarian_squat",
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","abs","calves"]
     },
     home_bulgarian_squat: {
       id: "home_bulgarian_squat", name: "Rear-Foot Elevated Split Squat", pattern: "squat", loc: "home", equipment: "Chair / Couch",
       cues: ["Keep 80% of weight in your front mid-foot.", "Lower back knee toward the floor with a slight forward torso lean."],
       diagram: "lunge", repRange: [8, 12], restSec: 75, isBodyweight: true, startWeight: 0, step: 0, perSide: true,
-      jointLoad: ["knee", "hip", "ankle"], compound: true, ladderPrev: "home_tempo_squat"
+      jointLoad: ["knee", "hip", "ankle"], compound: true, ladderPrev: "home_tempo_squat",
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves","obliques"]
     },
     home_wall_sit: {
       id: "home_wall_sit", name: "Isometric Wall Sit", pattern: "squat", loc: "home", equipment: "Wall",
       cues: ["Press lower back flat into the wall; thighs parallel or higher if knees prefer.", "Keep steady breaths and push heels gently into the floor."],
       diagram: "squat", repRange: [30, 45], restSec: 60, isBodyweight: true, timed: true, startWeight: 0, step: 0,
-      jointLoad: ["hip"], compound: false
+      jointLoad: ["hip"], compound: false,
+      primaryMuscles: ["quads"], secondaryMuscles: ["glutes","calves"]
     },
 
     // ── HINGE (GYM) ──
@@ -796,25 +992,29 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_db_rdl", name: "Dumbbell Romanian Deadlift", pattern: "hinge", loc: "gym", equipment: "Dumbbells",
       cues: ["Soft knees; push hips straight back as dumbbells trace your thighs.", "Stop when hamstrings stretch, then drive hips forward to lock out."],
       diagram: "hinge", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 35, step: 5,
-      jointLoad: ["lower_back", "hip", "wrist"], compound: true
+      jointLoad: ["lower_back", "hip", "wrist"], compound: true,
+      primaryMuscles: ["hamstrings","glutes"], secondaryMuscles: ["lower_back","forearms","traps"]
     },
     gym_hip_thrust: {
       id: "gym_hip_thrust", name: "Barbell or DB Hip Thrust", pattern: "hinge", loc: "gym", equipment: "Bench + Weight",
       cues: ["Upper back on bench, chin tucked, ribs down.", "Drive through heels and squeeze glutes hard for 1 second at top."],
       diagram: "hinge", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 65, step: 10,
-      jointLoad: ["hip"], compound: true
+      jointLoad: ["hip"], compound: true,
+      primaryMuscles: ["glutes"], secondaryMuscles: ["hamstrings","quads","abs"]
     },
     gym_leg_curl: {
       id: "gym_leg_curl", name: "Seated or Lying Leg Curl", pattern: "hinge", loc: "gym", equipment: "Machine",
       cues: ["Lock hips into the pad so your lower back does not arch.", "Curl smoothly and take 2 full seconds on the return."],
       diagram: "hinge", repRange: [10, 15], restSec: 60, isBodyweight: false, startWeight: 55, step: 5,
-      jointLoad: ["knee"], compound: false
+      jointLoad: ["knee"], compound: false,
+      primaryMuscles: ["hamstrings"], secondaryMuscles: ["calves","glutes"]
     },
     gym_kb_swing: {
       id: "gym_kb_swing", name: "Cable Pull-Through", pattern: "hinge", loc: "gym", equipment: "Cable",
       cues: ["Hinge hips far back while arms stay long between legs.", "Snap hips forward cleanly without leaning back."],
       diagram: "hinge", repRange: [10, 15], restSec: 75, isBodyweight: false, startWeight: 40, step: 5,
-      jointLoad: ["hip"], compound: true
+      jointLoad: ["hip"], compound: true,
+      primaryMuscles: ["glutes","hamstrings"], secondaryMuscles: ["lower_back","abs","forearms"]
     },
 
     // ── HINGE (HOME LADDER) ──
@@ -822,19 +1022,22 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_glute_bridge", name: "Glute Bridge", pattern: "hinge", loc: "home", equipment: "No equipment",
       cues: ["Drive through heels and tilt pelvis slightly under at the top.", "Pause 2 seconds at top—feel glutes and hamstrings, not lower back."],
       diagram: "hinge", repRange: [12, 20], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["hip"], compound: true, ladderNext: "home_single_leg_bridge"
+      jointLoad: ["hip"], compound: true, ladderNext: "home_single_leg_bridge",
+      primaryMuscles: ["glutes"], secondaryMuscles: ["hamstrings","abs"]
     },
     home_single_leg_bridge: {
       id: "home_single_leg_bridge", name: "Single-Leg Glute Bridge", pattern: "hinge", loc: "home", equipment: "No equipment",
       cues: ["Keep hips level from side to side as you drive up.", "Control down slowly for 2 seconds before tapping the floor."],
       diagram: "hinge", repRange: [10, 15], restSec: 60, isBodyweight: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: ["hip"], compound: true, ladderPrev: "home_glute_bridge", ladderNext: "home_hamstring_walkout"
+      jointLoad: ["hip"], compound: true, ladderPrev: "home_glute_bridge", ladderNext: "home_hamstring_walkout",
+      primaryMuscles: ["glutes","hamstrings"], secondaryMuscles: ["abs","obliques"]
     },
     home_hamstring_walkout: {
       id: "home_hamstring_walkout", name: "Bridge Hamstring Walkout", pattern: "hinge", loc: "home", equipment: "No equipment",
       cues: ["Hold hips high in a bridge and take tiny heel steps out and back.", "Keep ribs down and glutes braced through the full walkout."],
       diagram: "hinge", repRange: [8, 12], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["hip", "knee"], compound: true, ladderPrev: "home_single_leg_bridge"
+      jointLoad: ["hip", "knee"], compound: true, ladderPrev: "home_single_leg_bridge",
+      primaryMuscles: ["hamstrings","glutes"], secondaryMuscles: ["calves","abs"]
     },
 
     // ── HORIZONTAL PUSH (GYM) ──
@@ -842,25 +1045,29 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_db_bench", name: "Dumbbell Bench Press", pattern: "horizontal_push", loc: "gym", equipment: "Dumbbells + Bench",
       cues: ["Pinch shoulder blades lightly back; elbows at ~45° from torso.", "Lower until dumbbells reach chest level, then press smoothly up."],
       diagram: "press", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 35, step: 5,
-      jointLoad: ["shoulder", "elbow", "wrist"], compound: true
+      jointLoad: ["shoulder", "elbow", "wrist"], compound: true,
+      primaryMuscles: ["chest"], secondaryMuscles: ["front_delts","triceps"]
     },
     gym_incline_db_press: {
       id: "gym_incline_db_press", name: "Incline Dumbbell Press", pattern: "horizontal_push", loc: "gym", equipment: "Dumbbells + Incline",
       cues: ["Set bench to 30°—keep forearms vertical under the dumbbells.", "Full stretch at bottom, press cleanly without banging bells."],
       diagram: "press", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 30, step: 5,
-      jointLoad: ["shoulder", "elbow", "wrist"], compound: true
+      jointLoad: ["shoulder", "elbow", "wrist"], compound: true,
+      primaryMuscles: ["chest","front_delts"], secondaryMuscles: ["triceps"]
     },
     gym_machine_chest_press: {
       id: "gym_machine_chest_press", name: "Machine Chest Press", pattern: "horizontal_push", loc: "gym", equipment: "Machine",
       cues: ["Adjust seat so handles align with mid-chest.", "Keep shoulders down away from ears as you press forward."],
       diagram: "press", repRange: [8, 12], restSec: 75, isBodyweight: false, startWeight: 70, step: 5,
-      jointLoad: ["elbow"], compound: true
+      jointLoad: ["elbow"], compound: true,
+      primaryMuscles: ["chest"], secondaryMuscles: ["front_delts","triceps"]
     },
     gym_cable_flye: {
       id: "gym_cable_flye", name: "Cable Chest Flye", pattern: "horizontal_push", loc: "gym", equipment: "Cable",
       cues: ["Soft elbow bend stays fixed—hug a big tree across your chest.", "Control the stretch back; stop when hands align with shoulders."],
       diagram: "press", repRange: [10, 15], restSec: 60, isBodyweight: false, startWeight: 20, step: 2.5,
-      jointLoad: ["shoulder"], compound: false
+      jointLoad: ["shoulder"], compound: false,
+      primaryMuscles: ["chest"], secondaryMuscles: ["front_delts","biceps"]
     },
 
     // ── HORIZONTAL PUSH (HOME LADDER) ──
@@ -868,25 +1075,29 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_incline_pushup", name: "Incline Push-Up", pattern: "horizontal_push", loc: "home", equipment: "Counter / Bench",
       cues: ["Straight line from head to heels; squeeze glutes and core.", "Lower chest to the edge with elbows tucked ~45°."],
       diagram: "pushup", repRange: [10, 15], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["wrist", "shoulder", "elbow"], compound: true, ladderNext: "home_pushup"
+      jointLoad: ["wrist", "shoulder", "elbow"], compound: true, ladderNext: "home_pushup",
+      primaryMuscles: ["chest"], secondaryMuscles: ["front_delts","triceps","abs"]
     },
     home_pushup: {
       id: "home_pushup", name: "Push-Up", pattern: "horizontal_push", loc: "home", equipment: "No equipment",
       cues: ["Hands just outside shoulder width; body moves as one plank.", "Lower chest smoothly to hover above floor, press to full lockout."],
       diagram: "pushup", repRange: [8, 15], restSec: 75, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["wrist", "shoulder", "elbow"], compound: true, ladderPrev: "home_incline_pushup", ladderNext: "home_decline_pushup"
+      jointLoad: ["wrist", "shoulder", "elbow"], compound: true, ladderPrev: "home_incline_pushup", ladderNext: "home_decline_pushup",
+      primaryMuscles: ["chest"], secondaryMuscles: ["front_delts","triceps","abs"]
     },
     home_decline_pushup: {
       id: "home_decline_pushup", name: "Decline Push-Up", pattern: "horizontal_push", loc: "home", equipment: "Chair / Step",
       cues: ["Elevate feet securely; keep core braced so hips do not sag.", "Control 2 seconds down and drive hands through the floor."],
       diagram: "pushup", repRange: [8, 12], restSec: 75, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["wrist", "shoulder", "elbow"], compound: true, ladderPrev: "home_pushup"
+      jointLoad: ["wrist", "shoulder", "elbow"], compound: true, ladderPrev: "home_pushup",
+      primaryMuscles: ["chest","front_delts"], secondaryMuscles: ["triceps","abs"]
     },
     home_floor_squeeze: {
       id: "home_floor_squeeze", name: "Isometric Palm Chest Squeeze", pattern: "horizontal_push", loc: "home", equipment: "No equipment",
       cues: ["Press palms firmly together at chest height while keeping shoulders relaxed.", "Hold steady tension for 20–30 sec—joint-friendly when wrists or shoulders ache."],
       diagram: "press", repRange: [20, 30], restSec: 45, isBodyweight: true, timed: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["chest"], secondaryMuscles: ["front_delts","triceps"]
     },
 
     // ── VERTICAL PUSH (GYM) ──
@@ -894,19 +1105,22 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_db_ohp", name: "Seated DB Overhead Press", pattern: "vertical_push", loc: "gym", equipment: "Dumbbells + Bench",
       cues: ["Keep elbows slightly in front of shoulders (scapular plane).", "Brace ribs down—do not arch your lower back as you press up."],
       diagram: "press", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 25, step: 5,
-      jointLoad: ["shoulder", "elbow", "lower_back"], compound: true
+      jointLoad: ["shoulder", "elbow", "lower_back"], compound: true,
+      primaryMuscles: ["front_delts","side_delts"], secondaryMuscles: ["triceps","traps","abs"]
     },
     gym_landmine_press: {
       id: "gym_landmine_press", name: "Half-Kneeling Landmine or Neutral DB Press", pattern: "vertical_push", loc: "gym", equipment: "Dumbbells / Bar",
       cues: ["Press on a gentle forward arc with palms facing in (neutral grip).", "Shoulder-friendly overhead press; reach smoothly at the top."],
       diagram: "press", repRange: [8, 12], restSec: 75, isBodyweight: false, startWeight: 25, step: 5,
-      jointLoad: ["elbow"], compound: true
+      jointLoad: ["elbow"], compound: true,
+      primaryMuscles: ["front_delts","chest"], secondaryMuscles: ["triceps","abs","obliques"]
     },
     gym_lateral_raise: {
       id: "gym_lateral_raise", name: "Dumbbell Lateral Raise", pattern: "vertical_push", loc: "gym", equipment: "Dumbbells",
       cues: ["Lead with elbows slightly forward of torso, stop at shoulder height.", "Lower slowly for 2 seconds without shrugging your traps."],
       diagram: "press", repRange: [12, 16], restSec: 60, isBodyweight: false, startWeight: 12.5, step: 2.5,
-      jointLoad: ["shoulder"], compound: false
+      jointLoad: ["shoulder"], compound: false,
+      primaryMuscles: ["side_delts"], secondaryMuscles: ["traps","front_delts"]
     },
 
     // ── VERTICAL PUSH (HOME LADDER) ──
@@ -914,13 +1128,15 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_pike_pushup", name: "Pike Push-Up", pattern: "vertical_push", loc: "home", equipment: "No equipment",
       cues: ["Hips high in an inverted V; lower crown of head forward of hands.", "Press back up smoothly through shoulders."],
       diagram: "pushup", repRange: [6, 12], restSec: 75, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["shoulder", "wrist", "elbow"], compound: true, ladderPrev: "home_wall_slide"
+      jointLoad: ["shoulder", "wrist", "elbow"], compound: true, ladderPrev: "home_wall_slide",
+      primaryMuscles: ["front_delts","side_delts"], secondaryMuscles: ["triceps","traps","abs"]
     },
     home_wall_slide: {
       id: "home_wall_slide", name: "Wall Angels / Scapular Slides", pattern: "vertical_push", loc: "home", equipment: "Wall",
       cues: ["Keep ribs, elbows and wrists gently grazing the wall as you reach up.", "Zero joint strain—builds overhead mobility and upper-back endurance."],
       diagram: "press", repRange: [10, 15], restSec: 45, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false, ladderNext: "home_pike_pushup"
+      jointLoad: [], compound: false, ladderNext: "home_pike_pushup",
+      primaryMuscles: ["side_delts","upper_back"], secondaryMuscles: ["rear_delts","traps"]
     },
 
     // ── HORIZONTAL PULL (GYM) ──
@@ -928,25 +1144,29 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_cable_row", name: "Seated Cable Row", pattern: "horizontal_pull", loc: "gym", equipment: "Cable",
       cues: ["Tall chest; pull handle toward lower ribs while driving elbows back.", "Pause 1 second with shoulder blades squeezed, then extend slowly."],
       diagram: "row", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 75, step: 5,
-      jointLoad: ["elbow", "wrist"], compound: true
+      jointLoad: ["elbow", "wrist"], compound: true,
+      primaryMuscles: ["upper_back","lats"], secondaryMuscles: ["biceps","rear_delts","forearms"]
     },
     gym_db_row: {
       id: "gym_db_row", name: "Single-Arm Dumbbell Row", pattern: "horizontal_pull", loc: "gym", equipment: "Dumbbell + Bench",
       cues: ["Brace hand on bench with flat back; pull elbow toward hip pocket.", "Control the weight down without twisting your torso."],
       diagram: "row", repRange: [8, 12], restSec: 75, isBodyweight: false, perSide: true, startWeight: 40, step: 5,
-      jointLoad: ["elbow", "lower_back"], compound: true
+      jointLoad: ["elbow", "lower_back"], compound: true,
+      primaryMuscles: ["lats","upper_back"], secondaryMuscles: ["biceps","rear_delts","forearms"]
     },
     gym_chest_supported_row: {
       id: "gym_chest_supported_row", name: "Chest-Supported Machine Row", pattern: "horizontal_pull", loc: "gym", equipment: "Machine",
       cues: ["Keep chest glued to the pad—removes lower-back fatigue completely.", "Pull elbows back and squeeze between shoulder blades."],
       diagram: "row", repRange: [8, 12], restSec: 75, isBodyweight: false, startWeight: 70, step: 5,
-      jointLoad: ["elbow"], compound: true
+      jointLoad: ["elbow"], compound: true,
+      primaryMuscles: ["upper_back","lats"], secondaryMuscles: ["rear_delts","biceps"]
     },
     gym_face_pull: {
       id: "gym_face_pull", name: "Cable Face Pull", pattern: "horizontal_pull", loc: "gym", equipment: "Cable Rope",
       cues: ["Pull rope toward forehead with thumbs rotating back.", "Keep shoulders down; builds posture and rear-shoulder resilience."],
       diagram: "row", repRange: [12, 16], restSec: 60, isBodyweight: false, startWeight: 30, step: 5,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["rear_delts","upper_back"], secondaryMuscles: ["traps","biceps"]
     },
 
     // ── HORIZONTAL PULL (HOME LADDER) ──
@@ -954,13 +1174,15 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_prone_ytw", name: "Prone Floor Row / W-Raise", pattern: "horizontal_pull", loc: "home", equipment: "No equipment",
       cues: ["Lie face-down, lift chest slightly and drive elbows into a W squeeze.", "Hold each squeeze 2 full seconds—hits mid-back without equipment."],
       diagram: "row", repRange: [12, 16], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: true, ladderNext: "home_towel_row"
+      jointLoad: [], compound: true, ladderNext: "home_towel_row",
+      primaryMuscles: ["upper_back","rear_delts"], secondaryMuscles: ["traps","lower_back"]
     },
     home_towel_row: {
       id: "home_towel_row", name: "Doorframe or Table Inverted Row", pattern: "horizontal_pull", loc: "home", equipment: "Sturdy Table / Towel",
       cues: ["Keep body rigid like a plank and pull chest smoothly to your hands.", "Pause at the top; lower slowly for 2 seconds."],
       diagram: "row", repRange: [8, 14], restSec: 75, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["elbow", "wrist"], compound: true, ladderPrev: "home_prone_ytw"
+      jointLoad: ["elbow", "wrist"], compound: true, ladderPrev: "home_prone_ytw",
+      primaryMuscles: ["upper_back","lats"], secondaryMuscles: ["biceps","forearms","rear_delts"]
     },
 
     // ── VERTICAL PULL (GYM) ──
@@ -968,19 +1190,22 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_lat_pulldown", name: "Lat Pulldown", pattern: "vertical_pull", loc: "gym", equipment: "Cable",
       cues: ["Lean back ~15°, pull bar to upper chest by driving elbows down.", "Control the bar all the way up for a full lat stretch."],
       diagram: "pulldown", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 85, step: 5,
-      jointLoad: ["shoulder", "elbow"], compound: true
+      jointLoad: ["shoulder", "elbow"], compound: true,
+      primaryMuscles: ["lats"], secondaryMuscles: ["biceps","upper_back","forearms"]
     },
     gym_neutral_pulldown: {
       id: "gym_neutral_pulldown", name: "Neutral-Grip Lat Pulldown", pattern: "vertical_pull", loc: "gym", equipment: "Cable",
       cues: ["Palms facing each other keeps shoulders in a comfortable track.", "Pull elbows toward ribs and pause 1 second at bottom."],
       diagram: "pulldown", repRange: [8, 12], restSec: 90, isBodyweight: false, startWeight: 85, step: 5,
-      jointLoad: ["elbow"], compound: true
+      jointLoad: ["elbow"], compound: true,
+      primaryMuscles: ["lats","upper_back"], secondaryMuscles: ["biceps","forearms"]
     },
     gym_assisted_pullup: {
       id: "gym_assisted_pullup", name: "Assisted Pull-Up", pattern: "vertical_pull", loc: "gym", equipment: "Machine",
       cues: ["Start from a relaxed hang, pull chest toward the bar.", "Lower slowly—focus on control rather than momentum."],
       diagram: "pulldown", repRange: [6, 10], restSec: 90, isBodyweight: false, startWeight: 60, step: 5,
-      jointLoad: ["shoulder", "elbow"], compound: true
+      jointLoad: ["shoulder", "elbow"], compound: true,
+      primaryMuscles: ["lats","upper_back"], secondaryMuscles: ["biceps","forearms","abs"]
     },
 
     // ── VERTICAL PULL (HOME) ──
@@ -988,13 +1213,15 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_floor_pullover", name: "Prone Floor Lat Pull-In", pattern: "vertical_pull", loc: "home", equipment: "Towel on Floor",
       cues: ["Lie face-down, arms overhead, then slide elbows down toward ribs.", "Squeeze lats hard for 2 seconds each rep as if doing a pulldown."],
       diagram: "pulldown", repRange: [12, 16], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: true, ladderNext: "home_superman_pull"
+      jointLoad: [], compound: true, ladderNext: "home_superman_pull",
+      primaryMuscles: ["lats"], secondaryMuscles: ["upper_back","abs","triceps"]
     },
     home_superman_pull: {
       id: "home_superman_pull", name: "Superman Lat Pulldown", pattern: "vertical_pull", loc: "home", equipment: "No equipment",
       cues: ["Lift chest gently off floor, sweep arms from overhead to ribs.", "Keep neck neutral looking at the mat; squeeze lats 2 seconds."],
       diagram: "pulldown", repRange: [12, 18], restSec: 60, isBodyweight: true, startWeight: 0, step: 0,
-      jointLoad: ["lower_back"], compound: true, ladderPrev: "home_floor_pullover"
+      jointLoad: ["lower_back"], compound: true, ladderPrev: "home_floor_pullover",
+      primaryMuscles: ["upper_back","lower_back"], secondaryMuscles: ["lats","glutes","rear_delts"]
     },
 
     // ── SINGLE-LEG / LUNGE (GYM) ──
@@ -1002,19 +1229,22 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_reverse_lunge", name: "Dumbbell Reverse Lunge", pattern: "lunge", loc: "gym", equipment: "Dumbbells",
       cues: ["Step back smoothly; keep front shin near vertical and knee aligned.", "Drive up through your front full foot—gentler on knees than forward lunges."],
       diagram: "lunge", repRange: [8, 12], restSec: 75, isBodyweight: false, perSide: true, startWeight: 25, step: 5,
-      jointLoad: ["knee", "hip", "ankle"], compound: true
+      jointLoad: ["knee", "hip", "ankle"], compound: true,
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves","abs"]
     },
     gym_step_up: {
       id: "gym_step_up", name: "Dumbbell Step-Up", pattern: "lunge", loc: "gym", equipment: "Dumbbells + Box",
       cues: ["Plant full foot on box and stand up without pushing off the back toe.", "Lower slowly over 2 seconds to control knee alignment."],
       diagram: "lunge", repRange: [8, 12], restSec: 75, isBodyweight: false, perSide: true, startWeight: 20, step: 5,
-      jointLoad: ["hip", "knee"], compound: true
+      jointLoad: ["hip", "knee"], compound: true,
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves"]
     },
     gym_farmers_carry: {
       id: "gym_farmers_carry", name: "Farmer's Carry", pattern: "lunge", loc: "gym", equipment: "Dumbbells",
       cues: ["Stand tall, ribs stacked over pelvis, shoulders packed back.", "Walk 30–40 seconds with crisp, controlled steps—zero knee impact."],
       diagram: "carry", repRange: [30, 45], restSec: 60, isBodyweight: false, timed: true, startWeight: 40, step: 5,
-      jointLoad: ["wrist"], compound: true
+      jointLoad: ["wrist"], compound: true,
+      primaryMuscles: ["forearms","traps"], secondaryMuscles: ["obliques","abs","quads","calves"]
     },
 
     // ── SINGLE-LEG / LUNGE (HOME) ──
@@ -1022,19 +1252,22 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "home_reverse_lunge", name: "Bodyweight Reverse Lunge", pattern: "lunge", loc: "home", equipment: "No equipment",
       cues: ["Step back softly, lightly hover back knee above floor.", "Push evenly through front foot to return tall."],
       diagram: "lunge", repRange: [10, 15], restSec: 60, isBodyweight: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: ["knee", "hip", "ankle"], compound: true, ladderNext: "home_split_squat"
+      jointLoad: ["knee", "hip", "ankle"], compound: true, ladderNext: "home_split_squat",
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves"]
     },
     home_split_squat: {
       id: "home_split_squat", name: "Tempo Split Squat", pattern: "lunge", loc: "home", equipment: "No equipment",
       cues: ["Stay in a split stance and lower for 3 full seconds.", "Keep torso tall and drive through front heel."],
       diagram: "lunge", repRange: [10, 14], restSec: 60, isBodyweight: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: ["knee", "hip"], compound: true, ladderPrev: "home_reverse_lunge"
+      jointLoad: ["knee", "hip"], compound: true, ladderPrev: "home_reverse_lunge",
+      primaryMuscles: ["quads","glutes"], secondaryMuscles: ["hamstrings","calves"]
     },
     home_march_hold: {
       id: "home_march_hold", name: "Single-Leg Balance March", pattern: "lunge", loc: "home", equipment: "No equipment",
       cues: ["Drive one knee to hip height and pause 2 seconds with tall posture.", "Zero knee strain—builds hip stability and balance."],
       diagram: "lunge", repRange: [10, 14], restSec: 45, isBodyweight: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["abs","glutes"], secondaryMuscles: ["quads","obliques","calves"]
     },
 
     // ── CORE (GYM & HOME) ──
@@ -1042,37 +1275,43 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_dead_bug", name: "Dead Bug", pattern: "core", loc: "gym", equipment: "Mat",
       cues: ["Press lower back gently into the floor—do not let it arch.", "Exhale slowly as opposite arm and leg extend out."],
       diagram: "plank", repRange: [8, 12], restSec: 45, isBodyweight: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["abs"], secondaryMuscles: ["obliques"]
     },
     gym_pallof_press: {
       id: "gym_pallof_press", name: "Cable Pallof Press", pattern: "core", loc: "gym", equipment: "Cable",
       cues: ["Stand sideways to cable; press handle straight out from chest.", "Resist rotation for 2 seconds—braces deep core with zero back strain."],
       diagram: "plank", repRange: [10, 14], restSec: 45, isBodyweight: false, perSide: true, startWeight: 20, step: 5,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["obliques","abs"], secondaryMuscles: ["front_delts","glutes"]
     },
     gym_plank: {
       id: "gym_plank", name: "Forearm Plank", pattern: "core", loc: "gym", equipment: "Mat",
       cues: ["Elbows under shoulders, glutes squeezed, ribs pulled down.", "Keep steady nasal breaths—stop if lower back starts to sag."],
       diagram: "plank", repRange: [30, 60], restSec: 45, isBodyweight: true, timed: true, startWeight: 0, step: 0,
-      jointLoad: ["shoulder"], compound: false
+      jointLoad: ["shoulder"], compound: false,
+      primaryMuscles: ["abs"], secondaryMuscles: ["obliques","front_delts","glutes"]
     },
     home_dead_bug: {
       id: "home_dead_bug", name: "Dead Bug", pattern: "core", loc: "home", equipment: "No equipment",
       cues: ["Keep lower back glued to the floor throughout every rep.", "Move slowly on a 3-second exhale as opposite limbs reach out."],
       diagram: "plank", repRange: [8, 12], restSec: 45, isBodyweight: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false, ladderNext: "home_plank"
+      jointLoad: [], compound: false, ladderNext: "home_plank",
+      primaryMuscles: ["abs"], secondaryMuscles: ["obliques"]
     },
     home_plank: {
       id: "home_plank", name: "Forearm Plank", pattern: "core", loc: "home", equipment: "No equipment",
       cues: ["Squeeze glutes and pull elbows gently toward toes to fire abs.", "Straight line ear to ankle; breathe steadily."],
       diagram: "plank", repRange: [30, 60], restSec: 45, isBodyweight: true, timed: true, startWeight: 0, step: 0,
-      jointLoad: ["shoulder"], compound: false, ladderPrev: "home_dead_bug", ladderNext: "home_side_plank"
+      jointLoad: ["shoulder"], compound: false, ladderPrev: "home_dead_bug", ladderNext: "home_side_plank",
+      primaryMuscles: ["abs"], secondaryMuscles: ["obliques","front_delts","glutes"]
     },
     home_side_plank: {
       id: "home_side_plank", name: "Side Plank", pattern: "core", loc: "home", equipment: "No equipment",
       cues: ["Stack elbow under shoulder and lift hips into a straight line.", "Keep neck neutral and hold steady on each side."],
       diagram: "plank", repRange: [25, 45], restSec: 45, isBodyweight: true, timed: true, perSide: true, startWeight: 0, step: 0,
-      jointLoad: ["shoulder"], compound: false, ladderPrev: "home_plank"
+      jointLoad: ["shoulder"], compound: false, ladderPrev: "home_plank",
+      primaryMuscles: ["obliques"], secondaryMuscles: ["abs","side_delts","glutes"]
     },
 
     // ── CONDITIONING (GYM & HOME) ──
@@ -1080,31 +1319,36 @@ input[type="number"]::-webkit-outer-spin-button {
       id: "gym_incline_walk", name: "Incline Treadmill Walk (Zone 2)", pattern: "conditioning", loc: "gym", equipment: "Treadmill",
       cues: ["Set 6–10% incline at 3.0–3.5 mph; conversational breathing pace.", "Avoid holding the handrails—let legs and core do the work."],
       diagram: "cardio", repRange: [10, 15], restSec: 30, isBodyweight: true, timedMinutes: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["calves","glutes"], secondaryMuscles: ["quads","hamstrings"]
     },
     gym_bike_intervals: {
       id: "gym_bike_intervals", name: "Stationary Bike Intervals", pattern: "conditioning", loc: "gym", equipment: "Bike",
       cues: ["Alternate 45 sec brisk effort with 45 sec easy spin.", "Smooth cadence; builds aerobic capacity with zero joint impact."],
       diagram: "cardio", repRange: [8, 12], restSec: 30, isBodyweight: true, timedMinutes: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["quads","calves"], secondaryMuscles: ["hamstrings","glutes"]
     },
     gym_rower_steady: {
       id: "gym_rower_steady", name: "Rowing Machine Steady Pace", pattern: "conditioning", loc: "gym", equipment: "Rower",
       cues: ["Drive with legs first, then lean back and pull handle to lower ribs.", "Keep stroke rate controlled around 22–26 strokes per minute."],
       diagram: "cardio", repRange: [10, 15], restSec: 30, isBodyweight: true, timedMinutes: true, startWeight: 0, step: 0,
-      jointLoad: ["lower_back"], compound: false
+      jointLoad: ["lower_back"], compound: false,
+      primaryMuscles: ["upper_back","lats","quads"], secondaryMuscles: ["hamstrings","biceps","abs"]
     },
     home_emom_cardio: {
       id: "home_emom_cardio", name: "Low-Impact Conditioning Circuit", pattern: "conditioning", loc: "home", equipment: "No equipment",
       cues: ["Cycle 40s brisk step-jacks, 40s shadow boxing, 40s fast march, 60s rest.", "Steady heart rate where you can still speak short sentences."],
       diagram: "cardio", repRange: [8, 12], restSec: 30, isBodyweight: true, timedMinutes: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["quads","glutes","calves"], secondaryMuscles: ["abs","front_delts"]
     },
     home_brisk_walk: {
       id: "home_brisk_walk", name: "Brisk Outdoor Walk (Zone 2)", pattern: "conditioning", loc: "home", equipment: "No equipment",
       cues: ["Walk at a purposeful pace where breathing is deeper but steady.", "Counts directly toward fat loss, endurance, and active recovery."],
       diagram: "cardio", repRange: [20, 35], restSec: 30, isBodyweight: true, timedMinutes: true, startWeight: 0, step: 0,
-      jointLoad: [], compound: false
+      jointLoad: [], compound: false,
+      primaryMuscles: ["calves","glutes"], secondaryMuscles: ["quads","hamstrings"]
     }
   };
 
@@ -1158,13 +1402,15 @@ input[type="number"]::-webkit-outer-spin-button {
   };
 
   PT.PATTERNS = PATTERNS;
+  PT.MUSCLE_GROUPS = MUSCLE_GROUPS;
   PT.JOINTS = JOINTS;
   PT.EXERCISES = EXERCISES;
   PT.WARMUPS = WARMUPS;
   PT.COOLDOWNS = COOLDOWNS;
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { PATTERNS: PATTERNS, JOINTS: JOINTS, EXERCISES: EXERCISES, WARMUPS: WARMUPS, COOLDOWNS: COOLDOWNS };
+    module.exports = {
+      MUSCLE_GROUPS: MUSCLE_GROUPS, PATTERNS: PATTERNS, JOINTS: JOINTS, EXERCISES: EXERCISES, WARMUPS: WARMUPS, COOLDOWNS: COOLDOWNS };
   }
 })(typeof window !== "undefined" ? window : globalThis);
 
@@ -1870,6 +2116,341 @@ input[type="number"]::-webkit-outer-spin-button {
     };
   }
 
+
+  // ── MUSCLE ANATOMY HEATMAP & BALANCE ANALYZER ──
+  var MAJOR_BALANCE_GROUPS = [
+    "quads", "hamstrings", "glutes", "chest", "lats", "upper_back",
+    "front_delts", "side_delts", "rear_delts", "abs", "biceps", "triceps", "calves"
+  ];
+
+  function computeMuscleHeatmap(state, timeframe, todayOverride) {
+    var tf = timeframe || "30d";
+    var today = todayOverride || localISO();
+    var workouts = (state && state.workouts) ? state.workouts.slice() : [];
+    // Sort newest first
+    workouts.sort(function (a, b) {
+      if (a.date === b.date) return (b.id || "").localeCompare(a.id || "");
+      return a.date < b.date ? 1 : -1;
+    });
+
+    var filtered = [];
+    if (tf === "last3") {
+      filtered = workouts.slice(0, 3);
+    } else {
+      var windowDays = tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
+      filtered = workouts.filter(function (w) {
+        return daysBetween(w.date, today) <= windowDays;
+      });
+    }
+
+    var groups = lib.MUSCLE_GROUPS || {};
+    var stats = {};
+    Object.keys(groups).forEach(function (id) {
+      stats[id] = {
+        id: id,
+        label: groups[id].label,
+        region: groups[id].region,
+        effectiveSets: 0,
+        primarySets: 0,
+        secondarySets: 0,
+        exercises: {}
+      };
+    });
+
+    filtered.forEach(function (w) {
+      (w.exercises || []).forEach(function (exRec) {
+        var ex = lib.EXERCISES[exRec.exerciseId];
+        if (!ex) return;
+        var setCount = (exRec.sets || []).length;
+        if (!setCount) return;
+        (ex.primaryMuscles || []).forEach(function (mId) {
+          if (!stats[mId]) return;
+          stats[mId].effectiveSets += setCount;
+          stats[mId].primarySets += setCount;
+          stats[mId].exercises[ex.name] = (stats[mId].exercises[ex.name] || 0) + setCount;
+        });
+        (ex.secondaryMuscles || []).forEach(function (mId) {
+          if (!stats[mId]) return;
+          stats[mId].effectiveSets += setCount * 0.5;
+          stats[mId].secondarySets += setCount;
+          stats[mId].exercises[ex.name] = (stats[mId].exercises[ex.name] || 0) + setCount;
+        });
+      });
+    });
+
+    var maxSets = 0;
+    var list = Object.keys(stats).map(function (id) {
+      var s = stats[id];
+      s.effectiveSets = Math.round(s.effectiveSets * 10) / 10;
+      if (s.effectiveSets > maxSets) maxSets = s.effectiveSets;
+      s.exerciseList = Object.keys(s.exercises).map(function (name) {
+        return { name: name, sets: s.exercises[name] };
+      }).sort(function (a, b) { return b.sets - a.sets; });
+      return s;
+    });
+
+    // Assign intensity level 0..4
+    list.forEach(function (s) {
+      if (s.effectiveSets <= 0) {
+        s.level = 0;
+      } else {
+        var ratio = maxSets > 0 ? s.effectiveSets / maxSets : 0;
+        if (ratio >= 0.78) s.level = 4;
+        else if (ratio >= 0.5) s.level = 3;
+        else if (ratio >= 0.25) s.level = 2;
+        else s.level = 1;
+      }
+    });
+
+    var worked = list.filter(function (s) { return s.effectiveSets > 0; })
+      .sort(function (a, b) { return b.effectiveSets - a.effectiveSets; });
+    var topMuscles = worked.slice(0, 3);
+
+    var underworked = MAJOR_BALANCE_GROUPS.map(function (id) { return stats[id]; })
+      .filter(function (s) { return s && (s.effectiveSets === 0 || (maxSets >= 4 && s.effectiveSets < maxSets * 0.25)); })
+      .sort(function (a, b) { return a.effectiveSets - b.effectiveSets; })
+      .slice(0, 3);
+
+    var tfLabel = tf === "last3" ? "your last 3 sessions" : tf === "7d" ? "the last 7 days" : tf === "1y" ? "the last year" : "the last 30 days";
+    var balanceInsight = "";
+    if (!filtered.length) {
+      balanceInsight = "Complete your first workout to light up your anatomy map and see which muscles are getting the most work.";
+    } else if (!underworked.length) {
+      balanceInsight = "Super balanced training across " + tfLabel + "! Strongest focus on " +
+        topMuscles.map(function (m) { return m.label + " (" + m.effectiveSets + ")"; }).join(", ") + ".";
+    } else {
+      var topStr = topMuscles.slice(0, 2).map(function (m) { return m.label + " (" + m.effectiveSets + " sets)"; }).join(" & ");
+      var underStr = underworked.slice(0, 2).map(function (m) { return m.label; }).join(" and ");
+      var recDay = underworked.some(function (m) { return m.id === "hamstrings" || m.id === "rear_delts" || m.id === "lats" || m.id === "side_delts"; })
+        ? "Day B (Athletic)"
+        : underworked.some(function (m) { return m.id === "chest" || m.id === "quads"; })
+          ? "Day A (Strength)"
+          : "Day C (Muscle)";
+      balanceInsight = "Leading work over " + tfLabel + ": " + topStr + ". " +
+        underStr + (underworked.length === 1 ? " is" : " are") + " currently underworked—your next " + recDay + " session will help balance this out.";
+    }
+
+    return {
+      timeframe: tf,
+      sessionCount: filtered.length,
+      maxSets: maxSets,
+      muscles: stats,
+      topMuscles: topMuscles,
+      underworkedMuscles: underworked,
+      balanceInsight: balanceInsight
+    };
+  }
+
+  // ── LAST TIME VS TODAY + LIVE PR HELPER ──
+  function getExerciseHistory(state, exerciseId, pattern) {
+    var workouts = (state && state.workouts) ? state.workouts : [];
+    var lastMatch = null;
+    var bestWeight = 0;
+    var bestReps = 0;
+    var bestE1RM = 0;
+    var ex = lib.EXERCISES[exerciseId];
+    var isBW = ex ? ex.isBodyweight : false;
+
+    for (var i = 0; i < workouts.length; i++) {
+      var w = workouts[i];
+      var exs = w.exercises || [];
+      for (var j = 0; j < exs.length; j++) {
+        var rec = exs[j];
+        if (rec.exerciseId === exerciseId || (!lastMatch && pattern && rec.pattern === pattern && !lib.EXERCISES[rec.exerciseId])) {
+          var sets = rec.sets || [];
+          if (!sets.length) continue;
+          if (!lastMatch || w.date >= lastMatch.date) {
+            lastMatch = { date: w.date, sets: sets, exerciseName: rec.name || (ex && ex.name) || "" };
+          }
+          sets.forEach(function (s) {
+            var wt = Number(s.weight) || 0;
+            var rp = Number(s.reps) || 0;
+            if (wt > bestWeight) bestWeight = wt;
+            if (rp > bestReps) bestReps = rp;
+            var e1rm = wt > 0 ? Math.round(wt * (1 + rp / 30)) : rp;
+            if (e1rm > bestE1RM) bestE1RM = e1rm;
+          });
+        }
+      }
+    }
+
+    var summaryText = null;
+    if (lastMatch && lastMatch.sets.length) {
+      var repsList = lastMatch.sets.map(function (s) { return s.reps; }).join(", ");
+      if (isBW) {
+        summaryText = "BW × " + repsList;
+      } else {
+        var wts = lastMatch.sets.map(function (s) { return Number(s.weight) || 0; });
+        var allSame = wts.every(function (v) { return v === wts[0]; });
+        summaryText = allSame
+          ? (wts[0] + " lb × " + repsList)
+          : lastMatch.sets.map(function (s) { return (s.weight || 0) + "×" + s.reps; }).join(", ");
+      }
+    }
+
+    return {
+      lastSession: lastMatch ? { date: lastMatch.date, sets: lastMatch.sets, summaryText: summaryText } : null,
+      bestWeight: bestWeight,
+      bestReps: bestReps,
+      bestE1RM: bestE1RM
+    };
+  }
+
+  // ── SMART WARM-UP SET RAMP FOR HEAVY COMPOUND GYM LIFTS ──
+  function getWarmupSetSuggestion(exercise, targetWeight) {
+    if (!exercise || !exercise.compound || exercise.isBodyweight || exercise.loc !== "gym") return null;
+    var w = Number(targetWeight) || 0;
+    if (w < 30) return null;
+    var step = exercise.step || 5;
+    function roundToStep(val) {
+      return Math.max(step, Math.round(val / step) * step);
+    }
+    var sets = [];
+    if (w >= 115) {
+      sets.push({ weight: roundToStep(w * 0.45), reps: 8, label: "Ramp 1" });
+      sets.push({ weight: roundToStep(w * 0.7), reps: 5, label: "Ramp 2" });
+    } else {
+      sets.push({ weight: roundToStep(w * 0.55), reps: 8, label: "Primer Set" });
+    }
+    return {
+      sets: sets,
+      note: "Light primer to groove the pattern and warm up your joints before working sets."
+    };
+  }
+
+  // ── SPECIFIC ENCOURAGING PT SESSION COMMENTARY & CONFETTI TRIGGER ──
+  function generateSessionCommentary(stateBefore, sessionResult, outcome) {
+    var exs = (sessionResult && sessionResult.exercises) || [];
+    var totalLogged = 0;
+    var totalTarget = 0;
+    var totalVolume = 0;
+    var prs = [];
+
+    exs.forEach(function (exRec) {
+      var sets = exRec.sets || [];
+      totalLogged += sets.length;
+      totalTarget += exRec.targetSets || sets.length;
+      var hist = getExerciseHistory(stateBefore, exRec.exerciseId, exRec.pattern);
+      var exObj = lib.EXERCISES[exRec.exerciseId];
+      var isBW = exObj ? exObj.isBodyweight : false;
+      var beatBest = false;
+      var topSetLabel = "";
+      sets.forEach(function (s) {
+        var wt = Number(s.weight) || 0;
+        var rp = Number(s.reps) || 0;
+        totalVolume += wt > 0 ? wt * rp : rp * 10;
+        var e1rm = wt > 0 ? Math.round(wt * (1 + rp / 30)) : rp;
+        if (hist.lastSession && e1rm > hist.bestE1RM) {
+          beatBest = true;
+          topSetLabel = isBW ? ("BW × " + rp + " reps") : (wt + " lb × " + rp);
+        }
+      });
+      if (beatBest) {
+        prs.push((exObj ? exObj.name : exRec.name) + " (" + topSetLabel + ")");
+      }
+    });
+
+    var hitAllTargets = totalTarget > 0 && totalLogged >= totalTarget;
+    var afterState = outcome && outcome.state ? outcome.state : stateBefore;
+    var wkAfter = getSessionsThisWeek(afterState);
+    var wkTarget = (afterState.profile && afterState.profile.weeklyTarget) || 3;
+    var closedRing = wkAfter.totalCount >= wkTarget && getSessionsThisWeek(stateBefore).totalCount < wkTarget;
+    var gap = getLastWorkoutGap(stateBefore);
+    var bouncedBack = gap !== null && gap >= 7;
+    var isLowEnergy = sessionResult && (sessionResult.readiness === "low" || sessionResult.readiness === "low_energy");
+    var isExpress = sessionResult && sessionResult.readiness === "express";
+
+    var headline = "Strong Work Today!";
+    if (prs.length > 0) headline = "New PR Unlocked!";
+    else if (closedRing) headline = "Weekly Ring Closed!";
+    else if (bouncedBack) headline = "Welcome Back — Momentum Restarted!";
+    else if (hitAllTargets) headline = "100% Target Crushed!";
+    else if (isLowEnergy) headline = "Smart Low-Energy Win!";
+
+    var lines = [];
+    if (prs.length > 0) {
+      lines.push("You beat your previous best on " + prs.slice(0, 2).join(" and ") + "—real measurable strength gain.");
+    }
+    if (hitAllTargets) {
+      lines.push("You nailed all " + totalLogged + " of " + totalTarget + " target sets" + (totalVolume > 0 ? " (~" + totalVolume.toLocaleString() + " lb total work)" : "") + ".");
+    } else if (totalLogged > 0) {
+      lines.push("You banked " + totalLogged + " quality working sets—showing up beats perfection every single time.");
+    }
+    if (closedRing) {
+      lines.push("That locks in " + wkAfter.totalCount + "/" + wkTarget + " sessions this week. Your consistency engine is rolling.");
+    } else if (bouncedBack) {
+      lines.push("Coming back after " + gap + " days away is the hardest rep of all, and you just crushed it.");
+    } else if (isLowEnergy) {
+      lines.push("Training smart on a low-energy day keeps your habit intact without digging a recovery hole.");
+    } else if (isExpress) {
+      lines.push("Focused Express session done in " + (sessionResult.durationMin || 25) + " min—high ROI on a busy day.");
+    } else {
+      var remaining = Math.max(0, wkTarget - wkAfter.totalCount);
+      if (remaining > 0) {
+        lines.push("Just " + remaining + " more session" + (remaining > 1 ? "s" : "") + " left to close your weekly ring.");
+      }
+    }
+
+    return {
+      headline: headline,
+      lines: lines,
+      prs: prs,
+      hitAllTargets: hitAllTargets,
+      totalLogged: totalLogged,
+      totalTarget: totalTarget,
+      totalVolume: totalVolume,
+      shouldCelebrate: totalLogged > 0 && (hitAllTargets || prs.length > 0 || closedRing || totalLogged >= 4)
+    };
+  }
+
+  // ── INTERACTIVE SMART COACH Q&A / QUICK ADJUST ──
+  function answerCoachQuestion(state, questionId) {
+    var loc = (state.profile && state.profile.defaultLocation) || "gym";
+    var plan = buildSessionPlan(state, { location: loc, readiness: "normal" });
+    var target = (state.profile && state.profile.weeklyTarget) || 3;
+
+    if (questionId === "why_weights") {
+      var samples = plan.exercises.slice(0, 3).map(function (it) {
+        var wStr = it.exercise.isBodyweight ? ("BW × " + it.targetReps + " reps") : (it.targetWeight + " lb × " + it.targetReps);
+        return it.exercise.name + " (" + wStr + ")";
+      }).join(" · ");
+      return {
+        title: "Why These Weights Today",
+        body: "You're in Block " + ((state.block && state.block.number) || 1) + ", Week " + ((state.block && state.block.week) || 1) + " (" + plan.weekMeta.name + "). " +
+          "We use double progression: hit the top of your rep range with crisp form and I automatically bump the load next time. " +
+          "Up next (" + plan.dayDef.title + "): " + samples + "."
+      };
+    }
+    if (questionId === "sore_body") {
+      return {
+        title: "Training Smart While Sore",
+        body: "Mild muscle soreness is normal and light blood flow actually speeds recovery. Switch today's readiness to Low Energy (drops 1 set & trims load ~10% while keeping your habit alive), or swap any exercise that feels sharp using 'Something Hurts'.",
+        action: { type: "set_readiness_low", label: "Switch Today to Low Energy" }
+      };
+    }
+    if (questionId === "two_days") {
+      return {
+        title: "Busy Week? 2 Days Still Builds Strength",
+        body: "Research shows 2 quality full-body sessions per week preserves and builds real strength and muscle while protecting your streak. You're currently set to " + target + " days/week—want to dial your target to 2 days until life settles down?",
+        action: target !== 2 ? { type: "set_target_2", label: "Set Weekly Target to 2 Days" } : null
+      };
+    }
+    if (questionId === "muscle_balance") {
+      var hm = computeMuscleHeatmap(state, "30d");
+      return {
+        title: "Your 30-Day Muscle Balance",
+        body: hm.balanceInsight
+      };
+    }
+    if (questionId === "fat_loss_protein") {
+      return {
+        title: "Fat-Loss & Recovery Targets",
+        body: "Keep resistance training as your #1 anchor so weight lost comes from fat, not muscle. Aim for a palm-and-a-half of lean protein at each meal (roughly 0.7–0.8g per lb of goal bodyweight), 7,000–9,000 daily steps on non-lifting days, and 7+ hours of sleep."
+      };
+    }
+    return { title: "Coach Tip", body: "Show up, control every rep, and let the progression engine do the math." };
+  }
+
   PT.MESOCYCLE_WEEKS = MESOCYCLE_WEEKS;
   PT.PROGRAM_DAYS = PROGRAM_DAYS;
   PT.localISO = localISO;
@@ -1888,6 +2469,11 @@ input[type="number"]::-webkit-outer-spin-button {
   PT.computeNextSetAdjustment = computeNextSetAdjustment;
   PT.completeWorkout = completeWorkout;
   PT.generateWeeklyReview = generateWeeklyReview;
+  PT.computeMuscleHeatmap = computeMuscleHeatmap;
+  PT.getExerciseHistory = getExerciseHistory;
+  PT.getWarmupSetSuggestion = getWarmupSetSuggestion;
+  PT.generateSessionCommentary = generateSessionCommentary;
+  PT.answerCoachQuestion = answerCoachQuestion;
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -1908,7 +2494,12 @@ input[type="number"]::-webkit-outer-spin-button {
       buildSessionPlan: buildSessionPlan,
       computeNextSetAdjustment: computeNextSetAdjustment,
       completeWorkout: completeWorkout,
-      generateWeeklyReview: generateWeeklyReview
+      generateWeeklyReview: generateWeeklyReview,
+      computeMuscleHeatmap: computeMuscleHeatmap,
+      getExerciseHistory: getExerciseHistory,
+      getWarmupSetSuggestion: getWarmupSetSuggestion,
+      generateSessionCommentary: generateSessionCommentary,
+      answerCoachQuestion: answerCoachQuestion
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);
@@ -2201,7 +2792,34 @@ input[type="number"]::-webkit-outer-spin-button {
     localStorage.removeItem(GH_META_KEY);
   }
 
+
+  var ACTIVE_WORKOUT_KEY = "pt_active_workout";
+
+  function saveActiveWorkout(snapshot) {
+    if (typeof localStorage === "undefined") return;
+    try {
+      if (!snapshot) localStorage.removeItem(ACTIVE_WORKOUT_KEY);
+      else localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(snapshot));
+    } catch (e) {}
+  }
+
+  function loadActiveWorkout() {
+    if (typeof localStorage === "undefined") return null;
+    var snap = safeParse(localStorage.getItem(ACTIVE_WORKOUT_KEY), null);
+    if (!snap || !snap.plan || !snap.plan.exercises) return null;
+    return snap;
+  }
+
+  function clearActiveWorkout() {
+    if (typeof localStorage === "undefined") return;
+    try { localStorage.removeItem(ACTIVE_WORKOUT_KEY); } catch (e) {}
+  }
+
   PT.STORAGE_KEY = STORAGE_KEY;
+  PT.ACTIVE_WORKOUT_KEY = ACTIVE_WORKOUT_KEY;
+  PT.saveActiveWorkout = saveActiveWorkout;
+  PT.loadActiveWorkout = loadActiveWorkout;
+  PT.clearActiveWorkout = clearActiveWorkout;
   PT.migrateLegacyData = migrateLegacyData;
   PT.loadState = loadState;
   PT.saveState = saveState;
@@ -2218,7 +2836,10 @@ input[type="number"]::-webkit-outer-spin-button {
       migrateLegacyData: migrateLegacyData,
       loadState: loadState,
       saveState: saveState,
-      parseImportedJSON: parseImportedJSON
+      parseImportedJSON: parseImportedJSON,
+      saveActiveWorkout: saveActiveWorkout,
+      loadActiveWorkout: loadActiveWorkout,
+      clearActiveWorkout: clearActiveWorkout
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);
@@ -2908,6 +3529,446 @@ input[type="number"]::-webkit-outer-spin-button {
   PT.MovementVisual = MovementVisual;
 })(typeof window !== "undefined" ? window : globalThis);
 
+/* components/AnatomyMap.jsx */
+function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+(function (root) {
+  var PT = root.PT = root.PT || {};
+  var HEAT_FILL = {
+    0: "var(--anat-muscle-idle)",
+    1: "#93C5FD",
+    2: "#3B82F6",
+    3: "#FB923C",
+    4: "#FF5A1F"
+  };
+  function AnatomyMap(props) {
+    var mode = props.mode || "exercise";
+    var primary = props.primaryMuscles || [];
+    var secondary = props.secondaryMuscles || [];
+    var heatmap = props.heatmap || null;
+    var selectedMuscle = props.selectedMuscle || null;
+    var onSelectMuscle = props.onSelectMuscle || null;
+    var compact = !!props.compact;
+    var showPills = props.showPills !== false;
+    var MUSCLE_GROUPS = PT.MUSCLE_GROUPS || {};
+    function getFill(muscleId) {
+      if (mode === "heatmap" && heatmap && heatmap[muscleId]) {
+        return HEAT_FILL[heatmap[muscleId].level || 0] || HEAT_FILL[0];
+      }
+      if (primary.indexOf(muscleId) >= 0) return "#FF5A1F";
+      if (secondary.indexOf(muscleId) >= 0) return "#60A5FA";
+      return "var(--anat-muscle-idle)";
+    }
+    function getOpacity(muscleId) {
+      if (selectedMuscle && selectedMuscle !== muscleId && mode === "heatmap") return 0.72;
+      return 1;
+    }
+    function mProps(muscleId) {
+      var isSelected = selectedMuscle === muscleId;
+      var interactive = typeof onSelectMuscle === "function";
+      return {
+        fill: getFill(muscleId),
+        fillOpacity: getOpacity(muscleId),
+        stroke: isSelected ? "var(--text)" : "var(--anat-stroke)",
+        strokeWidth: isSelected ? 2 : 1.15,
+        strokeLinejoin: "round",
+        style: interactive ? {
+          cursor: "pointer",
+          transition: "fill 0.25s ease, fill-opacity 0.2s ease"
+        } : {
+          transition: "fill 0.25s ease"
+        },
+        "data-muscle": muscleId,
+        onClick: interactive ? function () {
+          onSelectMuscle(isSelected ? null : muscleId);
+        } : undefined
+      };
+    }
+    var svgHeight = compact ? 196 : 252;
+    return React.createElement("div", {
+      className: "anatomy-wrap",
+      "data-testid": mode === "heatmap" ? "anatomy-heatmap" : "anatomy-exercise"
+    }, React.createElement("div", {
+      className: "anatomy-figures"
+    }, React.createElement("div", {
+      className: "anatomy-col"
+    }, React.createElement("svg", {
+      viewBox: "0 0 180 340",
+      height: svgHeight,
+      className: "anatomy-svg",
+      role: "img",
+      "aria-label": "Front human anatomy"
+    }, React.createElement("g", {
+      fill: "var(--anat-base)",
+      stroke: "var(--anat-outline)",
+      strokeWidth: "1.2"
+    }, React.createElement("ellipse", {
+      cx: "90",
+      cy: "24",
+      rx: "14.5",
+      ry: "18"
+    }), React.createElement("path", {
+      d: "M81 40 L81 53 L99 53 L99 40 Z"
+    }), React.createElement("path", {
+      d: "M68 158 L112 158 L104 182 L90 188 L76 182 Z"
+    }), React.createElement("ellipse", {
+      cx: "75",
+      cy: "244",
+      rx: "9",
+      ry: "7"
+    }), React.createElement("ellipse", {
+      cx: "105",
+      cy: "244",
+      rx: "9",
+      ry: "7"
+    }), React.createElement("ellipse", {
+      cx: "26",
+      cy: "182",
+      rx: "6.5",
+      ry: "10.5",
+      transform: "rotate(8 26 182)"
+    }), React.createElement("ellipse", {
+      cx: "154",
+      cy: "182",
+      rx: "6.5",
+      ry: "10.5",
+      transform: "rotate(-8 154 182)"
+    }), React.createElement("path", {
+      d: "M66 318 Q64 330 74 332 Q83 332 82 318 Z"
+    }), React.createElement("path", {
+      d: "M98 318 Q97 332 106 332 Q116 330 114 318 Z"
+    })), React.createElement("path", _extends({
+      d: "M81 48 L62 58 L70 64 L84 56 Z"
+    }, mProps("traps"))), React.createElement("path", _extends({
+      d: "M99 48 L118 58 L110 64 L96 56 Z"
+    }, mProps("traps"))), React.createElement("path", _extends({
+      d: "M58 59 Q43 65 42 84 L51 86 Q53 71 63 65 Z"
+    }, mProps("side_delts"))), React.createElement("path", _extends({
+      d: "M122 59 Q137 65 138 84 L129 86 Q127 71 117 65 Z"
+    }, mProps("side_delts"))), React.createElement("path", _extends({
+      d: "M63 60 Q52 67 51 85 L62 86 Q66 72 71 64 Z"
+    }, mProps("front_delts"))), React.createElement("path", _extends({
+      d: "M117 60 Q128 67 129 85 L118 86 Q114 72 109 64 Z"
+    }, mProps("front_delts"))), React.createElement("path", _extends({
+      d: "M64 64 L88 64 L88 94 Q75 98 63 90 Q60 76 64 64 Z"
+    }, mProps("chest"))), React.createElement("path", _extends({
+      d: "M116 64 L92 64 L92 94 Q105 98 117 90 Q120 76 116 64 Z"
+    }, mProps("chest"))), React.createElement("path", _extends({
+      d: "M43 86 L58 88 Q57 110 51 128 L39 125 Q39 105 43 86 Z"
+    }, mProps("biceps"))), React.createElement("path", _extends({
+      d: "M137 86 L122 88 Q123 110 129 128 L141 125 Q141 105 137 86 Z"
+    }, mProps("biceps"))), React.createElement("path", _extends({
+      d: "M39 128 L50 130 L34 171 L24 169 Q28 148 39 128 Z"
+    }, mProps("forearms"))), React.createElement("path", _extends({
+      d: "M141 128 L130 130 L146 171 L156 169 Q152 148 141 128 Z"
+    }, mProps("forearms"))), React.createElement("path", _extends({
+      d: "M64 95 L74 98 L75 154 L66 154 Q62 125 64 95 Z"
+    }, mProps("obliques"))), React.createElement("path", _extends({
+      d: "M116 95 L106 98 L105 154 L114 154 Q118 125 116 95 Z"
+    }, mProps("obliques"))), React.createElement("rect", _extends({
+      x: "77",
+      y: "98",
+      width: "11.5",
+      height: "16",
+      rx: "3.5"
+    }, mProps("abs"))), React.createElement("rect", _extends({
+      x: "91.5",
+      y: "98",
+      width: "11.5",
+      height: "16",
+      rx: "3.5"
+    }, mProps("abs"))), React.createElement("rect", _extends({
+      x: "77",
+      y: "117",
+      width: "11.5",
+      height: "16",
+      rx: "3.5"
+    }, mProps("abs"))), React.createElement("rect", _extends({
+      x: "91.5",
+      y: "117",
+      width: "11.5",
+      height: "16",
+      rx: "3.5"
+    }, mProps("abs"))), React.createElement("path", _extends({
+      d: "M77.5 136 L88.5 136 L88.5 158 Q80 156 77.5 147 Z"
+    }, mProps("abs"))), React.createElement("path", _extends({
+      d: "M102.5 136 L91.5 136 L91.5 158 Q100 156 102.5 147 Z"
+    }, mProps("abs"))), React.createElement("path", _extends({
+      d: "M65 162 Q58 202 64 238 L84 238 Q88 205 87 183 L74 162 Z"
+    }, mProps("quads"))), React.createElement("path", _extends({
+      d: "M115 162 Q122 202 116 238 L96 238 Q92 205 93 183 L106 162 Z"
+    }, mProps("quads"))), React.createElement("path", _extends({
+      d: "M65 251 Q60 280 68 317 L80 317 Q85 282 83 251 Z"
+    }, mProps("calves"))), React.createElement("path", _extends({
+      d: "M115 251 Q120 280 112 317 L100 317 Q95 282 97 251 Z"
+    }, mProps("calves")))), React.createElement("div", {
+      className: "anatomy-caption"
+    }, "FRONT")), React.createElement("div", {
+      className: "anatomy-col"
+    }, React.createElement("svg", {
+      viewBox: "0 0 180 340",
+      height: svgHeight,
+      className: "anatomy-svg",
+      role: "img",
+      "aria-label": "Back human anatomy"
+    }, React.createElement("g", {
+      fill: "var(--anat-base)",
+      stroke: "var(--anat-outline)",
+      strokeWidth: "1.2"
+    }, React.createElement("ellipse", {
+      cx: "90",
+      cy: "24",
+      rx: "14.5",
+      ry: "18"
+    }), React.createElement("path", {
+      d: "M81 40 L81 51 L99 51 L99 40 Z"
+    }), React.createElement("ellipse", {
+      cx: "75",
+      cy: "244",
+      rx: "9",
+      ry: "7"
+    }), React.createElement("ellipse", {
+      cx: "105",
+      cy: "244",
+      rx: "9",
+      ry: "7"
+    }), React.createElement("ellipse", {
+      cx: "26",
+      cy: "182",
+      rx: "6.5",
+      ry: "10.5",
+      transform: "rotate(8 26 182)"
+    }), React.createElement("ellipse", {
+      cx: "154",
+      cy: "182",
+      rx: "6.5",
+      ry: "10.5",
+      transform: "rotate(-8 154 182)"
+    }), React.createElement("path", {
+      d: "M66 318 Q64 330 74 332 Q83 332 82 318 Z"
+    }), React.createElement("path", {
+      d: "M98 318 Q97 332 106 332 Q116 330 114 318 Z"
+    })), React.createElement("path", _extends({
+      d: "M81 48 L99 48 L116 61 L90 92 L64 61 Z"
+    }, mProps("traps"))), React.createElement("path", _extends({
+      d: "M58 59 Q43 65 42 84 L50 86 Q52 71 61 65 Z"
+    }, mProps("side_delts"))), React.createElement("path", _extends({
+      d: "M122 59 Q137 65 138 84 L130 86 Q128 71 119 65 Z"
+    }, mProps("side_delts"))), React.createElement("path", _extends({
+      d: "M62 61 Q51 67 50 86 L63 86 Q67 74 68 65 Z"
+    }, mProps("rear_delts"))), React.createElement("path", _extends({
+      d: "M118 61 Q129 67 130 86 L117 86 Q113 74 112 65 Z"
+    }, mProps("rear_delts"))), React.createElement("path", _extends({
+      d: "M68 67 L89 92 L89 108 L65 102 Q64 84 68 67 Z"
+    }, mProps("upper_back"))), React.createElement("path", _extends({
+      d: "M112 67 L91 92 L91 108 L115 102 Q116 84 112 67 Z"
+    }, mProps("upper_back"))), React.createElement("path", _extends({
+      d: "M62 90 L74 106 L78 144 L67 146 Q59 120 62 90 Z"
+    }, mProps("lats"))), React.createElement("path", _extends({
+      d: "M118 90 L106 106 L102 144 L113 146 Q121 120 118 90 Z"
+    }, mProps("lats"))), React.createElement("path", _extends({
+      d: "M77 110 L103 110 L100 152 L80 152 Z"
+    }, mProps("lower_back"))), React.createElement("path", _extends({
+      d: "M43 87 L58 89 Q58 112 51 129 L39 126 Q38 106 43 87 Z"
+    }, mProps("triceps"))), React.createElement("path", _extends({
+      d: "M137 87 L122 89 Q122 112 129 129 L141 126 Q142 106 137 87 Z"
+    }, mProps("triceps"))), React.createElement("path", _extends({
+      d: "M39 129 L50 131 L34 171 L24 169 Q28 148 39 129 Z"
+    }, mProps("forearms"))), React.createElement("path", _extends({
+      d: "M141 129 L130 131 L146 171 L156 169 Q152 148 141 129 Z"
+    }, mProps("forearms"))), React.createElement("path", _extends({
+      d: "M67 154 L89 154 L89 190 Q74 195 65 182 Q62 167 67 154 Z"
+    }, mProps("glutes"))), React.createElement("path", _extends({
+      d: "M113 154 L91 154 L91 190 Q106 195 115 182 Q118 167 113 154 Z"
+    }, mProps("glutes"))), React.createElement("path", _extends({
+      d: "M65 187 Q61 214 66 238 L85 238 Q88 214 88 192 Z"
+    }, mProps("hamstrings"))), React.createElement("path", _extends({
+      d: "M115 187 Q119 214 114 238 L95 238 Q92 214 92 192 Z"
+    }, mProps("hamstrings"))), React.createElement("path", _extends({
+      d: "M65 251 Q59 278 68 317 L80 317 Q86 280 83 251 Z"
+    }, mProps("calves"))), React.createElement("path", _extends({
+      d: "M115 251 Q121 278 112 317 L100 317 Q94 280 97 251 Z"
+    }, mProps("calves")))), React.createElement("div", {
+      className: "anatomy-caption"
+    }, "BACK"))), mode === "exercise" && showPills && React.createElement("div", {
+      className: "anatomy-pills"
+    }, primary.map(function (mId) {
+      var g = MUSCLE_GROUPS[mId];
+      return React.createElement("span", {
+        key: "p_" + mId,
+        className: "muscle-pill muscle-pill-primary"
+      }, React.createElement("span", {
+        className: "muscle-dot",
+        style: {
+          background: "#FF5A1F"
+        }
+      }), g ? g.label : mId);
+    }), secondary.map(function (mId) {
+      var g = MUSCLE_GROUPS[mId];
+      return React.createElement("span", {
+        key: "s_" + mId,
+        className: "muscle-pill muscle-pill-secondary"
+      }, React.createElement("span", {
+        className: "muscle-dot",
+        style: {
+          background: "#60A5FA"
+        }
+      }), g ? g.label : mId);
+    })), mode === "heatmap" && React.createElement("div", {
+      className: "heatmap-legend"
+    }, React.createElement("span", {
+      className: "body-xs"
+    }, "Rested"), React.createElement("div", {
+      className: "heatmap-scale"
+    }, React.createElement("span", {
+      style: {
+        background: "var(--anat-muscle-idle)"
+      },
+      title: "0 sets"
+    }), React.createElement("span", {
+      style: {
+        background: "#93C5FD"
+      },
+      title: "Light"
+    }), React.createElement("span", {
+      style: {
+        background: "#3B82F6"
+      },
+      title: "Moderate"
+    }), React.createElement("span", {
+      style: {
+        background: "#FB923C"
+      },
+      title: "Strong"
+    }), React.createElement("span", {
+      style: {
+        background: "#FF5A1F"
+      },
+      title: "Peak focus"
+    })), React.createElement("span", {
+      className: "body-xs"
+    }, "Peak")));
+  }
+  PT.AnatomyMap = AnatomyMap;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* components/ConfettiBurst.jsx */
+(function (root) {
+  var PT = root.PT = root.PT || {};
+  var COLORS = ["#FF5A1F", "#FF9642", "#2563EB", "#10B981", "#F59E0B", "#8B5CF6", "#38BDF8"];
+  function ConfettiBurst(props) {
+    var active = props.active !== false;
+    var canvasRef = React.useRef(null);
+    React.useEffect(function () {
+      if (!active) return;
+      if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+      var canvas = canvasRef.current;
+      if (!canvas) return;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      var w = canvas.width = window.innerWidth || 390;
+      var h = canvas.height = window.innerHeight || 844;
+      var particles = [];
+      for (var i = 0; i < 85; i++) {
+        var angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
+        var speed = 5 + Math.random() * 9.5;
+        particles.push({
+          x: w * (0.25 + Math.random() * 0.5),
+          y: h * 0.22 + (Math.random() - 0.5) * 30,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 5 + Math.random() * 6,
+          color: COLORS[i % COLORS.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.24,
+          shape: i % 3 === 0 ? "circle" : "rect",
+          alpha: 1
+        });
+      }
+      var rafId = null;
+      var start = Date.now();
+      var duration = 2600;
+      function tick() {
+        var elapsed = Date.now() - start;
+        ctx.clearRect(0, 0, w, h);
+        var fade = elapsed > 1700 ? Math.max(0, 1 - (elapsed - 1700) / 900) : 1;
+        particles.forEach(function (p) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.26;
+          p.vx *= 0.988;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === "circle") {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
+          }
+          ctx.restore();
+        });
+        if (elapsed < duration) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, w, h);
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+      return function () {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }, [active]);
+    if (!active) return null;
+    return React.createElement("canvas", {
+      ref: canvasRef,
+      "data-testid": "confetti-canvas",
+      "aria-hidden": "true",
+      style: {
+        position: "fixed",
+        inset: 0,
+        width: "100vw",
+        height: "100vh",
+        pointerEvents: "none",
+        zIndex: 999
+      }
+    });
+  }
+  function playRestChime() {
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      var ctx = new AudioCtx();
+      var now = ctx.currentTime;
+      [587.33, 880].forEach(function (freq, idx) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.38);
+      });
+      setTimeout(function () {
+        try {
+          ctx.close();
+        } catch (e) {}
+      }, 900);
+    } catch (e) {}
+  }
+  PT.ConfettiBurst = ConfettiBurst;
+  PT.playRestChime = playRestChime;
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* components/Onboarding.jsx */
 (function (root) {
   var PT = root.PT = root.PT || {};
@@ -3340,6 +4401,13 @@ input[type="number"]::-webkit-outer-spin-button {
     var cEffortState = React.useState("moderate");
     var cEffort = cEffortState[0],
       setCEffort = cEffortState[1];
+    var previewIdxState = React.useState(null);
+    var previewIdx = previewIdxState[0],
+      setPreviewIdx = previewIdxState[1];
+    var savedWorkout = props.savedWorkout || null;
+    var savedSetsCount = savedWorkout && savedWorkout.items ? savedWorkout.items.reduce(function (s, it) {
+      return s + (it.loggedSets && it.loggedSets.length || 0);
+    }, 0) : 0;
     var plan = PT.buildSessionPlan(state, {
       location: location,
       readiness: readiness,
@@ -3386,7 +4454,55 @@ input[type="number"]::-webkit-outer-spin-button {
       size: 13
     }), " ", streak, "w"), React.createElement("span", {
       className: "badge badge-cobalt tabular"
-    }, "Week ", plan.blockWeek, " of 6"))), React.createElement("div", {
+    }, "Week ", plan.blockWeek, " of 6"))), savedWorkout && savedWorkout.plan && React.createElement("div", {
+      className: "card-elevated stack-sm",
+      "data-testid": "resume-workout-banner",
+      style: {
+        borderColor: "var(--accent)",
+        background: "var(--accent-soft)"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--accent)"
+      }
+    }, "Workout In Progress"), React.createElement("div", {
+      style: {
+        fontSize: "16px",
+        fontWeight: 800,
+        marginTop: "2px"
+      }
+    }, savedWorkout.plan.dayDef ? savedWorkout.plan.dayDef.shortTitle : "Active Session", " \xB7 ", savedSetsCount, " ", savedSetsCount === 1 ? "set" : "sets", " logged")), React.createElement("span", {
+      className: "badge badge-accent"
+    }, "Saved")), React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-primary",
+      "data-testid": "resume-workout-btn",
+      style: {
+        flex: 2,
+        minHeight: "44px",
+        fontSize: "14px"
+      },
+      onClick: function () {
+        props.onResumeWorkout(savedWorkout);
+      }
+    }, React.createElement(Icons.Play, {
+      size: 15
+    }), " Resume Workout"), React.createElement("button", {
+      type: "button",
+      className: "btn-secondary",
+      "data-testid": "discard-workout-btn",
+      style: {
+        flex: 1,
+        minHeight: "44px",
+        fontSize: "13px"
+      },
+      onClick: props.onDiscardSavedWorkout
+    }, "Discard"))), React.createElement("div", {
       className: "card",
       style: {
         padding: "16px 18px"
@@ -3578,19 +4694,35 @@ input[type="number"]::-webkit-outer-spin-button {
         paddingTop: "4px"
       }
     }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", {
       className: "eyebrow"
-    }, "Today's Lineup"), plan.exercises.map(function (item, idx) {
+    }, "Today's Lineup"), React.createElement("span", {
+      className: "body-xs"
+    }, "Tap any move for muscles")), plan.exercises.map(function (item, idx) {
       var ex = item.exercise;
       var dotColor = PATTERN_DOT[item.pattern] || "#FF5A1F";
+      var expanded = previewIdx === idx;
       var targetStr = ex.timedMinutes ? ex.repRange[0] + "–" + ex.repRange[1] + " min" : item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (ex.timed ? "s" : "") + (!ex.isBodyweight ? " · " + item.targetWeight + " lb" : "");
       return React.createElement("div", {
         key: ex.id + "_" + idx,
-        className: "row-between",
         style: {
-          padding: "11px 13px",
           borderRadius: "14px",
           background: "var(--surface-2)",
-          border: "1px solid var(--border)"
+          border: "1px solid " + (expanded ? "var(--accent)" : "var(--border)"),
+          overflow: "hidden"
+        }
+      }, React.createElement("button", {
+        type: "button",
+        "data-testid": "lineup-item-" + idx,
+        className: "row-between",
+        style: {
+          width: "100%",
+          padding: "11px 13px",
+          textAlign: "left"
+        },
+        onClick: function () {
+          setPreviewIdx(expanded ? null : idx);
         }
       }, React.createElement("div", {
         className: "row",
@@ -3625,7 +4757,24 @@ input[type="number"]::-webkit-outer-spin-button {
           color: "var(--text)",
           flexShrink: 0
         }
-      }, targetStr));
+      }, targetStr)), expanded && React.createElement("div", {
+        className: "stack-sm",
+        style: {
+          padding: "10px 13px 14px",
+          borderTop: "1px solid var(--border)",
+          background: "var(--surface)"
+        }
+      }, React.createElement(PT.AnatomyMap, {
+        mode: "exercise",
+        compact: true,
+        primaryMuscles: ex.primaryMuscles || [],
+        secondaryMuscles: ex.secondaryMuscles || []
+      }), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          color: "var(--text-2)"
+        }
+      }, ex.cues[0])));
     })))), React.createElement("div", {
       className: "row gap-12"
     }, React.createElement("button", {
@@ -3856,85 +5005,99 @@ input[type="number"]::-webkit-outer-spin-button {
   }
   function ActiveWorkout(props) {
     var Icons = PT.Icons;
-    var MovementVisual = PT.MovementVisual;
+    var AnatomyMap = PT.AnatomyMap;
+    var ConfettiBurst = PT.ConfettiBurst;
     var plan = props.plan;
-    var phaseState = React.useState("warmup");
+    var resume = props.resumeSnapshot || null;
+    var soundEnabled = props.soundEnabled !== false;
+    var phaseState = React.useState(function () {
+      return resume && resume.phase || "warmup";
+    });
     var phase = phaseState[0],
       setPhase = phaseState[1];
-    var startTsRef = React.useRef(Date.now());
-    var wuDoneState = React.useState({});
+    var startTsRef = React.useRef(resume && resume.startTs || Date.now());
+    var wuDoneState = React.useState(function () {
+      return resume && resume.wuDone || {};
+    });
     var wuDone = wuDoneState[0],
       setWuDone = wuDoneState[1];
-    var cdDoneState = React.useState({});
+    var cdDoneState = React.useState(function () {
+      return resume && resume.cdDone || {};
+    });
     var cdDone = cdDoneState[0],
       setCdDone = cdDoneState[1];
     var itemsState = React.useState(function () {
+      if (resume && Array.isArray(resume.items) && resume.items.length) {
+        return resume.items;
+      }
       return plan.exercises.map(function (item) {
         return Object.assign({}, item, {
           loggedSets: [],
           nextWeight: item.targetWeight,
           nextReps: item.targetReps,
-          coachFeedback: null
+          coachFeedback: null,
+          warmupDone: false
         });
       });
     });
     var items = itemsState[0],
       setItems = itemsState[1];
-    var idxState = React.useState(0);
-    var exIdx = idxState[0],
-      setExIdx = idxState[1];
+    var exIdxState = React.useState(function () {
+      return resume && typeof resume.exIdx === "number" && resume.exIdx < plan.exercises.length ? resume.exIdx : 0;
+    });
+    var exIdx = exIdxState[0],
+      setExIdx = exIdxState[1];
     var curItem = items[exIdx] || items[0];
     var curEx = curItem.exercise;
-    var wtState = React.useState(curItem.nextWeight || 0);
-    var wtInput = wtState[0],
-      setWtInput = wtState[1];
-    var repState = React.useState(curItem.nextReps || curEx.repRange[0]);
-    var repInput = repState[0],
-      setRepInput = repState[1];
+    var wtState = React.useState(curItem.nextWeight);
+    var weight = wtState[0],
+      setWeight = wtState[1];
+    var rpState = React.useState(curItem.nextReps);
+    var reps = rpState[0],
+      setReps = rpState[1];
     var effState = React.useState("target");
-    var effInput = effState[0],
-      setEffInput = effState[1];
-    React.useEffect(function () {
-      var it = items[exIdx];
-      if (!it) return;
-      setWtInput(it.nextWeight || 0);
-      setRepInput(it.nextReps || it.exercise.repRange[0]);
-      setEffInput("target");
-    }, [exIdx, curEx.id]);
+    var effort = effState[0],
+      setEffort = effState[1];
+    var showAnatState = React.useState(true);
+    var showAnat = showAnatState[0],
+      setShowAnat = showAnatState[1];
+    var showRampState = React.useState(false);
+    var showRamp = showRampState[0],
+      setShowRamp = showRampState[1];
+    var editIdxState = React.useState(null);
+    var editIdx = editIdxState[0],
+      setEditIdx = editIdxState[1];
+    var editWtState = React.useState(0);
+    var editWt = editWtState[0],
+      setEditWt = editWtState[1];
+    var editRpState = React.useState(0);
+    var editRp = editRpState[0],
+      setEditRp = editRpState[1];
+    var editEffState = React.useState("target");
+    var editEff = editEffState[0],
+      setEditEff = editEffState[1];
+    var toastState = React.useState(null);
+    var toast = toastState[0],
+      setToast = toastState[1];
     var restLeftState = React.useState(0);
     var restLeft = restLeftState[0],
       setRestLeft = restLeftState[1];
     var restTotalState = React.useState(90);
     var restTotal = restTotalState[0],
       setRestTotal = restTotalState[1];
-    var restRunningState = React.useState(false);
-    var restRunning = restRunningState[0],
-      setRestRunning = restRunningState[1];
-    React.useEffect(function () {
-      if (!restRunning || restLeft <= 0) return;
-      var t = setInterval(function () {
-        setRestLeft(function (s) {
-          if (s <= 1) {
-            setRestRunning(false);
-            return 0;
-          }
-          return s - 1;
-        });
-      }, 1000);
-      return function () {
-        clearInterval(t);
-      };
-    }, [restRunning, restLeft > 0]);
+    var restRunState = React.useState(false);
+    var restRunning = restRunState[0],
+      setRestRunning = restRunState[1];
     var sheetState = React.useState(null);
     var openSheet = sheetState[0],
       setOpenSheet = sheetState[1];
     var hurtJointState = React.useState("shoulder");
     var hurtJoint = hurtJointState[0],
       setHurtJoint = hurtJointState[1];
-    var hurtSevState = React.useState("moderate");
+    var hurtSevState = React.useState("mild");
     var hurtSev = hurtSevState[0],
       setHurtSev = hurtSevState[1];
-    var feelState = React.useState("solid");
+    var feelState = React.useState("strong");
     var feel = feelState[0],
       setFeel = feelState[1];
     var noteState = React.useState("");
@@ -3946,43 +5109,123 @@ input[type="number"]::-webkit-outer-spin-button {
     var summaryState = React.useState(null);
     var summary = summaryState[0],
       setSummary = summaryState[1];
+    React.useEffect(function () {
+      if (!curItem) return;
+      setWeight(curItem.nextWeight);
+      setReps(curItem.nextReps);
+      setEffort("target");
+      setEditIdx(null);
+      setShowRamp(false);
+    }, [exIdx, curEx.id]);
+    React.useEffect(function () {
+      if (phase === "summary") {
+        PT.clearActiveWorkout();
+        return;
+      }
+      PT.saveActiveWorkout({
+        plan: plan,
+        phase: phase,
+        wuDone: wuDone,
+        cdDone: cdDone,
+        items: items,
+        exIdx: exIdx,
+        startTs: startTsRef.current,
+        savedAt: Date.now()
+      });
+    }, [phase, wuDone, cdDone, items, exIdx]);
+    React.useEffect(function () {
+      if (!restRunning || restLeft <= 0) return;
+      var t = setTimeout(function () {
+        setRestLeft(function (s) {
+          if (s <= 1) {
+            setRestRunning(false);
+            if (soundEnabled && PT.playRestChime) PT.playRestChime();
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+      return function () {
+        clearTimeout(t);
+      };
+    }, [restRunning, restLeft, soundEnabled]);
+    React.useEffect(function () {
+      if (!toast) return;
+      var t = setTimeout(function () {
+        setToast(null);
+      }, 3200);
+      return function () {
+        clearTimeout(t);
+      };
+    }, [toast]);
+    var exHistory = PT.getExerciseHistory(props.state, curEx.id, curItem.pattern);
+    var warmupRamp = PT.getWarmupSetSuggestion(curEx, curItem.targetWeight);
     function toggleWarmup(id) {
-      setWuDone(function (p) {
-        var n = Object.assign({}, p);
+      setWuDone(function (prev) {
+        var n = Object.assign({}, prev);
         n[id] = !n[id];
         return n;
       });
     }
     function toggleCooldown(id) {
-      setCdDone(function (p) {
-        var n = Object.assign({}, p);
+      setCdDone(function (prev) {
+        var n = Object.assign({}, prev);
         n[id] = !n[id];
         return n;
       });
     }
-    function logCurrentSet() {
-      var logged = {
-        weight: curEx.isBodyweight ? 0 : Number(wtInput) || 0,
-        reps: Number(repInput) || curEx.repRange[0],
-        effort: effInput,
-        done: true
-      };
-      var adj = PT.computeNextSetAdjustment(logged, curEx);
+    function toggleRampDone() {
       setItems(function (prev) {
-        return prev.map(function (it, i) {
-          if (i !== exIdx) return it;
+        return prev.map(function (it, idx) {
+          return idx === exIdx ? Object.assign({}, it, {
+            warmupDone: !it.warmupDone
+          }) : it;
+        });
+      });
+    }
+    function handleLogSet() {
+      var loggedWeight = curEx.isBodyweight ? 0 : Math.max(0, Number(weight) || 0);
+      var loggedReps = Math.max(1, Number(reps) || 1);
+      var e1rm = loggedWeight > 0 ? Math.round(loggedWeight * (1 + loggedReps / 30)) : loggedReps;
+      var isPR = !!(exHistory.lastSession && e1rm > exHistory.bestE1RM);
+      var setEntry = {
+        weight: loggedWeight,
+        reps: loggedReps,
+        effort: effort,
+        isPR: isPR
+      };
+      var adj = PT.computeNextSetAdjustment(setEntry, curEx);
+      var newCount = curItem.loggedSets.length + 1;
+      setItems(function (prev) {
+        return prev.map(function (it, idx) {
+          if (idx !== exIdx) return it;
           return Object.assign({}, it, {
-            loggedSets: it.loggedSets.concat([logged]),
+            loggedSets: it.loggedSets.concat([setEntry]),
             nextWeight: adj.weight,
             nextReps: adj.reps,
-            coachFeedback: adj
+            coachFeedback: {
+              tone: adj.tone,
+              message: adj.message
+            }
           });
         });
       });
-      setWtInput(adj.weight);
-      setRepInput(adj.reps);
-      setEffInput("target");
-      if (curItem.loggedSets.length + 1 < curItem.sets && !curEx.timedMinutes) {
+      setWeight(adj.weight);
+      setReps(adj.reps);
+      setEffort("target");
+      setEditIdx(null);
+      if (isPR) {
+        setToast({
+          tone: "coral",
+          text: "New PR on " + curEx.name + "! " + (loggedWeight > 0 ? loggedWeight + " lb × " + loggedReps : "BW × " + loggedReps)
+        });
+      } else if (newCount === curItem.sets) {
+        setToast({
+          tone: "green",
+          text: curEx.name + " complete! All " + curItem.sets + " target sets banked."
+        });
+      }
+      if (newCount < curItem.sets && !curEx.timedMinutes) {
         var rs = curItem.restSec || 90;
         setRestTotal(rs);
         setRestLeft(rs);
@@ -3991,6 +5234,53 @@ input[type="number"]::-webkit-outer-spin-button {
         setRestRunning(false);
         setRestLeft(0);
       }
+    }
+    function openEditSet(idx) {
+      if (editIdx === idx) {
+        setEditIdx(null);
+        return;
+      }
+      var s = curItem.loggedSets[idx];
+      if (!s) return;
+      setEditIdx(idx);
+      setEditWt(s.weight || 0);
+      setEditRp(s.reps || 1);
+      setEditEff(s.effort || "target");
+    }
+    function saveEditedSet() {
+      if (editIdx === null) return;
+      setItems(function (prev) {
+        return prev.map(function (it, idx) {
+          if (idx !== exIdx) return it;
+          var nextSets = it.loggedSets.map(function (s, si) {
+            if (si !== editIdx) return s;
+            return Object.assign({}, s, {
+              weight: curEx.isBodyweight ? 0 : Math.max(0, Number(editWt) || 0),
+              reps: Math.max(1, Number(editRp) || 1),
+              effort: editEff
+            });
+          });
+          return Object.assign({}, it, {
+            loggedSets: nextSets
+          });
+        });
+      });
+      setEditIdx(null);
+    }
+    function removeLoggedSet(idxToRemove) {
+      setItems(function (prev) {
+        return prev.map(function (it, idx) {
+          if (idx !== exIdx) return it;
+          var nextSets = it.loggedSets.filter(function (_, si) {
+            return si !== idxToRemove;
+          });
+          return Object.assign({}, it, {
+            loggedSets: nextSets,
+            coachFeedback: nextSets.length ? it.coachFeedback : null
+          });
+        });
+      });
+      setEditIdx(null);
     }
     function applySwap(newEx, noteText) {
       setItems(function (prev) {
@@ -4044,6 +5334,7 @@ input[type="number"]::-webkit-outer-spin-button {
     function goNextExercise() {
       setRestRunning(false);
       setRestLeft(0);
+      setEditIdx(null);
       if (exIdx < items.length - 1) {
         setExIdx(exIdx + 1);
       } else {
@@ -4064,6 +5355,9 @@ input[type="number"]::-webkit-outer-spin-button {
           return {
             pattern: it.pattern,
             exercise: it.exercise,
+            exerciseId: it.exercise.id,
+            name: it.exercise.name,
+            targetSets: it.sets,
             sets: it.loggedSets
           };
         }),
@@ -4077,9 +5371,13 @@ input[type="number"]::-webkit-outer-spin-button {
           } : null
         }
       };
+      var stateBefore = props.state;
       var saved = props.onComplete(result);
+      var commentary = PT.generateSessionCommentary(stateBefore, result, saved);
+      PT.clearActiveWorkout();
       setSummary(Object.assign({}, saved, {
-        durMin: durMin
+        durMin: durMin,
+        commentary: commentary
       }));
       setPhase("summary");
     }
@@ -4100,10 +5398,11 @@ input[type="number"]::-webkit-outer-spin-button {
       }, React.createElement("button", {
         type: "button",
         className: "btn-ghost",
+        "data-testid": "pause-exit-btn",
         onClick: props.onCancel
       }, React.createElement(Icons.Close, {
         size: 20
-      }), " Exit"), React.createElement("span", {
+      }), " Pause"), React.createElement("span", {
         className: "badge badge-cobalt"
       }, "Step 1 \xB7 Dynamic Warm-Up"), React.createElement("button", {
         type: "button",
@@ -4211,10 +5510,12 @@ input[type="number"]::-webkit-outer-spin-button {
       }, React.createElement("button", {
         type: "button",
         className: "btn-ghost",
+        "data-testid": "pause-exit-btn",
         style: {
           paddingLeft: 0
         },
-        onClick: props.onCancel
+        onClick: props.onCancel,
+        title: "Pause & save progress"
       }, React.createElement(Icons.Close, {
         size: 20
       })), React.createElement("div", {
@@ -4235,6 +5536,7 @@ input[type="number"]::-webkit-outer-spin-button {
       }, plan.dayDef.shortTitle, " \xB7 ", plan.location === "gym" ? "Gym" : "Home")), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
+        "data-testid": "workout-overview-btn",
         style: {
           paddingRight: 0
         },
@@ -4253,12 +5555,23 @@ input[type="number"]::-webkit-outer-spin-button {
       }))), React.createElement("div", {
         className: "screen-scroll stack-md",
         style: {
-          paddingBottom: restLeft > 0 ? "135px" : "40px"
+          paddingBottom: restLeft > 0 ? "135px" : "44px"
         }
-      }, React.createElement("div", {
+      }, toast && React.createElement("div", {
+        "data-testid": "workout-micro-toast",
+        className: "coach-note " + (toast.tone === "coral" ? "" : "coach-note-green"),
+        style: {
+          fontWeight: 700,
+          display: "flex",
+          alignItems: "center",
+          gap: "8px"
+        }
+      }, React.createElement(Icons.Trophy, {
+        size: 16
+      }), React.createElement("span", null, toast.text)), React.createElement("div", {
         className: "row-between",
         style: {
-          alignItems: "center"
+          alignItems: "flex-start"
         }
       }, React.createElement("div", {
         style: {
@@ -4281,8 +5594,69 @@ input[type="number"]::-webkit-outer-spin-button {
           fontSize: "24px"
         },
         "data-testid": "active-exercise-name"
-      }, curEx.name)), React.createElement(MovementVisual, {
-        type: curEx.diagram
+      }, curEx.name)), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        style: {
+          fontSize: "12px",
+          padding: "6px 10px",
+          borderRadius: "10px",
+          background: "var(--surface-2)"
+        },
+        onClick: function () {
+          setShowAnat(function (v) {
+            return !v;
+          });
+        }
+      }, showAnat ? "Hide Body" : "Muscles")), showAnat && React.createElement("div", {
+        className: "card",
+        style: {
+          padding: "12px 14px"
+        }
+      }, React.createElement("div", {
+        className: "row-between",
+        style: {
+          marginBottom: "6px"
+        }
+      }, React.createElement("span", {
+        className: "eyebrow",
+        style: {
+          color: "var(--text-2)"
+        }
+      }, "Muscles Worked"), React.createElement("span", {
+        className: "body-xs",
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "8px"
+        }
+      }, React.createElement("span", {
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "4px"
+        }
+      }, React.createElement("span", {
+        className: "muscle-dot",
+        style: {
+          background: "#FF5A1F"
+        }
+      }), " Primary"), React.createElement("span", {
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "4px"
+        }
+      }, React.createElement("span", {
+        className: "muscle-dot",
+        style: {
+          background: "#60A5FA"
+        }
+      }), " Secondary"))), React.createElement(AnatomyMap, {
+        mode: "exercise",
+        compact: true,
+        primaryMuscles: curEx.primaryMuscles || [],
+        secondaryMuscles: curEx.secondaryMuscles || []
       })), React.createElement("div", {
         className: "card stack-sm",
         style: {
@@ -4320,11 +5694,12 @@ input[type="number"]::-webkit-outer-spin-button {
           }
         }, cue));
       })), React.createElement("div", {
-        className: "card",
+        className: "card stack-sm",
         style: {
           padding: "13px 16px",
           background: "var(--surface-2)",
-          boxShadow: "none"
+          boxShadow: "none",
+          gap: "6px"
         }
       }, React.createElement("div", {
         className: "row-between"
@@ -4341,12 +5716,68 @@ input[type="number"]::-webkit-outer-spin-button {
           color: "var(--cobalt)",
           fontWeight: 600
         }
-      }, curItem.rirText)), React.createElement("div", {
-        className: "body-xs",
+      }, curItem.rirText)), exHistory.bestWeight > 0 && !curEx.isBodyweight && React.createElement("span", {
+        className: "badge badge-accent tabular"
+      }, "Best: ", exHistory.bestWeight, " lb")), React.createElement("div", {
+        className: "body-xs tabular",
+        "data-testid": "last-time-strip",
         style: {
-          textAlign: "right"
+          color: "var(--text-2)",
+          borderTop: "1px solid var(--border)",
+          paddingTop: "6px"
         }
-      }, curItem.lastSummary))), curItem.coachFeedback && React.createElement("div", {
+      }, exHistory.lastSession ? "Last time (" + exHistory.lastSession.date + "): " + exHistory.lastSession.summaryText : "First time logging this lift — nail smooth form to set your baseline.")), warmupRamp && React.createElement("div", {
+        className: "card",
+        style: {
+          padding: "12px 14px",
+          borderColor: curItem.warmupDone ? "var(--green-border)" : "var(--border)"
+        }
+      }, React.createElement("button", {
+        type: "button",
+        "data-testid": "warmup-ramp-toggle",
+        style: {
+          width: "100%",
+          textAlign: "left"
+        },
+        onClick: function () {
+          setShowRamp(function (v) {
+            return !v;
+          });
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("div", {
+        className: "row gap-8"
+      }, React.createElement("span", {
+        className: "badge " + (curItem.warmupDone ? "badge-green" : "badge-amber")
+      }, curItem.warmupDone ? "Primer Done" : "Warm-Up Ramp"), React.createElement("span", {
+        className: "body-xs tabular",
+        style: {
+          fontWeight: 600,
+          color: "var(--text)"
+        }
+      }, warmupRamp.sets.map(function (s) {
+        return "1×" + s.reps + " @ " + s.weight + " lb";
+      }).join(" → "))), React.createElement(Icons.ChevronRight, {
+        size: 16
+      }))), showRamp && React.createElement("div", {
+        className: "stack-sm",
+        style: {
+          marginTop: "10px",
+          paddingTop: "10px",
+          borderTop: "1px solid var(--border)"
+        }
+      }, React.createElement("div", {
+        className: "body-xs"
+      }, warmupRamp.note), React.createElement("button", {
+        type: "button",
+        className: curItem.warmupDone ? "btn-secondary" : "btn-subtle",
+        style: {
+          minHeight: "38px",
+          fontSize: "13px"
+        },
+        onClick: toggleRampDone
+      }, curItem.warmupDone ? "Mark Warm-Up Undone" : "Check Off Warm-Up Primer"))), curItem.coachFeedback && React.createElement("div", {
         "data-testid": "live-autoreg-note",
         className: "coach-note" + (curItem.coachFeedback.tone === "green" ? " coach-note-green" : curItem.coachFeedback.tone === "amber" ? " coach-note-amber" : curItem.coachFeedback.tone === "red" ? " coach-note-red" : "")
       }, curItem.coachFeedback.message), curItem.loggedSets.length > 0 && React.createElement("div", {
@@ -4354,10 +5785,30 @@ input[type="number"]::-webkit-outer-spin-button {
         style: {
           gap: "6px"
         }
-      }, curItem.loggedSets.map(function (s, i) {
+      }, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          paddingLeft: "2px"
+        }
+      }, "Tap any completed set to edit or undo:"), curItem.loggedSets.map(function (s, i) {
+        var isEditing = editIdx === i;
         return React.createElement("div", {
           key: i,
-          className: "set-pill done tabular"
+          className: "stack-sm",
+          style: {
+            gap: "6px"
+          }
+        }, React.createElement("button", {
+          type: "button",
+          "data-testid": "logged-set-" + i,
+          className: "set-pill done tabular",
+          style: {
+            width: "100%",
+            borderColor: isEditing ? "var(--cobalt)" : undefined
+          },
+          onClick: function () {
+            openEditSet(i);
+          }
         }, React.createElement("span", {
           className: "row gap-8",
           style: {
@@ -4370,128 +5821,231 @@ input[type="number"]::-webkit-outer-spin-button {
           style: {
             fontWeight: 700
           }
-        }, !curEx.isBodyweight ? s.weight + " lb × " : "", s.reps, " ", unitLabel.toLowerCase()), React.createElement("span", {
+        }, !curEx.isBodyweight ? s.weight + " lb × " : "", s.reps, " ", unitLabel.toLowerCase(), s.isPR && React.createElement("span", {
+          className: "badge badge-accent",
+          style: {
+            marginLeft: "6px",
+            padding: "2px 6px",
+            fontSize: "10px"
+          }
+        }, "PR")), React.createElement("span", {
           className: "badge badge-green",
           style: {
             textTransform: "capitalize"
           }
-        }, s.effort));
+        }, s.effort)), isEditing && React.createElement("div", {
+          className: "card stack-sm",
+          "data-testid": "edit-set-panel",
+          style: {
+            padding: "12px 14px",
+            borderColor: "var(--cobalt)"
+          }
+        }, React.createElement("div", {
+          className: "row-between"
+        }, React.createElement("span", {
+          className: "eyebrow",
+          style: {
+            color: "var(--cobalt)"
+          }
+        }, "Edit Set ", i + 1), React.createElement("button", {
+          type: "button",
+          className: "btn-ghost",
+          style: {
+            padding: "2px 6px",
+            fontSize: "12px"
+          },
+          onClick: function () {
+            setEditIdx(null);
+          }
+        }, "Cancel")), React.createElement("div", {
+          style: {
+            display: "grid",
+            gridTemplateColumns: curEx.isBodyweight ? "1fr" : "1fr 1fr",
+            gap: "8px"
+          }
+        }, !curEx.isBodyweight && React.createElement("div", null, React.createElement("div", {
+          className: "body-xs",
+          style: {
+            marginBottom: "4px"
+          }
+        }, "Weight (lb)"), React.createElement("input", {
+          className: "input tabular",
+          type: "number",
+          value: editWt,
+          onChange: function (e) {
+            setEditWt(e.target.value);
+          }
+        })), React.createElement("div", null, React.createElement("div", {
+          className: "body-xs",
+          style: {
+            marginBottom: "4px"
+          }
+        }, unitLabel), React.createElement("input", {
+          className: "input tabular",
+          type: "number",
+          value: editRp,
+          onChange: function (e) {
+            setEditRp(e.target.value);
+          }
+        }))), React.createElement("div", {
+          className: "row gap-8"
+        }, React.createElement("button", {
+          type: "button",
+          className: "btn-primary",
+          "data-testid": "save-edit-set-btn",
+          style: {
+            flex: 1,
+            minHeight: "40px",
+            fontSize: "14px"
+          },
+          onClick: saveEditedSet
+        }, "Save"), React.createElement("button", {
+          type: "button",
+          className: "btn-danger",
+          "data-testid": "undo-set-btn",
+          style: {
+            flex: 1,
+            minHeight: "40px",
+            fontSize: "14px"
+          },
+          onClick: function () {
+            removeLoggedSet(i);
+          }
+        }, "Undo Set"))));
       })), React.createElement("div", {
         className: "card-elevated stack-md"
       }, React.createElement("div", {
         className: "row-between"
       }, React.createElement("span", {
-        className: "h3 tabular"
-      }, allSetsDone ? "Bonus Set (Optional)" : "Set " + (setsCompleted + 1) + " of " + targetSets), React.createElement("span", {
-        className: "badge"
-      }, "Prefilled")), React.createElement("div", {
+        className: "h3"
+      }, allSetsDone ? "Bonus Set " + (setsCompleted + 1) : "Set " + (setsCompleted + 1) + " of " + targetSets), React.createElement("span", {
+        className: "badge tabular " + (allSetsDone ? "badge-green" : "badge-accent")
+      }, setsCompleted, "/", targetSets, " done")), React.createElement("div", {
         style: {
           display: "grid",
           gridTemplateColumns: curEx.isBodyweight ? "1fr" : "1fr 1fr",
-          gap: "12px"
+          gap: "10px"
         }
       }, !curEx.isBodyweight && React.createElement("div", {
-        className: "stack-sm",
-        style: {
-          gap: "6px"
-        }
-      }, React.createElement("span", {
-        className: "eyebrow"
-      }, "Weight (lb)"), React.createElement("div", {
         className: "stepper-box"
+      }, React.createElement("div", {
+        className: "stepper-label"
+      }, "WEIGHT (LB)"), React.createElement("div", {
+        className: "stepper-controls"
       }, React.createElement("button", {
         type: "button",
         className: "stepper-btn",
+        "aria-label": "Decrease weight",
         onClick: function () {
-          setWtInput(Math.max(0, (Number(wtInput) || 0) - stepInc));
+          setWeight(function (w) {
+            return Math.max(0, (Number(w) || 0) - stepInc);
+          });
         }
       }, "\u2212"), React.createElement("input", {
+        className: "stepper-val tabular",
         type: "number",
-        className: "stepper-input",
-        "data-testid": "set-weight-input",
-        value: wtInput,
+        inputMode: "decimal",
+        "aria-label": "Weight",
+        value: weight,
         onChange: function (e) {
-          setWtInput(e.target.value);
+          setWeight(e.target.value);
         }
       }), React.createElement("button", {
         type: "button",
         className: "stepper-btn",
+        "aria-label": "Increase weight",
         onClick: function () {
-          setWtInput((Number(wtInput) || 0) + stepInc);
+          setWeight(function (w) {
+            return (Number(w) || 0) + stepInc;
+          });
         }
       }, "+"))), React.createElement("div", {
-        className: "stack-sm",
-        style: {
-          gap: "6px"
-        }
-      }, React.createElement("span", {
-        className: "eyebrow"
-      }, unitLabel, curEx.perSide ? " / side" : ""), React.createElement("div", {
         className: "stepper-box"
+      }, React.createElement("div", {
+        className: "stepper-label"
+      }, unitLabel), React.createElement("div", {
+        className: "stepper-controls"
       }, React.createElement("button", {
         type: "button",
         className: "stepper-btn",
+        "aria-label": "Decrease reps",
         onClick: function () {
-          setRepInput(Math.max(1, (Number(repInput) || 1) - 1));
+          setReps(function (r) {
+            return Math.max(1, (Number(r) || 1) - 1);
+          });
         }
       }, "\u2212"), React.createElement("input", {
+        className: "stepper-val tabular",
         type: "number",
-        className: "stepper-input",
-        "data-testid": "set-reps-input",
-        value: repInput,
+        inputMode: "numeric",
+        "aria-label": "Reps",
+        value: reps,
         onChange: function (e) {
-          setRepInput(e.target.value);
+          setReps(e.target.value);
         }
       }), React.createElement("button", {
         type: "button",
         className: "stepper-btn",
+        "aria-label": "Increase reps",
         onClick: function () {
-          setRepInput((Number(repInput) || 0) + 1);
+          setReps(function (r) {
+            return (Number(r) || 0) + 1;
+          });
         }
-      }, "+")))), React.createElement("div", {
-        className: "stack-sm",
+      }, "+")))), React.createElement("div", null, React.createElement("div", {
+        className: "body-xs",
         style: {
+          marginBottom: "8px",
+          fontWeight: 600
+        }
+      }, "How did that feel? (Auto-adjusts your next set)"), React.createElement("div", {
+        style: {
+          display: "grid",
+          gridTemplateColumns: "repeat(4, 1fr)",
           gap: "6px"
         }
-      }, React.createElement("span", {
-        className: "eyebrow"
-      }, "How did this set feel?"), React.createElement("div", {
-        className: "effort-grid"
       }, [{
         id: "easy",
-        label: "Easy",
-        cls: "sel-easy"
+        label: "Easy"
       }, {
         id: "target",
-        label: "On Target",
-        cls: "sel-target"
+        label: "Solid"
       }, {
         id: "hard",
-        label: "Hard",
-        cls: "sel-hard"
+        label: "Hard"
       }, {
-        id: "missed",
-        label: "Missed",
-        cls: "sel-missed"
+        id: "pain",
+        label: "Pain"
       }].map(function (ef) {
+        var active = effort === ef.id;
         return React.createElement("button", {
           key: ef.id,
           type: "button",
           "data-testid": "effort-" + ef.id,
-          className: "effort-btn" + (effInput === ef.id ? " " + ef.cls : ""),
+          className: "pill" + (active ? " active" : ""),
+          style: active && ef.id === "pain" ? {
+            background: "var(--red-soft)",
+            borderColor: "var(--red)",
+            color: "var(--red)"
+          } : undefined,
           onClick: function () {
-            setEffInput(ef.id);
+            setEffort(ef.id);
+            if (ef.id === "pain") setOpenSheet("hurt");
           }
         }, ef.label);
       }))), React.createElement("button", {
         type: "button",
         className: "btn-primary",
         "data-testid": "log-set-btn",
-        onClick: logCurrentSet
+        onClick: handleLogSet
       }, React.createElement(Icons.Check, {
         size: 18
       }), " Log Set ", setsCompleted + 1)), React.createElement("div", {
-        className: "row gap-12"
+        style: {
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "10px"
+        }
       }, React.createElement("button", {
         type: "button",
         className: "btn-secondary",
@@ -4503,22 +6057,35 @@ input[type="number"]::-webkit-outer-spin-button {
         size: 16
       }), " Swap Exercise"), React.createElement("button", {
         type: "button",
-        className: "btn-danger-soft",
-        style: {
-          width: "100%"
-        },
+        className: "btn-danger",
         "data-testid": "something-hurts-btn",
         onClick: function () {
           setOpenSheet("hurt");
         }
       }, React.createElement(Icons.Alert, {
         size: 16
-      }), " Something Hurts")), React.createElement("button", {
+      }), " Something Hurts")), React.createElement("div", {
+        className: "row gap-10"
+      }, exIdx > 0 && React.createElement("button", {
         type: "button",
-        className: allSetsDone ? "btn-primary" : "btn-secondary",
+        className: "btn-subtle",
+        style: {
+          flex: 1
+        },
+        onClick: function () {
+          setExIdx(exIdx - 1);
+        }
+      }, "Previous"), React.createElement("button", {
+        type: "button",
         "data-testid": "next-exercise-btn",
+        className: allSetsDone ? "btn-primary" : "btn-secondary",
+        style: {
+          flex: 2
+        },
         onClick: goNextExercise
-      }, exIdx < items.length - 1 ? "Next: " + items[exIdx + 1].exercise.name : "Finish Working Sets → Cool-Down")), restLeft > 0 && React.createElement("div", {
+      }, exIdx < items.length - 1 ? "Next: " + items[exIdx + 1].exercise.name : "Finish & Cool Down", React.createElement(Icons.ChevronRight, {
+        size: 18
+      })))), restLeft > 0 && React.createElement("div", {
         className: "rest-bar",
         "data-testid": "rest-timer-bar"
       }, React.createElement("div", {
@@ -4529,51 +6096,64 @@ input[type="number"]::-webkit-outer-spin-button {
         left: restLeft,
         total: restTotal
       }), React.createElement("div", null, React.createElement("div", {
-        className: "eyebrow"
+        className: "eyebrow",
+        style: {
+          color: "var(--accent)"
+        }
       }, "Rest Timer"), React.createElement("div", {
         className: "tabular",
         style: {
           fontSize: "24px",
           fontWeight: 800,
-          color: "var(--accent)",
           lineHeight: 1.1
         }
       }, fmtSec(restLeft)))), React.createElement("div", {
         className: "row gap-8"
       }, React.createElement("button", {
         type: "button",
-        className: "rest-chip",
+        className: "btn-subtle",
+        "data-testid": "rest-sound-toggle",
+        style: {
+          minHeight: "38px",
+          padding: "0 10px",
+          fontSize: "12px"
+        },
         onClick: function () {
-          setRestLeft(function (s) {
-            return Math.max(5, s - 15);
-          });
-        }
-      }, "\u221215s"), React.createElement("button", {
+          if (props.onToggleSound) props.onToggleSound();
+        },
+        title: soundEnabled ? "Mute chime" : "Unmute chime"
+      }, soundEnabled ? "Sound On" : "Muted"), React.createElement("button", {
         type: "button",
-        className: "rest-chip",
-        "data-testid": "rest-plus-15",
+        className: "btn-subtle",
+        "data-testid": "rest-plus-30",
+        style: {
+          minHeight: "38px",
+          padding: "0 12px",
+          fontSize: "13px"
+        },
         onClick: function () {
           setRestLeft(function (s) {
-            return s + 15;
+            return s + 30;
           });
           setRestTotal(function (t) {
-            return Math.max(t, restLeft + 15);
+            return t + 30;
           });
         }
-      }, "+15s"), React.createElement("button", {
+      }, "+30s"), React.createElement("button", {
         type: "button",
-        className: "rest-chip",
-        style: {
-          background: "var(--accent-soft)",
-          color: "var(--accent)",
-          borderColor: "var(--accent-border)"
-        },
+        className: "btn-primary",
         "data-testid": "rest-skip",
+        style: {
+          width: "auto",
+          minHeight: "38px",
+          padding: "0 14px",
+          fontSize: "13px"
+        },
         onClick: function () {
           setRestRunning(false);
           setRestLeft(0);
         }
-      }, "Skip")))), openSheet === "overview" && React.createElement("div", {
+      }, "Skip")))), openSheet === "swap" && React.createElement("div", {
         className: "sheet-backdrop",
         onClick: function () {
           setOpenSheet(null);
@@ -4584,12 +6164,12 @@ input[type="number"]::-webkit-outer-spin-button {
           e.stopPropagation();
         }
       }, React.createElement("div", {
-        className: "sheet-handle"
-      }), React.createElement("div", {
         className: "row-between"
-      }, React.createElement("h2", {
+      }, React.createElement("div", null, React.createElement("div", {
+        className: "eyebrow"
+      }, "Equipment Busy or Preference"), React.createElement("div", {
         className: "h2"
-      }, "Workout Overview"), React.createElement("button", {
+      }, "Swap ", curItem.patternLabel)), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
         onClick: function () {
@@ -4599,86 +6179,49 @@ input[type="number"]::-webkit-outer-spin-button {
         size: 20
       }))), React.createElement("div", {
         className: "stack-sm"
-      }, items.map(function (it, i) {
-        var done = it.loggedSets.length >= it.sets;
+      }, PT.getSwapOptions(curEx.id, plan.location).map(function (opt) {
+        var MUSCLE_GROUPS = PT.MUSCLE_GROUPS || {};
         return React.createElement("button", {
-          key: i,
+          key: opt.id,
           type: "button",
           className: "card",
           style: {
             textAlign: "left",
-            padding: "14px 16px",
-            borderColor: i === exIdx ? "var(--accent-border)" : "var(--border)"
+            padding: "14px"
           },
           onClick: function () {
-            setExIdx(i);
-            setOpenSheet(null);
-          }
-        }, React.createElement("div", {
-          className: "row-between"
-        }, React.createElement("div", null, React.createElement("div", {
-          style: {
-            fontWeight: 700
-          }
-        }, i + 1, ". ", it.exercise.name), React.createElement("div", {
-          className: "body-xs tabular"
-        }, it.loggedSets.length, " / ", it.sets, " sets logged")), done && React.createElement("span", {
-          className: "badge badge-green"
-        }, "Done")));
-      })))), openSheet === "swap" && React.createElement("div", {
-        className: "sheet-backdrop",
-        onClick: function () {
-          setOpenSheet(null);
-        }
-      }, React.createElement("div", {
-        className: "sheet-panel stack-md",
-        onClick: function (e) {
-          e.stopPropagation();
-        }
-      }, React.createElement("div", {
-        className: "sheet-handle"
-      }), React.createElement("div", {
-        className: "row-between"
-      }, React.createElement("div", null, React.createElement("h2", {
-        className: "h2"
-      }, "Swap ", curEx.name), React.createElement("div", {
-        className: "body-xs"
-      }, "Matched to ", plan.location === "gym" ? "Gym" : "Home (No Equipment)")), React.createElement("button", {
-        type: "button",
-        className: "btn-ghost",
-        onClick: function () {
-          setOpenSheet(null);
-        }
-      }, React.createElement(Icons.Close, {
-        size: 20
-      }))), React.createElement("div", {
-        className: "stack-sm"
-      }, PT.getSwapOptions(curEx, plan.location).map(function (alt) {
-        return React.createElement("button", {
-          key: alt.id,
-          type: "button",
-          className: "card",
-          style: {
-            textAlign: "left",
-            padding: "14px 16px"
-          },
-          onClick: function () {
-            applySwap(alt, "Swapped to " + alt.name + " for today.");
+            applySwap(opt, "Swapped to " + opt.name + ". Target adjusted automatically.");
           }
         }, React.createElement("div", {
           className: "row-between"
         }, React.createElement("div", {
           style: {
+            fontSize: "15px",
             fontWeight: 700
           }
-        }, alt.name), React.createElement("span", {
-          className: "badge"
-        }, alt.equipment)), React.createElement("div", {
+        }, opt.name), React.createElement("span", {
+          className: "badge badge-cobalt"
+        }, opt.equipment)), React.createElement("div", {
           className: "body-xs",
           style: {
-            marginTop: "3px"
+            marginTop: "4px"
           }
-        }, alt.cues[0]));
+        }, opt.cues[0]), opt.primaryMuscles && opt.primaryMuscles.length > 0 && React.createElement("div", {
+          className: "row gap-6",
+          style: {
+            marginTop: "6px",
+            flexWrap: "wrap"
+          }
+        }, opt.primaryMuscles.map(function (mId) {
+          return React.createElement("span", {
+            key: mId,
+            className: "muscle-pill muscle-pill-primary",
+            style: {
+              fontSize: "11px",
+              padding: "2px 7px"
+            }
+          }, MUSCLE_GROUPS[mId] ? MUSCLE_GROUPS[mId].label : mId);
+        })));
       })))), openSheet === "hurt" && React.createElement("div", {
         className: "sheet-backdrop",
         onClick: function () {
@@ -4690,14 +6233,92 @@ input[type="number"]::-webkit-outer-spin-button {
           e.stopPropagation();
         }
       }, React.createElement("div", {
-        className: "sheet-handle"
-      }), React.createElement("div", {
         className: "row-between"
-      }, React.createElement("div", null, React.createElement("h2", {
+      }, React.createElement("div", null, React.createElement("div", {
+        className: "eyebrow",
+        style: {
+          color: "var(--red)"
+        }
+      }, "Joint-Safe Coach Adjustment"), React.createElement("div", {
         className: "h2"
-      }, "Something Hurts"), React.createElement("div", {
-        className: "body-xs"
-      }, "We'll swap immediately to a pain-free move and save a flag.")), React.createElement("button", {
+      }, "What's bothering you?")), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        onClick: function () {
+          setOpenSheet(null);
+        }
+      }, React.createElement(Icons.Close, {
+        size: 20
+      }))), React.createElement("div", null, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginBottom: "8px",
+          fontWeight: 600
+        }
+      }, "Select the area"), React.createElement("div", {
+        style: {
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "8px"
+        }
+      }, PT.JOINTS.map(function (j) {
+        return React.createElement("button", {
+          key: j.id,
+          type: "button",
+          "data-testid": "hurt-joint-" + j.id,
+          className: "pill" + (hurtJoint === j.id ? " active" : ""),
+          onClick: function () {
+            setHurtJoint(j.id);
+          }
+        }, j.label);
+      }))), React.createElement("div", null, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginBottom: "8px",
+          fontWeight: 600
+        }
+      }, "How does it feel?"), React.createElement("div", {
+        className: "row gap-8"
+      }, React.createElement("button", {
+        type: "button",
+        className: "pill" + (hurtSev === "mild" ? " active" : ""),
+        style: {
+          flex: 1
+        },
+        onClick: function () {
+          setHurtSev("mild");
+        }
+      }, "Mild tightness / ache"), React.createElement("button", {
+        type: "button",
+        className: "pill" + (hurtSev === "sharp" ? " active" : ""),
+        style: {
+          flex: 1
+        },
+        onClick: function () {
+          setHurtSev("sharp");
+        }
+      }, "Sharp / pinching pain"))), React.createElement("div", {
+        className: "coach-note coach-note-amber"
+      }, hurtSev === "sharp" ? "Sharp pain is a stop sign. I'll substitute a joint-friendly exercise now and remember this area for future sessions." : "I'll swap in a lower-stress alternative for this movement pattern and track this flag until it clears."), React.createElement("button", {
+        type: "button",
+        className: "btn-primary",
+        "data-testid": "apply-pain-sub-btn",
+        onClick: handleSomethingHurts
+      }, "Swap to Pain-Free Alternative"))), openSheet === "overview" && React.createElement("div", {
+        className: "sheet-backdrop",
+        onClick: function () {
+          setOpenSheet(null);
+        }
+      }, React.createElement("div", {
+        className: "sheet-panel stack-md",
+        onClick: function (e) {
+          e.stopPropagation();
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("div", {
+        className: "h2"
+      }, "Today's Exercises"), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
         onClick: function () {
@@ -4707,72 +6328,44 @@ input[type="number"]::-webkit-outer-spin-button {
         size: 20
       }))), React.createElement("div", {
         className: "stack-sm"
-      }, React.createElement("div", {
-        className: "eyebrow"
-      }, "Where do you feel it?"), React.createElement("div", {
-        style: {
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "8px"
-        }
-      }, PT.JOINTS.map(function (j) {
-        var on = hurtJoint === j.id;
+      }, items.map(function (it, i) {
+        var active = i === exIdx;
+        var done = it.loggedSets.length >= it.sets;
         return React.createElement("button", {
-          key: j.id,
+          key: i,
           type: "button",
-          "data-testid": "hurt-joint-" + j.id,
-          onClick: function () {
-            setHurtJoint(j.id);
-          },
+          className: "card",
           style: {
-            minHeight: "42px",
-            padding: "8px 14px",
-            borderRadius: "99px",
-            fontSize: "14px",
-            fontWeight: 700,
-            background: on ? "var(--red-soft)" : "var(--surface-2)",
-            border: "1px solid " + (on ? "var(--red-border)" : "var(--border)"),
-            color: on ? "var(--red)" : "var(--text-2)"
-          }
-        }, j.label);
-      }))), React.createElement("div", {
-        className: "stack-sm"
-      }, React.createElement("div", {
-        className: "eyebrow"
-      }, "Pain Level"), React.createElement("div", {
-        className: "segmented",
-        style: {
-          gridTemplateColumns: "repeat(3, 1fr)"
-        }
-      }, [{
-        id: "mild",
-        label: "Mild (1–3)"
-      }, {
-        id: "moderate",
-        label: "Moderate (4–5)"
-      }, {
-        id: "sharp",
-        label: "Sharp (6+)"
-      }].map(function (sv) {
-        return React.createElement("button", {
-          key: sv.id,
-          type: "button",
-          className: "seg-btn" + (hurtSev === sv.id ? " active-accent" : ""),
-          style: {
-            fontSize: "13px"
+            textAlign: "left",
+            padding: "13px 14px",
+            borderColor: active ? "var(--accent)" : done ? "var(--green-border)" : "var(--border)"
           },
           onClick: function () {
-            setHurtSev(sv.id);
+            setExIdx(i);
+            setOpenSheet(null);
           }
-        }, sv.label);
-      })), React.createElement("div", {
-        className: "body-xs"
-      }, hurtSev === "sharp" ? "Sharp pain (6+/10): stop loading that joint immediately and consult a clinician if it persists." : "We'll substitute a joint-friendly alternative now and check in on it next session.")), React.createElement("button", {
+        }, React.createElement("div", {
+          className: "row-between"
+        }, React.createElement("div", null, React.createElement("div", {
+          style: {
+            fontSize: "15px",
+            fontWeight: 700
+          }
+        }, i + 1, ". ", it.exercise.name), React.createElement("div", {
+          className: "body-xs"
+        }, it.patternLabel, " \xB7 ", it.loggedSets.length, "/", it.sets, " sets")), done && React.createElement("span", {
+          className: "badge badge-green"
+        }, "Done"), active && !done && React.createElement("span", {
+          className: "badge badge-accent"
+        }, "Current")));
+      })), React.createElement("button", {
         type: "button",
-        className: "btn-primary",
-        "data-testid": "confirm-hurt-swap",
-        onClick: handleSomethingHurts
-      }, "Swap to Pain-Free Move"))));
+        className: "btn-secondary",
+        onClick: function () {
+          setOpenSheet(null);
+          setPhase("cooldown");
+        }
+      }, "Jump to Cool-Down & Finish"))));
     }
     if (phase === "cooldown") {
       return React.createElement("div", {
@@ -4790,13 +6383,12 @@ input[type="number"]::-webkit-outer-spin-button {
         onClick: function () {
           setPhase("working");
         }
-      }, React.createElement(Icons.ChevronLeft, {
-        size: 18
-      }), " Back"), React.createElement("span", {
+      }, "Back"), React.createElement("span", {
         className: "badge badge-green"
-      }, "Step 3 \xB7 Targeted Cool-Down"), React.createElement("button", {
+      }, "Step 3 \xB7 Cool-Down"), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
+        "data-testid": "skip-cooldown-btn",
         onClick: function () {
           setPhase("debrief");
         }
@@ -4807,12 +6399,12 @@ input[type="number"]::-webkit-outer-spin-button {
         }
       }, React.createElement("div", null, React.createElement("h1", {
         className: "h1"
-      }, "Cool down & recover."), React.createElement("p", {
+      }, "Bring your heart rate down"), React.createElement("p", {
         className: "body-sm",
         style: {
           margin: "6px 0 0"
         }
-      }, "2\u20133 minutes of targeted stretching and slow breathing to jump-start recovery.")), React.createElement("div", {
+      }, "2\u20133 minutes of light stretching to jump-start recovery before your next session.")), React.createElement("div", {
         className: "stack-sm"
       }, plan.cooldowns.map(function (c) {
         var checked = !!cdDone[c.id];
@@ -4845,28 +6437,9 @@ input[type="number"]::-webkit-outer-spin-button {
           style: {
             marginTop: "3px"
           }
-        }, c.cue)), React.createElement("div", {
-          className: "row gap-8",
-          style: {
-            flexShrink: 0
-          }
-        }, React.createElement("span", {
+        }, c.cue)), React.createElement("span", {
           className: "badge tabular"
-        }, c.duration), React.createElement("div", {
-          style: {
-            width: "28px",
-            height: "28px",
-            borderRadius: "99px",
-            background: checked ? "var(--green-bright)" : "var(--surface-2)",
-            border: checked ? "none" : "1px solid var(--border-strong)",
-            color: "#fff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }
-        }, checked && React.createElement(Icons.Check, {
-          size: 15
-        })))));
+        }, c.duration)));
       }))), React.createElement("div", {
         className: "rest-bar"
       }, React.createElement("button", {
@@ -4890,54 +6463,75 @@ input[type="number"]::-webkit-outer-spin-button {
           borderBottom: "1px solid var(--border)"
         },
         className: "row-between"
-      }, React.createElement("span", {
-        className: "eyebrow"
-      }, "15-Second Coach Debrief"), React.createElement("span", {
-        className: "badge badge-green tabular"
-      }, totalSetsDone, " sets logged")), React.createElement("div", {
-        className: "screen-scroll stack-md",
+      }, React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        onClick: function () {
+          setPhase("cooldown");
+        }
+      }, "Back"), React.createElement("span", {
+        className: "badge badge-accent"
+      }, "Quick Debrief"), React.createElement("span", {
+        className: "body-xs tabular"
+      }, totalSetsDone, " sets")), React.createElement("div", {
+        className: "screen-scroll stack-lg",
         style: {
           paddingBottom: "110px"
         }
       }, React.createElement("div", null, React.createElement("h1", {
         className: "h1"
-      }, "How did that session feel?"), React.createElement("p", {
+      }, "How did today feel?"), React.createElement("p", {
         className: "body-sm",
         style: {
           margin: "6px 0 0"
         }
-      }, "Your quick debrief tunes next session's targets and powers your Weekly Coach Review.")), React.createElement("div", {
-        className: "segmented",
+      }, "One quick check-in so your coach dials in your next session.")), React.createElement("div", {
         style: {
-          gridTemplateColumns: "repeat(2, 1fr)"
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "10px"
         }
       }, [{
-        id: "energized",
-        label: "Energized"
+        id: "strong",
+        label: "Strong & energized"
       }, {
         id: "solid",
-        label: "Solid Work"
+        label: "Solid work"
       }, {
-        id: "tough",
-        label: "Tough"
+        id: "tired",
+        label: "Tired but got it done"
       }, {
-        id: "drained",
-        label: "Drained"
+        id: "rough",
+        label: "Rough / beat up"
       }].map(function (f) {
+        var active = feel === f.id;
         return React.createElement("button", {
           key: f.id,
           type: "button",
-          "data-testid": "debrief-feel-" + f.id,
-          className: "seg-btn" + (feel === f.id ? " active-accent" : ""),
+          className: "card",
+          style: {
+            textAlign: "left",
+            padding: "14px",
+            borderColor: active ? "var(--accent)" : "var(--border)",
+            background: active ? "var(--accent-soft)" : "var(--surface)"
+          },
           onClick: function () {
             setFeel(f.id);
           }
-        }, f.label);
-      })), React.createElement("div", {
-        className: "card stack-sm"
-      }, React.createElement("div", {
-        className: "eyebrow"
-      }, "Any new joint ache? (Optional)"), React.createElement("div", {
+        }, React.createElement("div", {
+          style: {
+            fontSize: "15px",
+            fontWeight: 700,
+            color: active ? "var(--accent)" : "var(--text)"
+          }
+        }, f.label));
+      })), React.createElement("div", null, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginBottom: "8px",
+          fontWeight: 600
+        }
+      }, "Any new aches to remember? (Optional)"), React.createElement("div", {
         style: {
           display: "flex",
           flexWrap: "wrap",
@@ -4945,45 +6539,29 @@ input[type="number"]::-webkit-outer-spin-button {
         }
       }, React.createElement("button", {
         type: "button",
+        className: "pill" + (acheJoint === "" ? " active" : ""),
         onClick: function () {
           setAcheJoint("");
-        },
-        style: {
-          minHeight: "38px",
-          padding: "6px 13px",
-          borderRadius: "99px",
-          fontSize: "13px",
-          fontWeight: 700,
-          background: acheJoint === "" ? "var(--green-soft)" : "var(--surface-2)",
-          border: "1px solid " + (acheJoint === "" ? "var(--green-border)" : "var(--border)"),
-          color: acheJoint === "" ? "var(--green)" : "var(--text-2)"
         }
-      }, "All clear"), PT.JOINTS.map(function (j) {
-        var on = acheJoint === j.id;
+      }, "None"), PT.JOINTS.map(function (j) {
         return React.createElement("button", {
           key: j.id,
           type: "button",
+          className: "pill" + (acheJoint === j.id ? " active" : ""),
           onClick: function () {
-            setAcheJoint(on ? "" : j.id);
-          },
-          style: {
-            minHeight: "38px",
-            padding: "6px 13px",
-            borderRadius: "99px",
-            fontSize: "13px",
-            fontWeight: 700,
-            background: on ? "var(--amber-soft)" : "var(--surface-2)",
-            border: "1px solid " + (on ? "var(--amber-border)" : "var(--border)"),
-            color: on ? "var(--amber)" : "var(--text-2)"
+            setAcheJoint(j.id);
           }
         }, j.label);
-      }))), React.createElement("div", {
-        className: "stack-sm"
-      }, React.createElement("div", {
-        className: "eyebrow"
-      }, "Quick Note (Optional)"), React.createElement("textarea", {
-        className: "textarea",
-        placeholder: "Sleep, energy, form wins, or anything to remember next time...",
+      }))), React.createElement("div", null, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginBottom: "8px",
+          fontWeight: 600
+        }
+      }, "Quick note (Optional)"), React.createElement("input", {
+        className: "input",
+        type: "text",
+        placeholder: "e.g. Goblet squats felt super smooth today",
         value: note,
         onChange: function (e) {
           setNote(e.target.value);
@@ -4995,62 +6573,73 @@ input[type="number"]::-webkit-outer-spin-button {
         className: "btn-primary",
         "data-testid": "save-workout-btn",
         onClick: finishAndSave
-      }, React.createElement(Icons.Check, {
-        size: 18
-      }), " Save Workout")));
+      }, "Save & Finish Workout")));
     }
+    var commentary = summary && summary.commentary || null;
+    var showConfetti = commentary ? commentary.shouldCelebrate : true;
     return React.createElement("div", {
       className: "workout-shell"
-    }, React.createElement("div", {
+    }, React.createElement(ConfettiBurst, {
+      active: showConfetti
+    }), React.createElement("div", {
       className: "screen-scroll stack-lg",
       style: {
-        justifyContent: "center"
+        paddingTop: "28px",
+        paddingBottom: "40px"
       }
     }, React.createElement("div", {
-      className: "hero-workout-card"
+      className: "hero-card",
+      "data-testid": "celebration-card"
     }, React.createElement("div", {
       className: "hero-banner hero-banner-D",
       style: {
         textAlign: "center",
-        padding: "28px 20px"
+        padding: "26px 20px"
       }
     }, React.createElement("div", {
       style: {
-        width: "64px",
-        height: "64px",
+        width: "66px",
+        height: "66px",
         borderRadius: "99px",
-        margin: "0 auto 12px",
         background: "rgba(255,255,255,0.22)",
-        color: "#FFFFFF",
+        border: "1px solid rgba(255,255,255,0.35)",
+        color: "#fff",
         display: "flex",
         alignItems: "center",
-        justifyContent: "center"
+        justifyContent: "center",
+        margin: "0 auto 12px"
       }
     }, React.createElement(Icons.Trophy, {
       size: 32
-    })), React.createElement("h1", {
+    })), React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "rgba(255,255,255,0.88)"
+      }
+    }, "SESSION COMPLETE"), React.createElement("h1", {
       className: "h1",
       style: {
-        color: "#FFFFFF"
+        color: "#fff",
+        marginTop: "4px"
       },
-      "data-testid": "workout-complete-heading"
-    }, "Session Complete!"), React.createElement("p", {
+      "data-testid": "celebration-headline"
+    }, commentary && commentary.headline || "Strong Work Today!"), React.createElement("p", {
       style: {
         margin: "6px 0 0",
-        fontSize: "15px",
+        fontSize: "14px",
         color: "rgba(255,255,255,0.92)"
       }
-    }, plan.dayDef.title, " \xB7 Great work showing up today.")), React.createElement("div", {
+    }, plan.dayDef.title, " \xB7 ", plan.location === "gym" ? "Gym" : "Home")), React.createElement("div", {
       className: "hero-body stack-md"
     }, React.createElement("div", {
       style: {
         display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "10px"
+        gridTemplateColumns: "1fr 1fr 1fr",
+        gap: "8px"
       }
     }, React.createElement("div", {
       style: {
-        padding: "12px",
+        padding: "12px 8px",
         borderRadius: "14px",
         background: "var(--surface-2)",
         textAlign: "center"
@@ -5058,7 +6647,7 @@ input[type="number"]::-webkit-outer-spin-button {
     }, React.createElement("div", {
       className: "tabular",
       style: {
-        fontSize: "24px",
+        fontSize: "22px",
         fontWeight: 800,
         color: "var(--accent)"
       }
@@ -5066,7 +6655,7 @@ input[type="number"]::-webkit-outer-spin-button {
       className: "body-xs"
     }, "Sets Logged")), React.createElement("div", {
       style: {
-        padding: "12px",
+        padding: "12px 8px",
         borderRadius: "14px",
         background: "var(--surface-2)",
         textAlign: "center"
@@ -5074,13 +6663,49 @@ input[type="number"]::-webkit-outer-spin-button {
     }, React.createElement("div", {
       className: "tabular",
       style: {
-        fontSize: "24px",
+        fontSize: "22px",
         fontWeight: 800,
         color: "var(--green)"
       }
     }, summary && summary.durMin || 30, "m"), React.createElement("div", {
       className: "body-xs"
-    }, "Active Time"))), summary && summary.wins && summary.wins.length > 0 && React.createElement("div", {
+    }, "Active Time")), React.createElement("div", {
+      style: {
+        padding: "12px 8px",
+        borderRadius: "14px",
+        background: "var(--surface-2)",
+        textAlign: "center"
+      }
+    }, React.createElement("div", {
+      className: "tabular",
+      style: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: "var(--cobalt)"
+      }
+    }, commentary && commentary.prs && commentary.prs.length || 0), React.createElement("div", {
+      className: "body-xs"
+    }, "New PRs"))), commentary && commentary.lines && commentary.lines.length > 0 && React.createElement("div", {
+      className: "coach-note stack-sm",
+      "data-testid": "pt-commentary-box",
+      style: {
+        gap: "6px"
+      }
+    }, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--accent)"
+      }
+    }, "Coach Commentary"), commentary.lines.map(function (line, i) {
+      return React.createElement("div", {
+        key: i,
+        style: {
+          fontSize: "14px",
+          fontWeight: 600,
+          lineHeight: 1.45
+        }
+      }, line);
+    })), summary && summary.wins && summary.wins.length > 0 && React.createElement("div", {
       className: "coach-note coach-note-green stack-sm",
       style: {
         gap: "4px"
@@ -5098,12 +6723,7 @@ input[type="number"]::-webkit-outer-spin-button {
           fontWeight: 600
         }
       }, w);
-    })), React.createElement("div", {
-      className: "body-sm",
-      style: {
-        textAlign: "center"
-      }
-    }, "Hydrate, grab a solid protein meal, and your next session is already lined up on Today."), React.createElement("button", {
+    })), React.createElement("button", {
       type: "button",
       className: "btn-primary",
       "data-testid": "done-summary-btn",
@@ -5527,6 +7147,14 @@ input[type="number"]::-webkit-outer-spin-button {
     var selPatState = React.useState("squat");
     var selPat = selPatState[0],
       setSelPat = selPatState[1];
+    var hmTfState = React.useState("30d");
+    var hmTf = hmTfState[0],
+      setHmTf = hmTfState[1];
+    var selMuscleState = React.useState(null);
+    var selMuscle = selMuscleState[0],
+      setSelMuscle = selMuscleState[1];
+    var heatmapData = PT.computeMuscleHeatmap(state, hmTf);
+    var selMuscleInfo = selMuscle && heatmapData.muscles[selMuscle] ? heatmapData.muscles[selMuscle] : null;
     var bwState = React.useState("");
     var bwInput = bwState[0],
       setBwInput = bwState[1];
@@ -5647,6 +7275,140 @@ input[type="number"]::-webkit-outer-spin-button {
         marginTop: "1px"
       }
     }, "Cardio / Wk"))), React.createElement("div", {
+      className: "card-elevated stack-md",
+      "data-testid": "muscle-heatmap-card"
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--accent)"
+      }
+    }, "Anatomy & Balance"), React.createElement("h2", {
+      className: "h3",
+      style: {
+        marginTop: "2px"
+      }
+    }, "Muscle Heatmap")), React.createElement("span", {
+      className: "badge badge-cobalt tabular"
+    }, heatmapData.sessionCount, " ", heatmapData.sessionCount === 1 ? "session" : "sessions")), React.createElement("div", {
+      className: "segmented",
+      style: {
+        gridTemplateColumns: "repeat(4, 1fr)"
+      }
+    }, [{
+      id: "last3",
+      label: "Last 3"
+    }, {
+      id: "7d",
+      label: "7 Days"
+    }, {
+      id: "30d",
+      label: "30 Days"
+    }, {
+      id: "1y",
+      label: "1 Year"
+    }].map(function (tf) {
+      return React.createElement("button", {
+        key: tf.id,
+        type: "button",
+        "data-testid": "heatmap-tf-" + tf.id,
+        className: "seg-btn" + (hmTf === tf.id ? " active" : ""),
+        style: {
+          fontSize: "12.5px"
+        },
+        onClick: function () {
+          setHmTf(tf.id);
+          setSelMuscle(null);
+        }
+      }, tf.label);
+    })), React.createElement(PT.AnatomyMap, {
+      mode: "heatmap",
+      heatmap: heatmapData.muscles,
+      selectedMuscle: selMuscle,
+      onSelectMuscle: setSelMuscle
+    }), selMuscleInfo ? React.createElement("div", {
+      className: "card stack-sm",
+      "data-testid": "muscle-detail-strip",
+      style: {
+        padding: "12px 14px",
+        background: "var(--surface-2)",
+        boxShadow: "none",
+        gap: "6px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("span", {
+      style: {
+        fontSize: "15px",
+        fontWeight: 700
+      }
+    }, selMuscleInfo.label), React.createElement("span", {
+      className: "badge badge-accent tabular"
+    }, selMuscleInfo.effectiveSets, " effective sets")), selMuscleInfo.exerciseList && selMuscleInfo.exerciseList.length > 0 ? React.createElement("div", {
+      className: "body-xs"
+    }, "Worked by: ", selMuscleInfo.exerciseList.slice(0, 4).map(function (e) {
+      return e.name + " (" + e.sets + ")";
+    }).join(" · ")) : React.createElement("div", {
+      className: "body-xs"
+    }, "No working sets logged in this timeframe yet.")) : React.createElement("div", {
+      className: "body-xs",
+      style: {
+        textAlign: "center"
+      }
+    }, "Tap any muscle on the body map to inspect sets & exercises."), (heatmapData.topMuscles.length > 0 || heatmapData.underworkedMuscles.length > 0) && React.createElement("div", {
+      className: "stack-sm",
+      style: {
+        gap: "8px"
+      }
+    }, heatmapData.topMuscles.length > 0 && React.createElement("div", {
+      className: "row",
+      style: {
+        gap: "6px",
+        flexWrap: "wrap",
+        alignItems: "center"
+      }
+    }, React.createElement("span", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        color: "var(--text)"
+      }
+    }, "Most worked:"), heatmapData.topMuscles.map(function (m) {
+      return React.createElement("button", {
+        key: m.id,
+        type: "button",
+        className: "muscle-pill muscle-pill-primary",
+        onClick: function () {
+          setSelMuscle(m.id);
+        }
+      }, m.label, " \xB7 ", m.effectiveSets);
+    })), heatmapData.underworkedMuscles.length > 0 && React.createElement("div", {
+      className: "row",
+      style: {
+        gap: "6px",
+        flexWrap: "wrap",
+        alignItems: "center"
+      }
+    }, React.createElement("span", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        color: "var(--text-2)"
+      }
+    }, "Needs focus:"), heatmapData.underworkedMuscles.map(function (m) {
+      return React.createElement("button", {
+        key: m.id,
+        type: "button",
+        className: "muscle-pill muscle-pill-idle",
+        onClick: function () {
+          setSelMuscle(m.id);
+        }
+      }, m.label, " \xB7 ", m.effectiveSets);
+    }))), React.createElement("div", {
+      className: "coach-note",
+      "data-testid": "muscle-balance-insight"
+    }, heatmapData.balanceInsight)), React.createElement("div", {
       className: "card-elevated stack-md"
     }, React.createElement("div", {
       className: "row-between"
@@ -5828,6 +7590,14 @@ input[type="number"]::-webkit-outer-spin-button {
       return f.active;
     });
     var theme = state.profile && state.profile.theme || "light";
+    var soundEnabled = !(state.profile && state.profile.soundEnabled === false);
+    var askQState = React.useState("why_weights");
+    var askQ = askQState[0],
+      setAskQ = askQState[1];
+    var askAnswer = PT.answerCoachQuestion(state, askQ);
+    var quickMsgState = React.useState("");
+    var quickMsg = quickMsgState[0],
+      setQuickMsg = quickMsgState[1];
     var ghOpenState = React.useState(false);
     var ghOpen = ghOpenState[0],
       setGhOpen = ghOpenState[1];
@@ -5971,6 +7741,101 @@ input[type="number"]::-webkit-outer-spin-button {
         });
       }
     }, "Adjust target to ", review.adaptiveHint.suggestedTarget, " days/week")))), React.createElement("div", {
+      className: "card-elevated stack-md",
+      "data-testid": "ask-coach-card"
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "Smart PT Desk"), React.createElement("h2", {
+      className: "h3",
+      style: {
+        marginTop: "2px"
+      }
+    }, "Ask Coach / Quick Adjust")), React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "7px"
+      }
+    }, [{
+      id: "why_weights",
+      label: "Why these weights?"
+    }, {
+      id: "sore_body",
+      label: "I'm feeling sore"
+    }, {
+      id: "two_days",
+      label: "Only 2 days this week"
+    }, {
+      id: "muscle_balance",
+      label: "Muscle balance?"
+    }, {
+      id: "fat_loss_protein",
+      label: "Fat-loss & protein"
+    }].map(function (q) {
+      var on = askQ === q.id;
+      return React.createElement("button", {
+        key: q.id,
+        type: "button",
+        "data-testid": "ask-q-" + q.id,
+        className: "pill" + (on ? " active" : ""),
+        style: {
+          fontSize: "12.5px",
+          minHeight: "34px",
+          padding: "5px 11px"
+        },
+        onClick: function () {
+          setAskQ(q.id);
+          setQuickMsg("");
+        }
+      }, q.label);
+    })), React.createElement("div", {
+      className: "coach-note stack-sm",
+      "data-testid": "ask-coach-answer",
+      style: {
+        gap: "8px"
+      }
+    }, React.createElement("div", {
+      style: {
+        fontSize: "14px",
+        fontWeight: 700,
+        color: "var(--text)"
+      }
+    }, askAnswer.title), React.createElement("div", {
+      style: {
+        fontSize: "13.5px",
+        lineHeight: 1.5,
+        color: "var(--text-2)"
+      }
+    }, askAnswer.body), askAnswer.action && React.createElement("button", {
+      type: "button",
+      className: "btn-primary",
+      "data-testid": "ask-coach-action-btn",
+      style: {
+        minHeight: "40px",
+        fontSize: "13.5px",
+        marginTop: "2px"
+      },
+      onClick: function () {
+        if (askAnswer.action.type === "set_readiness_low" && props.onQuickReadinessLow) {
+          props.onQuickReadinessLow();
+          setQuickMsg("Today switched to Low Energy mode — lighter load & 1 fewer set.");
+        } else if (askAnswer.action.type === "set_target_2") {
+          props.onUpdateProfile({
+            weeklyTarget: 2
+          });
+          setQuickMsg("Weekly target updated to 2 days/week.");
+        }
+      }
+    }, askAnswer.action.label), quickMsg && React.createElement("div", {
+      className: "body-xs",
+      style: {
+        color: "var(--green)",
+        fontWeight: 700
+      }
+    }, quickMsg))), React.createElement("div", {
       className: "card stack-md"
     }, React.createElement("div", {
       className: "row-between"
@@ -6248,6 +8113,14 @@ input[type="number"]::-webkit-outer-spin-button {
     var activePlanTuple = React.useState(null);
     var activePlan = activePlanTuple[0],
       setActivePlan = activePlanTuple[1];
+    var resumeSnapTuple = React.useState(null);
+    var resumeSnap = resumeSnapTuple[0],
+      setResumeSnap = resumeSnapTuple[1];
+    var savedWktTuple = React.useState(function () {
+      return PT.loadActiveWorkout();
+    });
+    var savedWorkout = savedWktTuple[0],
+      setSavedWorkout = savedWktTuple[1];
     var theme = state.profile && state.profile.theme || "light";
     React.useEffect(function () {
       document.documentElement.setAttribute("data-theme", theme);
@@ -6369,13 +8242,26 @@ input[type="number"]::-webkit-outer-spin-button {
     if (activePlan) {
       return React.createElement(PT.ActiveWorkout, {
         plan: activePlan,
+        resumeSnapshot: resumeSnap,
+        state: state,
+        soundEnabled: !(state.profile && state.profile.soundEnabled === false),
+        onToggleSound: function () {
+          handleUpdateProfile({
+            soundEnabled: state.profile && state.profile.soundEnabled === false
+          });
+        },
         onCancel: function () {
           setActivePlan(null);
+          setResumeSnap(null);
+          setSavedWorkout(PT.loadActiveWorkout());
         },
         onRecordSwap: handleRecordSwap,
         onFlagPain: handleFlagPain,
         onComplete: handleCompleteWorkout,
         onDone: function () {
+          PT.clearActiveWorkout();
+          setSavedWorkout(null);
+          setResumeSnap(null);
           setActivePlan(null);
           setTab("today");
         }
@@ -6413,7 +8299,19 @@ input[type="number"]::-webkit-outer-spin-button {
           weeklyTarget: t
         });
       },
+      savedWorkout: savedWorkout,
+      onResumeWorkout: function (snap) {
+        setResumeSnap(snap);
+        setActivePlan(snap.plan);
+      },
+      onDiscardSavedWorkout: function () {
+        PT.clearActiveWorkout();
+        setSavedWorkout(null);
+      },
       onStartWorkout: function (plan) {
+        PT.clearActiveWorkout();
+        setSavedWorkout(null);
+        setResumeSnap(null);
         setActivePlan(plan);
       },
       onLogCardio: handleLogCardio
@@ -6439,6 +8337,9 @@ input[type="number"]::-webkit-outer-spin-button {
       onClearPainFlag: handleClearPainFlag,
       onImportState: function (imported) {
         updateState(imported);
+      },
+      onQuickReadinessLow: function () {
+        setReadiness("low_energy");
       }
     }), React.createElement("nav", {
       className: "tab-bar",

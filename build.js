@@ -16,6 +16,8 @@ const files = [
   'engine/program.js',
   'engine/storage.js',
   'components/Icons.jsx',
+  'components/AnatomyMap.jsx',
+  'components/ConfettiBurst.jsx',
   'components/Onboarding.jsx',
   'components/TodayTab.jsx',
   'components/ActiveWorkout.jsx',

@@ -284,7 +284,34 @@
     localStorage.removeItem(GH_META_KEY);
   }
 
+
+  var ACTIVE_WORKOUT_KEY = "pt_active_workout";
+
+  function saveActiveWorkout(snapshot) {
+    if (typeof localStorage === "undefined") return;
+    try {
+      if (!snapshot) localStorage.removeItem(ACTIVE_WORKOUT_KEY);
+      else localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(snapshot));
+    } catch (e) {}
+  }
+
+  function loadActiveWorkout() {
+    if (typeof localStorage === "undefined") return null;
+    var snap = safeParse(localStorage.getItem(ACTIVE_WORKOUT_KEY), null);
+    if (!snap || !snap.plan || !snap.plan.exercises) return null;
+    return snap;
+  }
+
+  function clearActiveWorkout() {
+    if (typeof localStorage === "undefined") return;
+    try { localStorage.removeItem(ACTIVE_WORKOUT_KEY); } catch (e) {}
+  }
+
   PT.STORAGE_KEY = STORAGE_KEY;
+  PT.ACTIVE_WORKOUT_KEY = ACTIVE_WORKOUT_KEY;
+  PT.saveActiveWorkout = saveActiveWorkout;
+  PT.loadActiveWorkout = loadActiveWorkout;
+  PT.clearActiveWorkout = clearActiveWorkout;
   PT.migrateLegacyData = migrateLegacyData;
   PT.loadState = loadState;
   PT.saveState = saveState;
@@ -301,7 +328,10 @@
       migrateLegacyData: migrateLegacyData,
       loadState: loadState,
       saveState: saveState,
-      parseImportedJSON: parseImportedJSON
+      parseImportedJSON: parseImportedJSON,
+      saveActiveWorkout: saveActiveWorkout,
+      loadActiveWorkout: loadActiveWorkout,
+      clearActiveWorkout: clearActiveWorkout
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);

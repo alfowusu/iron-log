@@ -1,4 +1,4 @@
-// Personal Trainer — Guided Full-Screen Active Workout (Premium Athletic Edition)
+// Personal Trainer — Guided Full-Screen Active Workout (Anatomy Map, Last-Time PRs, Warm-Up Ramp, Edit/Undo Sets, Confetti & PT Commentary)
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -32,124 +32,215 @@
 
   function ActiveWorkout(props) {
     var Icons = PT.Icons;
-    var MovementVisual = PT.MovementVisual;
+    var AnatomyMap = PT.AnatomyMap;
+    var ConfettiBurst = PT.ConfettiBurst;
     var plan = props.plan;
+    var resume = props.resumeSnapshot || null;
+    var soundEnabled = props.soundEnabled !== false;
 
-    var phaseState = React.useState("warmup");
+    var phaseState = React.useState(function () { return (resume && resume.phase) || "warmup"; });
     var phase = phaseState[0], setPhase = phaseState[1];
 
-    var startTsRef = React.useRef(Date.now());
+    var startTsRef = React.useRef((resume && resume.startTs) || Date.now());
 
-    var wuDoneState = React.useState({});
+    var wuDoneState = React.useState(function () { return (resume && resume.wuDone) || {}; });
     var wuDone = wuDoneState[0], setWuDone = wuDoneState[1];
-    var cdDoneState = React.useState({});
+    var cdDoneState = React.useState(function () { return (resume && resume.cdDone) || {}; });
     var cdDone = cdDoneState[0], setCdDone = cdDoneState[1];
 
     var itemsState = React.useState(function () {
+      if (resume && Array.isArray(resume.items) && resume.items.length) {
+        return resume.items;
+      }
       return plan.exercises.map(function (item) {
         return Object.assign({}, item, {
           loggedSets: [],
           nextWeight: item.targetWeight,
           nextReps: item.targetReps,
-          coachFeedback: null
+          coachFeedback: null,
+          warmupDone: false
         });
       });
     });
     var items = itemsState[0], setItems = itemsState[1];
 
-    var idxState = React.useState(0);
-    var exIdx = idxState[0], setExIdx = idxState[1];
+    var exIdxState = React.useState(function () {
+      return (resume && typeof resume.exIdx === "number" && resume.exIdx < plan.exercises.length) ? resume.exIdx : 0;
+    });
+    var exIdx = exIdxState[0], setExIdx = exIdxState[1];
 
     var curItem = items[exIdx] || items[0];
     var curEx = curItem.exercise;
 
-    var wtState = React.useState(curItem.nextWeight || 0);
-    var wtInput = wtState[0], setWtInput = wtState[1];
-    var repState = React.useState(curItem.nextReps || curEx.repRange[0]);
-    var repInput = repState[0], setRepInput = repState[1];
+    var wtState = React.useState(curItem.nextWeight);
+    var weight = wtState[0], setWeight = wtState[1];
+    var rpState = React.useState(curItem.nextReps);
+    var reps = rpState[0], setReps = rpState[1];
     var effState = React.useState("target");
-    var effInput = effState[0], setEffInput = effState[1];
+    var effort = effState[0], setEffort = effState[1];
 
-    React.useEffect(function () {
-      var it = items[exIdx];
-      if (!it) return;
-      setWtInput(it.nextWeight || 0);
-      setRepInput(it.nextReps || it.exercise.repRange[0]);
-      setEffInput("target");
-    }, [exIdx, curEx.id]);
+    // Collapsible anatomy & warm-up ramp toggles
+    var showAnatState = React.useState(true);
+    var showAnat = showAnatState[0], setShowAnat = showAnatState[1];
+    var showRampState = React.useState(false);
+    var showRamp = showRampState[0], setShowRamp = showRampState[1];
 
+    // Inline Edit / Undo state for logged sets
+    var editIdxState = React.useState(null);
+    var editIdx = editIdxState[0], setEditIdx = editIdxState[1];
+    var editWtState = React.useState(0);
+    var editWt = editWtState[0], setEditWt = editWtState[1];
+    var editRpState = React.useState(0);
+    var editRp = editRpState[0], setEditRp = editRpState[1];
+    var editEffState = React.useState("target");
+    var editEff = editEffState[0], setEditEff = editEffState[1];
+
+    // Micro-encouragement toast
+    var toastState = React.useState(null);
+    var toast = toastState[0], setToast = toastState[1];
+
+    // Rest timer
     var restLeftState = React.useState(0);
     var restLeft = restLeftState[0], setRestLeft = restLeftState[1];
     var restTotalState = React.useState(90);
     var restTotal = restTotalState[0], setRestTotal = restTotalState[1];
-    var restRunningState = React.useState(false);
-    var restRunning = restRunningState[0], setRestRunning = restRunningState[1];
+    var restRunState = React.useState(false);
+    var restRunning = restRunState[0], setRestRunning = restRunState[1];
 
-    React.useEffect(function () {
-      if (!restRunning || restLeft <= 0) return;
-      var t = setInterval(function () {
-        setRestLeft(function (s) {
-          if (s <= 1) {
-            setRestRunning(false);
-            return 0;
-          }
-          return s - 1;
-        });
-      }, 1000);
-      return function () { clearInterval(t); };
-    }, [restRunning, restLeft > 0]);
-
+    // Sheets: null | "swap" | "hurt" | "overview"
     var sheetState = React.useState(null);
     var openSheet = sheetState[0], setOpenSheet = sheetState[1];
 
+    // Something hurts state
     var hurtJointState = React.useState("shoulder");
     var hurtJoint = hurtJointState[0], setHurtJoint = hurtJointState[1];
-    var hurtSevState = React.useState("moderate");
+    var hurtSevState = React.useState("mild");
     var hurtSev = hurtSevState[0], setHurtSev = hurtSevState[1];
 
-    var feelState = React.useState("solid");
+    // Debrief state
+    var feelState = React.useState("strong");
     var feel = feelState[0], setFeel = feelState[1];
     var noteState = React.useState("");
     var note = noteState[0], setNote = noteState[1];
     var acheJointState = React.useState("");
     var acheJoint = acheJointState[0], setAcheJoint = acheJointState[1];
 
+    // Saved outcome + commentary
     var summaryState = React.useState(null);
     var summary = summaryState[0], setSummary = summaryState[1];
 
+    // Sync inputs when switching exercises
+    React.useEffect(function () {
+      if (!curItem) return;
+      setWeight(curItem.nextWeight);
+      setReps(curItem.nextReps);
+      setEffort("target");
+      setEditIdx(null);
+      setShowRamp(false);
+    }, [exIdx, curEx.id]);
+
+    // Auto-save active workout snapshot for bulletproof resume safety
+    React.useEffect(function () {
+      if (phase === "summary") {
+        PT.clearActiveWorkout();
+        return;
+      }
+      PT.saveActiveWorkout({
+        plan: plan,
+        phase: phase,
+        wuDone: wuDone,
+        cdDone: cdDone,
+        items: items,
+        exIdx: exIdx,
+        startTs: startTsRef.current,
+        savedAt: Date.now()
+      });
+    }, [phase, wuDone, cdDone, items, exIdx]);
+
+    // Rest timer countdown + gentle Web Audio chime at 0:00
+    React.useEffect(function () {
+      if (!restRunning || restLeft <= 0) return;
+      var t = setTimeout(function () {
+        setRestLeft(function (s) {
+          if (s <= 1) {
+            setRestRunning(false);
+            if (soundEnabled && PT.playRestChime) PT.playRestChime();
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+      return function () { clearTimeout(t); };
+    }, [restRunning, restLeft, soundEnabled]);
+
+    // Auto-clear micro-encouragement toast
+    React.useEffect(function () {
+      if (!toast) return;
+      var t = setTimeout(function () { setToast(null); }, 3200);
+      return function () { clearTimeout(t); };
+    }, [toast]);
+
+    var exHistory = PT.getExerciseHistory(props.state, curEx.id, curItem.pattern);
+    var warmupRamp = PT.getWarmupSetSuggestion(curEx, curItem.targetWeight);
+
     function toggleWarmup(id) {
-      setWuDone(function (p) { var n = Object.assign({}, p); n[id] = !n[id]; return n; });
+      setWuDone(function (prev) {
+        var n = Object.assign({}, prev);
+        n[id] = !n[id];
+        return n;
+      });
     }
+
     function toggleCooldown(id) {
-      setCdDone(function (p) { var n = Object.assign({}, p); n[id] = !n[id]; return n; });
+      setCdDone(function (prev) {
+        var n = Object.assign({}, prev);
+        n[id] = !n[id];
+        return n;
+      });
     }
 
-    function logCurrentSet() {
-      var logged = {
-        weight: curEx.isBodyweight ? 0 : (Number(wtInput) || 0),
-        reps: Number(repInput) || curEx.repRange[0],
-        effort: effInput,
-        done: true
-      };
-      var adj = PT.computeNextSetAdjustment(logged, curEx);
-
+    function toggleRampDone() {
       setItems(function (prev) {
-        return prev.map(function (it, i) {
-          if (i !== exIdx) return it;
+        return prev.map(function (it, idx) {
+          return idx === exIdx ? Object.assign({}, it, { warmupDone: !it.warmupDone }) : it;
+        });
+      });
+    }
+
+    function handleLogSet() {
+      var loggedWeight = curEx.isBodyweight ? 0 : Math.max(0, Number(weight) || 0);
+      var loggedReps = Math.max(1, Number(reps) || 1);
+      var e1rm = loggedWeight > 0 ? Math.round(loggedWeight * (1 + loggedReps / 30)) : loggedReps;
+      var isPR = !!(exHistory.lastSession && e1rm > exHistory.bestE1RM);
+
+      var setEntry = { weight: loggedWeight, reps: loggedReps, effort: effort, isPR: isPR };
+      var adj = PT.computeNextSetAdjustment(setEntry, curEx);
+
+      var newCount = curItem.loggedSets.length + 1;
+      setItems(function (prev) {
+        return prev.map(function (it, idx) {
+          if (idx !== exIdx) return it;
           return Object.assign({}, it, {
-            loggedSets: it.loggedSets.concat([logged]),
+            loggedSets: it.loggedSets.concat([setEntry]),
             nextWeight: adj.weight,
             nextReps: adj.reps,
-            coachFeedback: adj
+            coachFeedback: { tone: adj.tone, message: adj.message }
           });
         });
       });
 
-      setWtInput(adj.weight);
-      setRepInput(adj.reps);
-      setEffInput("target");
+      setWeight(adj.weight);
+      setReps(adj.reps);
+      setEffort("target");
+      setEditIdx(null);
 
-      if (curItem.loggedSets.length + 1 < curItem.sets && !curEx.timedMinutes) {
+      if (isPR) {
+        setToast({ tone: "coral", text: "New PR on " + curEx.name + "! " + (loggedWeight > 0 ? (loggedWeight + " lb × " + loggedReps) : ("BW × " + loggedReps)) });
+      } else if (newCount === curItem.sets) {
+        setToast({ tone: "green", text: curEx.name + " complete! All " + curItem.sets + " target sets banked." });
+      }
+
+      if (newCount < curItem.sets && !curEx.timedMinutes) {
         var rs = curItem.restSec || 90;
         setRestTotal(rs);
         setRestLeft(rs);
@@ -158,6 +249,52 @@
         setRestRunning(false);
         setRestLeft(0);
       }
+    }
+
+    function openEditSet(idx) {
+      if (editIdx === idx) {
+        setEditIdx(null);
+        return;
+      }
+      var s = curItem.loggedSets[idx];
+      if (!s) return;
+      setEditIdx(idx);
+      setEditWt(s.weight || 0);
+      setEditRp(s.reps || 1);
+      setEditEff(s.effort || "target");
+    }
+
+    function saveEditedSet() {
+      if (editIdx === null) return;
+      setItems(function (prev) {
+        return prev.map(function (it, idx) {
+          if (idx !== exIdx) return it;
+          var nextSets = it.loggedSets.map(function (s, si) {
+            if (si !== editIdx) return s;
+            return Object.assign({}, s, {
+              weight: curEx.isBodyweight ? 0 : Math.max(0, Number(editWt) || 0),
+              reps: Math.max(1, Number(editRp) || 1),
+              effort: editEff
+            });
+          });
+          return Object.assign({}, it, { loggedSets: nextSets });
+        });
+      });
+      setEditIdx(null);
+    }
+
+    function removeLoggedSet(idxToRemove) {
+      setItems(function (prev) {
+        return prev.map(function (it, idx) {
+          if (idx !== exIdx) return it;
+          var nextSets = it.loggedSets.filter(function (_, si) { return si !== idxToRemove; });
+          return Object.assign({}, it, {
+            loggedSets: nextSets,
+            coachFeedback: nextSets.length ? it.coachFeedback : null
+          });
+        });
+      });
+      setEditIdx(null);
     }
 
     function applySwap(newEx, noteText) {
@@ -211,6 +348,7 @@
     function goNextExercise() {
       setRestRunning(false);
       setRestLeft(0);
+      setEditIdx(null);
       if (exIdx < items.length - 1) {
         setExIdx(exIdx + 1);
       } else {
@@ -232,6 +370,9 @@
           return {
             pattern: it.pattern,
             exercise: it.exercise,
+            exerciseId: it.exercise.id,
+            name: it.exercise.name,
+            targetSets: it.sets,
             sets: it.loggedSets
           };
         }),
@@ -241,8 +382,11 @@
           newAche: acheJoint ? { joint: acheJoint, severity: "mild", note: "Noted after " + plan.dayDef.shortTitle } : null
         }
       };
+      var stateBefore = props.state;
       var saved = props.onComplete(result);
-      setSummary(Object.assign({}, saved, { durMin: durMin }));
+      var commentary = PT.generateSessionCommentary(stateBefore, result, saved);
+      PT.clearActiveWorkout();
+      setSummary(Object.assign({}, saved, { durMin: durMin, commentary: commentary }));
       setPhase("summary");
     }
 
@@ -254,8 +398,8 @@
       return (
         <div className="workout-shell">
           <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
-            <button type="button" className="btn-ghost" onClick={props.onCancel}>
-              <Icons.Close size={20} /> Exit
+            <button type="button" className="btn-ghost" data-testid="pause-exit-btn" onClick={props.onCancel}>
+              <Icons.Close size={20} /> Pause
             </button>
             <span className="badge badge-cobalt">Step 1 · Dynamic Warm-Up</span>
             <button type="button" className="btn-ghost" data-testid="skip-warmup-btn" onClick={function () { setPhase("working"); }}>
@@ -330,14 +474,14 @@
           {/* Sleek Gradient Progress Header */}
           <div style={{ padding: "12px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="stack-sm">
             <div className="row-between">
-              <button type="button" className="btn-ghost" style={{ paddingLeft: 0 }} onClick={props.onCancel}>
+              <button type="button" className="btn-ghost" data-testid="pause-exit-btn" style={{ paddingLeft: 0 }} onClick={props.onCancel} title="Pause & save progress">
                 <Icons.Close size={20} />
               </button>
               <div style={{ textAlign: "center" }}>
                 <div className="eyebrow tabular" style={{ color: "var(--accent)" }}>Exercise {exIdx + 1} of {items.length}</div>
                 <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-2)" }}>{plan.dayDef.shortTitle} · {plan.location === "gym" ? "Gym" : "Home"}</div>
               </div>
-              <button type="button" className="btn-ghost" style={{ paddingRight: 0 }} onClick={function () { setOpenSheet("overview"); }}>
+              <button type="button" className="btn-ghost" data-testid="workout-overview-btn" style={{ paddingRight: 0 }} onClick={function () { setOpenSheet("overview"); }}>
                 <Icons.List size={20} />
               </button>
             </div>
@@ -346,9 +490,21 @@
             </div>
           </div>
 
-          <div className="screen-scroll stack-md" style={{ paddingBottom: restLeft > 0 ? "135px" : "40px" }}>
-            {/* Exercise Header + Modern Athletic Vector Illustration */}
-            <div className="row-between" style={{ alignItems: "center" }}>
+          <div className="screen-scroll stack-md" style={{ paddingBottom: restLeft > 0 ? "135px" : "44px" }}>
+            {/* Micro-encouragement Toast */}
+            {toast && (
+              <div
+                data-testid="workout-micro-toast"
+                className={"coach-note " + (toast.tone === "coral" ? "" : "coach-note-green")}
+                style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}
+              >
+                <Icons.Trophy size={16} />
+                <span>{toast.text}</span>
+              </div>
+            )}
+
+            {/* Exercise Header */}
+            <div className="row-between" style={{ alignItems: "flex-start" }}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="row gap-8" style={{ flexWrap: "wrap", marginBottom: "6px" }}>
                   <span className="badge badge-accent">{curItem.patternLabel}</span>
@@ -356,8 +512,38 @@
                 </div>
                 <h1 className="h1" style={{ fontSize: "24px" }} data-testid="active-exercise-name">{curEx.name}</h1>
               </div>
-              <MovementVisual type={curEx.diagram} />
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ fontSize: "12px", padding: "6px 10px", borderRadius: "10px", background: "var(--surface-2)" }}
+                onClick={function () { setShowAnat(function (v) { return !v; }); }}
+              >
+                {showAnat ? "Hide Body" : "Muscles"}
+              </button>
             </div>
+
+            {/* Hevy-Style Front + Back Human Anatomy Muscle Map */}
+            {showAnat && (
+              <div className="card" style={{ padding: "12px 14px" }}>
+                <div className="row-between" style={{ marginBottom: "6px" }}>
+                  <span className="eyebrow" style={{ color: "var(--text-2)" }}>Muscles Worked</span>
+                  <span className="body-xs" style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <span className="muscle-dot" style={{ background: "#FF5A1F" }} /> Primary
+                    </span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <span className="muscle-dot" style={{ background: "#60A5FA" }} /> Secondary
+                    </span>
+                  </span>
+                </div>
+                <AnatomyMap
+                  mode="exercise"
+                  compact={true}
+                  primaryMuscles={curEx.primaryMuscles || []}
+                  secondaryMuscles={curEx.secondaryMuscles || []}
+                />
+              </div>
+            )}
 
             {/* 2 Crisp Form Cues */}
             <div className="card stack-sm" style={{ padding: "14px 16px", gap: "8px" }}>
@@ -372,8 +558,8 @@
               })}
             </div>
 
-            {/* Target & Last Session Strip */}
-            <div className="card" style={{ padding: "13px 16px", background: "var(--surface-2)", boxShadow: "none" }}>
+            {/* Target & "Last Time vs. Today" Comparison Strip */}
+            <div className="card stack-sm" style={{ padding: "13px 16px", background: "var(--surface-2)", boxShadow: "none", gap: "6px" }}>
               <div className="row-between">
                 <div>
                   <div style={{ fontSize: "15px", fontWeight: 700 }} className="tabular">
@@ -382,9 +568,53 @@
                   </div>
                   <div className="body-xs" style={{ marginTop: "2px", color: "var(--cobalt)", fontWeight: 600 }}>{curItem.rirText}</div>
                 </div>
-                <div className="body-xs" style={{ textAlign: "right" }}>{curItem.lastSummary}</div>
+                {exHistory.bestWeight > 0 && !curEx.isBodyweight && (
+                  <span className="badge badge-accent tabular">Best: {exHistory.bestWeight} lb</span>
+                )}
+              </div>
+              <div className="body-xs tabular" data-testid="last-time-strip" style={{ color: "var(--text-2)", borderTop: "1px solid var(--border)", paddingTop: "6px" }}>
+                {exHistory.lastSession
+                  ? ("Last time (" + exHistory.lastSession.date + "): " + exHistory.lastSession.summaryText)
+                  : "First time logging this lift — nail smooth form to set your baseline."}
               </div>
             </div>
+
+            {/* Smart Warm-Up Set Ramp (Heavy Compound Gym Lifts) */}
+            {warmupRamp && (
+              <div className="card" style={{ padding: "12px 14px", borderColor: curItem.warmupDone ? "var(--green-border)" : "var(--border)" }}>
+                <button
+                  type="button"
+                  data-testid="warmup-ramp-toggle"
+                  style={{ width: "100%", textAlign: "left" }}
+                  onClick={function () { setShowRamp(function (v) { return !v; }); }}
+                >
+                  <div className="row-between">
+                    <div className="row gap-8">
+                      <span className={"badge " + (curItem.warmupDone ? "badge-green" : "badge-amber")}>
+                        {curItem.warmupDone ? "Primer Done" : "Warm-Up Ramp"}
+                      </span>
+                      <span className="body-xs tabular" style={{ fontWeight: 600, color: "var(--text)" }}>
+                        {warmupRamp.sets.map(function (s) { return "1×" + s.reps + " @ " + s.weight + " lb"; }).join(" → ")}
+                      </span>
+                    </div>
+                    <Icons.ChevronRight size={16} />
+                  </div>
+                </button>
+                {showRamp && (
+                  <div className="stack-sm" style={{ marginTop: "10px", paddingTop: "10px", borderTop: "1px solid var(--border)" }}>
+                    <div className="body-xs">{warmupRamp.note}</div>
+                    <button
+                      type="button"
+                      className={curItem.warmupDone ? "btn-secondary" : "btn-subtle"}
+                      style={{ minHeight: "38px", fontSize: "13px" }}
+                      onClick={toggleRampDone}
+                    >
+                      {curItem.warmupDone ? "Mark Warm-Up Undone" : "Check Off Warm-Up Primer"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Live Auto-Regulation Coach Note */}
             {curItem.coachFeedback && (
@@ -396,19 +626,59 @@
               </div>
             )}
 
-            {/* Logged Sets Summary */}
+            {/* Logged Sets Summary (Tappable to Edit or Undo!) */}
             {curItem.loggedSets.length > 0 && (
               <div className="stack-sm" style={{ gap: "6px" }}>
+                <div className="body-xs" style={{ paddingLeft: "2px" }}>Tap any completed set to edit or undo:</div>
                 {curItem.loggedSets.map(function (s, i) {
+                  var isEditing = editIdx === i;
                   return (
-                    <div key={i} className="set-pill done tabular">
-                      <span className="row gap-8" style={{ fontWeight: 700, color: "var(--green)" }}>
-                        <Icons.Check size={15} /> Set {i + 1}
-                      </span>
-                      <span style={{ fontWeight: 700 }}>
-                        {!curEx.isBodyweight ? (s.weight + " lb × ") : ""}{s.reps} {unitLabel.toLowerCase()}
-                      </span>
-                      <span className="badge badge-green" style={{ textTransform: "capitalize" }}>{s.effort}</span>
+                    <div key={i} className="stack-sm" style={{ gap: "6px" }}>
+                      <button
+                        type="button"
+                        data-testid={"logged-set-" + i}
+                        className="set-pill done tabular"
+                        style={{ width: "100%", borderColor: isEditing ? "var(--cobalt)" : undefined }}
+                        onClick={function () { openEditSet(i); }}
+                      >
+                        <span className="row gap-8" style={{ fontWeight: 700, color: "var(--green)" }}>
+                          <Icons.Check size={15} /> Set {i + 1}
+                        </span>
+                        <span style={{ fontWeight: 700 }}>
+                          {!curEx.isBodyweight ? (s.weight + " lb × ") : ""}{s.reps} {unitLabel.toLowerCase()}
+                          {s.isPR && <span className="badge badge-accent" style={{ marginLeft: "6px", padding: "2px 6px", fontSize: "10px" }}>PR</span>}
+                        </span>
+                        <span className="badge badge-green" style={{ textTransform: "capitalize" }}>{s.effort}</span>
+                      </button>
+
+                      {isEditing && (
+                        <div className="card stack-sm" data-testid="edit-set-panel" style={{ padding: "12px 14px", borderColor: "var(--cobalt)" }}>
+                          <div className="row-between">
+                            <span className="eyebrow" style={{ color: "var(--cobalt)" }}>Edit Set {i + 1}</span>
+                            <button type="button" className="btn-ghost" style={{ padding: "2px 6px", fontSize: "12px" }} onClick={function () { setEditIdx(null); }}>Cancel</button>
+                          </div>
+                          <div style={{ display: "grid", gridTemplateColumns: curEx.isBodyweight ? "1fr" : "1fr 1fr", gap: "8px" }}>
+                            {!curEx.isBodyweight && (
+                              <div>
+                                <div className="body-xs" style={{ marginBottom: "4px" }}>Weight (lb)</div>
+                                <input className="input tabular" type="number" value={editWt} onChange={function (e) { setEditWt(e.target.value); }} />
+                              </div>
+                            )}
+                            <div>
+                              <div className="body-xs" style={{ marginBottom: "4px" }}>{unitLabel}</div>
+                              <input className="input tabular" type="number" value={editRp} onChange={function (e) { setEditRp(e.target.value); }} />
+                            </div>
+                          </div>
+                          <div className="row gap-8">
+                            <button type="button" className="btn-primary" data-testid="save-edit-set-btn" style={{ flex: 1, minHeight: "40px", fontSize: "14px" }} onClick={saveEditedSet}>
+                              Save
+                            </button>
+                            <button type="button" className="btn-danger" data-testid="undo-set-btn" style={{ flex: 1, minHeight: "40px", fontSize: "14px" }} onClick={function () { removeLoggedSet(i); }}>
+                              Undo Set
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -418,62 +688,72 @@
             {/* Luminous Active Set Logger Card */}
             <div className="card-elevated stack-md">
               <div className="row-between">
-                <span className="h3 tabular">
-                  {allSetsDone ? "Bonus Set (Optional)" : ("Set " + (setsCompleted + 1) + " of " + targetSets)}
+                <span className="h3">
+                  {allSetsDone ? ("Bonus Set " + (setsCompleted + 1)) : ("Set " + (setsCompleted + 1) + " of " + targetSets)}
                 </span>
-                <span className="badge">Prefilled</span>
+                <span className={"badge tabular " + (allSetsDone ? "badge-green" : "badge-accent")}>
+                  {setsCompleted}/{targetSets} done
+                </span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: curEx.isBodyweight ? "1fr" : "1fr 1fr", gap: "12px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: curEx.isBodyweight ? "1fr" : "1fr 1fr", gap: "10px" }}>
                 {!curEx.isBodyweight && (
-                  <div className="stack-sm" style={{ gap: "6px" }}>
-                    <span className="eyebrow">Weight (lb)</span>
-                    <div className="stepper-box">
-                      <button type="button" className="stepper-btn" onClick={function () { setWtInput(Math.max(0, (Number(wtInput) || 0) - stepInc)); }}>−</button>
+                  <div className="stepper-box">
+                    <div className="stepper-label">WEIGHT (LB)</div>
+                    <div className="stepper-controls">
+                      <button type="button" className="stepper-btn" aria-label="Decrease weight" onClick={function () { setWeight(function (w) { return Math.max(0, (Number(w) || 0) - stepInc); }); }}>−</button>
                       <input
+                        className="stepper-val tabular"
                         type="number"
-                        className="stepper-input"
-                        data-testid="set-weight-input"
-                        value={wtInput}
-                        onChange={function (e) { setWtInput(e.target.value); }}
+                        inputMode="decimal"
+                        aria-label="Weight"
+                        value={weight}
+                        onChange={function (e) { setWeight(e.target.value); }}
                       />
-                      <button type="button" className="stepper-btn" onClick={function () { setWtInput((Number(wtInput) || 0) + stepInc); }}>+</button>
+                      <button type="button" className="stepper-btn" aria-label="Increase weight" onClick={function () { setWeight(function (w) { return (Number(w) || 0) + stepInc; }); }}>+</button>
                     </div>
                   </div>
                 )}
 
-                <div className="stack-sm" style={{ gap: "6px" }}>
-                  <span className="eyebrow">{unitLabel}{curEx.perSide ? " / side" : ""}</span>
-                  <div className="stepper-box">
-                    <button type="button" className="stepper-btn" onClick={function () { setRepInput(Math.max(1, (Number(repInput) || 1) - 1)); }}>−</button>
+                <div className="stepper-box">
+                  <div className="stepper-label">{unitLabel}</div>
+                  <div className="stepper-controls">
+                    <button type="button" className="stepper-btn" aria-label="Decrease reps" onClick={function () { setReps(function (r) { return Math.max(1, (Number(r) || 1) - 1); }); }}>−</button>
                     <input
+                      className="stepper-val tabular"
                       type="number"
-                      className="stepper-input"
-                      data-testid="set-reps-input"
-                      value={repInput}
-                      onChange={function (e) { setRepInput(e.target.value); }}
+                      inputMode="numeric"
+                      aria-label="Reps"
+                      value={reps}
+                      onChange={function (e) { setReps(e.target.value); }}
                     />
-                    <button type="button" className="stepper-btn" onClick={function () { setRepInput((Number(repInput) || 0) + 1); }}>+</button>
+                    <button type="button" className="stepper-btn" aria-label="Increase reps" onClick={function () { setReps(function (r) { return (Number(r) || 0) + 1; }); }}>+</button>
                   </div>
                 </div>
               </div>
 
-              <div className="stack-sm" style={{ gap: "6px" }}>
-                <span className="eyebrow">How did this set feel?</span>
-                <div className="effort-grid">
+              {/* Effort Check */}
+              <div>
+                <div className="body-xs" style={{ marginBottom: "8px", fontWeight: 600 }}>How did that feel? (Auto-adjusts your next set)</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "6px" }}>
                   {[
-                    { id: "easy",   label: "Easy",      cls: "sel-easy" },
-                    { id: "target", label: "On Target", cls: "sel-target" },
-                    { id: "hard",   label: "Hard",      cls: "sel-hard" },
-                    { id: "missed", label: "Missed",    cls: "sel-missed" }
+                    { id: "easy", label: "Easy" },
+                    { id: "target", label: "Solid" },
+                    { id: "hard", label: "Hard" },
+                    { id: "pain", label: "Pain" }
                   ].map(function (ef) {
+                    var active = effort === ef.id;
                     return (
                       <button
                         key={ef.id}
                         type="button"
                         data-testid={"effort-" + ef.id}
-                        className={"effort-btn" + (effInput === ef.id ? (" " + ef.cls) : "")}
-                        onClick={function () { setEffInput(ef.id); }}
+                        className={"pill" + (active ? " active" : "")}
+                        style={active && ef.id === "pain" ? { background: "var(--red-soft)", borderColor: "var(--red)", color: "var(--red)" } : undefined}
+                        onClick={function () {
+                          setEffort(ef.id);
+                          if (ef.id === "pain") setOpenSheet("hurt");
+                        }}
                       >
                         {ef.label}
                       </button>
@@ -482,61 +762,67 @@
                 </div>
               </div>
 
-              <button type="button" className="btn-primary" data-testid="log-set-btn" onClick={logCurrentSet}>
+              <button type="button" className="btn-primary" data-testid="log-set-btn" onClick={handleLogSet}>
                 <Icons.Check size={18} /> Log Set {setsCompleted + 1}
               </button>
             </div>
 
-            {/* Swap & Something Hurts */}
-            <div className="row gap-12">
-              <button
-                type="button"
-                className="btn-secondary"
-                data-testid="swap-exercise-btn"
-                onClick={function () { setOpenSheet("swap"); }}
-              >
+            {/* Swap & Something Hurts Actions */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+              <button type="button" className="btn-secondary" data-testid="swap-exercise-btn" onClick={function () { setOpenSheet("swap"); }}>
                 <Icons.Swap size={16} /> Swap Exercise
               </button>
-              <button
-                type="button"
-                className="btn-danger-soft"
-                style={{ width: "100%" }}
-                data-testid="something-hurts-btn"
-                onClick={function () { setOpenSheet("hurt"); }}
-              >
+              <button type="button" className="btn-danger" data-testid="something-hurts-btn" onClick={function () { setOpenSheet("hurt"); }}>
                 <Icons.Alert size={16} /> Something Hurts
               </button>
             </div>
 
-            <button
-              type="button"
-              className={allSetsDone ? "btn-primary" : "btn-secondary"}
-              data-testid="next-exercise-btn"
-              onClick={goNextExercise}
-            >
-              {exIdx < items.length - 1
-                ? ("Next: " + items[exIdx + 1].exercise.name)
-                : "Finish Working Sets → Cool-Down"}
-            </button>
+            {/* Exercise Navigation */}
+            <div className="row gap-10">
+              {exIdx > 0 && (
+                <button type="button" className="btn-subtle" style={{ flex: 1 }} onClick={function () { setExIdx(exIdx - 1); }}>
+                  Previous
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="next-exercise-btn"
+                className={allSetsDone ? "btn-primary" : "btn-secondary"}
+                style={{ flex: 2 }}
+                onClick={goNextExercise}
+              >
+                {exIdx < items.length - 1 ? ("Next: " + items[exIdx + 1].exercise.name) : "Finish & Cool Down"}
+                <Icons.ChevronRight size={18} />
+              </button>
+            </div>
           </div>
 
-          {/* Vibrant Rest Timer Dock with Circular Countdown Ring */}
+          {/* Floating Rest Timer Dock with Circular Countdown Ring & Audio Mute Toggle */}
           {restLeft > 0 && (
             <div className="rest-bar" data-testid="rest-timer-bar">
               <div className="row-between">
                 <div className="row gap-12">
                   <RestRing left={restLeft} total={restTotal} />
                   <div>
-                    <div className="eyebrow">Rest Timer</div>
-                    <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, color: "var(--accent)", lineHeight: 1.1 }}>
-                      {fmtSec(restLeft)}
-                    </div>
+                    <div className="eyebrow" style={{ color: "var(--accent)" }}>Rest Timer</div>
+                    <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, lineHeight: 1.1 }}>{fmtSec(restLeft)}</div>
                   </div>
                 </div>
                 <div className="row gap-8">
-                  <button type="button" className="rest-chip" onClick={function () { setRestLeft(function (s) { return Math.max(5, s - 15); }); }}>−15s</button>
-                  <button type="button" className="rest-chip" data-testid="rest-plus-15" onClick={function () { setRestLeft(function (s) { return s + 15; }); setRestTotal(function (t) { return Math.max(t, restLeft + 15); }); }}>+15s</button>
-                  <button type="button" className="rest-chip" style={{ background: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }} data-testid="rest-skip" onClick={function () { setRestRunning(false); setRestLeft(0); }}>
+                  <button
+                    type="button"
+                    className="btn-subtle"
+                    data-testid="rest-sound-toggle"
+                    style={{ minHeight: "38px", padding: "0 10px", fontSize: "12px" }}
+                    onClick={function () { if (props.onToggleSound) props.onToggleSound(); }}
+                    title={soundEnabled ? "Mute chime" : "Unmute chime"}
+                  >
+                    {soundEnabled ? "Sound On" : "Muted"}
+                  </button>
+                  <button type="button" className="btn-subtle" data-testid="rest-plus-30" style={{ minHeight: "38px", padding: "0 12px", fontSize: "13px" }} onClick={function () { setRestLeft(function (s) { return s + 30; }); setRestTotal(function (t) { return t + 30; }); }}>
+                    +30s
+                  </button>
+                  <button type="button" className="btn-primary" data-testid="rest-skip" style={{ width: "auto", minHeight: "38px", padding: "0 14px", fontSize: "13px" }} onClick={function () { setRestRunning(false); setRestLeft(0); }}>
                     Skip
                   </button>
                 </div>
@@ -544,71 +830,42 @@
             </div>
           )}
 
-          {/* Overview Sheet */}
-          {openSheet === "overview" && (
-            <div className="sheet-backdrop" onClick={function () { setOpenSheet(null); }}>
-              <div className="sheet-panel stack-md" onClick={function (e) { e.stopPropagation(); }}>
-                <div className="sheet-handle" />
-                <div className="row-between">
-                  <h2 className="h2">Workout Overview</h2>
-                  <button type="button" className="btn-ghost" onClick={function () { setOpenSheet(null); }}><Icons.Close size={20} /></button>
-                </div>
-                <div className="stack-sm">
-                  {items.map(function (it, i) {
-                    var done = it.loggedSets.length >= it.sets;
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        className="card"
-                        style={{
-                          textAlign: "left", padding: "14px 16px",
-                          borderColor: i === exIdx ? "var(--accent-border)" : "var(--border)"
-                        }}
-                        onClick={function () { setExIdx(i); setOpenSheet(null); }}
-                      >
-                        <div className="row-between">
-                          <div>
-                            <div style={{ fontWeight: 700 }}>{i + 1}. {it.exercise.name}</div>
-                            <div className="body-xs tabular">{it.loggedSets.length} / {it.sets} sets logged</div>
-                          </div>
-                          {done && <span className="badge badge-green">Done</span>}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Swap Exercise Sheet */}
+          {/* ── SWAP EXERCISE SHEET ── */}
           {openSheet === "swap" && (
             <div className="sheet-backdrop" onClick={function () { setOpenSheet(null); }}>
               <div className="sheet-panel stack-md" onClick={function (e) { e.stopPropagation(); }}>
-                <div className="sheet-handle" />
                 <div className="row-between">
                   <div>
-                    <h2 className="h2">Swap {curEx.name}</h2>
-                    <div className="body-xs">Matched to {plan.location === "gym" ? "Gym" : "Home (No Equipment)"}</div>
+                    <div className="eyebrow">Equipment Busy or Preference</div>
+                    <div className="h2">Swap {curItem.patternLabel}</div>
                   </div>
-                  <button type="button" className="btn-ghost" onClick={function () { setOpenSheet(null); }}><Icons.Close size={20} /></button>
+                  <button type="button" className="btn-ghost" onClick={function () { setOpenSheet(null); }}>
+                    <Icons.Close size={20} />
+                  </button>
                 </div>
                 <div className="stack-sm">
-                  {PT.getSwapOptions(curEx, plan.location).map(function (alt) {
+                  {PT.getSwapOptions(curEx.id, plan.location).map(function (opt) {
+                    var MUSCLE_GROUPS = PT.MUSCLE_GROUPS || {};
                     return (
                       <button
-                        key={alt.id}
+                        key={opt.id}
                         type="button"
                         className="card"
-                        style={{ textAlign: "left", padding: "14px 16px" }}
-                        onClick={function () { applySwap(alt, "Swapped to " + alt.name + " for today."); }}
+                        style={{ textAlign: "left", padding: "14px" }}
+                        onClick={function () { applySwap(opt, "Swapped to " + opt.name + ". Target adjusted automatically."); }}
                       >
                         <div className="row-between">
-                          <div style={{ fontWeight: 700 }}>{alt.name}</div>
-                          <span className="badge">{alt.equipment}</span>
+                          <div style={{ fontSize: "15px", fontWeight: 700 }}>{opt.name}</div>
+                          <span className="badge badge-cobalt">{opt.equipment}</span>
                         </div>
-                        <div className="body-xs" style={{ marginTop: "3px" }}>{alt.cues[0]}</div>
+                        <div className="body-xs" style={{ marginTop: "4px" }}>{opt.cues[0]}</div>
+                        {opt.primaryMuscles && opt.primaryMuscles.length > 0 && (
+                          <div className="row gap-6" style={{ marginTop: "6px", flexWrap: "wrap" }}>
+                            {opt.primaryMuscles.map(function (mId) {
+                              return <span key={mId} className="muscle-pill muscle-pill-primary" style={{ fontSize: "11px", padding: "2px 7px" }}>{MUSCLE_GROUPS[mId] ? MUSCLE_GROUPS[mId].label : mId}</span>;
+                            })}
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -617,37 +874,31 @@
             </div>
           )}
 
-          {/* Something Hurts Sheet */}
+          {/* ── SOMETHING HURTS SHEET ── */}
           {openSheet === "hurt" && (
             <div className="sheet-backdrop" onClick={function () { setOpenSheet(null); }}>
               <div className="sheet-panel stack-md" onClick={function (e) { e.stopPropagation(); }}>
-                <div className="sheet-handle" />
                 <div className="row-between">
                   <div>
-                    <h2 className="h2">Something Hurts</h2>
-                    <div className="body-xs">We'll swap immediately to a pain-free move and save a flag.</div>
+                    <div className="eyebrow" style={{ color: "var(--red)" }}>Joint-Safe Coach Adjustment</div>
+                    <div className="h2">What's bothering you?</div>
                   </div>
-                  <button type="button" className="btn-ghost" onClick={function () { setOpenSheet(null); }}><Icons.Close size={20} /></button>
+                  <button type="button" className="btn-ghost" onClick={function () { setOpenSheet(null); }}>
+                    <Icons.Close size={20} />
+                  </button>
                 </div>
 
-                <div className="stack-sm">
-                  <div className="eyebrow">Where do you feel it?</div>
+                <div>
+                  <div className="body-xs" style={{ marginBottom: "8px", fontWeight: 600 }}>Select the area</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                     {PT.JOINTS.map(function (j) {
-                      var on = hurtJoint === j.id;
                       return (
                         <button
                           key={j.id}
                           type="button"
                           data-testid={"hurt-joint-" + j.id}
+                          className={"pill" + (hurtJoint === j.id ? " active" : "")}
                           onClick={function () { setHurtJoint(j.id); }}
-                          style={{
-                            minHeight: "42px", padding: "8px 14px", borderRadius: "99px",
-                            fontSize: "14px", fontWeight: 700,
-                            background: on ? "var(--red-soft)" : "var(--surface-2)",
-                            border: "1px solid " + (on ? "var(--red-border)" : "var(--border)"),
-                            color: on ? "var(--red)" : "var(--text-2)"
-                          }}
                         >
                           {j.label}
                         </button>
@@ -656,36 +907,70 @@
                   </div>
                 </div>
 
-                <div className="stack-sm">
-                  <div className="eyebrow">Pain Level</div>
-                  <div className="segmented" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-                    {[
-                      { id: "mild",     label: "Mild (1–3)" },
-                      { id: "moderate", label: "Moderate (4–5)" },
-                      { id: "sharp",    label: "Sharp (6+)" }
-                    ].map(function (sv) {
-                      return (
-                        <button
-                          key={sv.id}
-                          type="button"
-                          className={"seg-btn" + (hurtSev === sv.id ? " active-accent" : "")}
-                          style={{ fontSize: "13px" }}
-                          onClick={function () { setHurtSev(sv.id); }}
-                        >
-                          {sv.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="body-xs">
-                    {hurtSev === "sharp"
-                      ? "Sharp pain (6+/10): stop loading that joint immediately and consult a clinician if it persists."
-                      : "We'll substitute a joint-friendly alternative now and check in on it next session."}
+                <div>
+                  <div className="body-xs" style={{ marginBottom: "8px", fontWeight: 600 }}>How does it feel?</div>
+                  <div className="row gap-8">
+                    <button type="button" className={"pill" + (hurtSev === "mild" ? " active" : "")} style={{ flex: 1 }} onClick={function () { setHurtSev("mild"); }}>
+                      Mild tightness / ache
+                    </button>
+                    <button type="button" className={"pill" + (hurtSev === "sharp" ? " active" : "")} style={{ flex: 1 }} onClick={function () { setHurtSev("sharp"); }}>
+                      Sharp / pinching pain
+                    </button>
                   </div>
                 </div>
 
-                <button type="button" className="btn-primary" data-testid="confirm-hurt-swap" onClick={handleSomethingHurts}>
-                  Swap to Pain-Free Move
+                <div className="coach-note coach-note-amber">
+                  {hurtSev === "sharp"
+                    ? "Sharp pain is a stop sign. I'll substitute a joint-friendly exercise now and remember this area for future sessions."
+                    : "I'll swap in a lower-stress alternative for this movement pattern and track this flag until it clears."}
+                </div>
+
+                <button type="button" className="btn-primary" data-testid="apply-pain-sub-btn" onClick={handleSomethingHurts}>
+                  Swap to Pain-Free Alternative
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── WORKOUT OVERVIEW SHEET ── */}
+          {openSheet === "overview" && (
+            <div className="sheet-backdrop" onClick={function () { setOpenSheet(null); }}>
+              <div className="sheet-panel stack-md" onClick={function (e) { e.stopPropagation(); }}>
+                <div className="row-between">
+                  <div className="h2">Today's Exercises</div>
+                  <button type="button" className="btn-ghost" onClick={function () { setOpenSheet(null); }}>
+                    <Icons.Close size={20} />
+                  </button>
+                </div>
+                <div className="stack-sm">
+                  {items.map(function (it, i) {
+                    var active = i === exIdx;
+                    var done = it.loggedSets.length >= it.sets;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        className="card"
+                        style={{
+                          textAlign: "left", padding: "13px 14px",
+                          borderColor: active ? "var(--accent)" : done ? "var(--green-border)" : "var(--border)"
+                        }}
+                        onClick={function () { setExIdx(i); setOpenSheet(null); }}
+                      >
+                        <div className="row-between">
+                          <div>
+                            <div style={{ fontSize: "15px", fontWeight: 700 }}>{i + 1}. {it.exercise.name}</div>
+                            <div className="body-xs">{it.patternLabel} · {it.loggedSets.length}/{it.sets} sets</div>
+                          </div>
+                          {done && <span className="badge badge-green">Done</span>}
+                          {active && !done && <span className="badge badge-accent">Current</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" className="btn-secondary" onClick={function () { setOpenSheet(null); setPhase("cooldown"); }}>
+                  Jump to Cool-Down & Finish
                 </button>
               </div>
             </div>
@@ -700,19 +985,19 @@
         <div className="workout-shell">
           <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
             <button type="button" className="btn-ghost" onClick={function () { setPhase("working"); }}>
-              <Icons.ChevronLeft size={18} /> Back
+              Back
             </button>
-            <span className="badge badge-green">Step 3 · Targeted Cool-Down</span>
-            <button type="button" className="btn-ghost" onClick={function () { setPhase("debrief"); }}>
+            <span className="badge badge-green">Step 3 · Cool-Down</span>
+            <button type="button" className="btn-ghost" data-testid="skip-cooldown-btn" onClick={function () { setPhase("debrief"); }}>
               Skip
             </button>
           </div>
 
           <div className="screen-scroll stack-md" style={{ paddingBottom: "110px" }}>
             <div>
-              <h1 className="h1">Cool down &amp; recover.</h1>
+              <h1 className="h1">Bring your heart rate down</h1>
               <p className="body-sm" style={{ margin: "6px 0 0" }}>
-                2–3 minutes of targeted stretching and slow breathing to jump-start recovery.
+                2–3 minutes of light stretching to jump-start recovery before your next session.
               </p>
             </div>
             <div className="stack-sm">
@@ -735,17 +1020,7 @@
                         <div style={{ fontSize: "16px", fontWeight: 700 }}>{c.name}</div>
                         <div className="body-xs" style={{ marginTop: "3px" }}>{c.cue}</div>
                       </div>
-                      <div className="row gap-8" style={{ flexShrink: 0 }}>
-                        <span className="badge tabular">{c.duration}</span>
-                        <div style={{
-                          width: "28px", height: "28px", borderRadius: "99px",
-                          background: checked ? "var(--green-bright)" : "var(--surface-2)",
-                          border: checked ? "none" : "1px solid var(--border-strong)",
-                          color: "#fff", display: "flex", alignItems: "center", justifyContent: "center"
-                        }}>
-                          {checked && <Icons.Check size={15} />}
-                        </div>
-                      </div>
+                      <span className="badge tabular">{c.duration}</span>
                     </div>
                   </button>
                 );
@@ -767,68 +1042,52 @@
       return (
         <div className="workout-shell">
           <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
-            <span className="eyebrow">15-Second Coach Debrief</span>
-            <span className="badge badge-green tabular">{totalSetsDone} sets logged</span>
+            <button type="button" className="btn-ghost" onClick={function () { setPhase("cooldown"); }}>Back</button>
+            <span className="badge badge-accent">Quick Debrief</span>
+            <span className="body-xs tabular">{totalSetsDone} sets</span>
           </div>
 
-          <div className="screen-scroll stack-md" style={{ paddingBottom: "110px" }}>
+          <div className="screen-scroll stack-lg" style={{ paddingBottom: "110px" }}>
             <div>
-              <h1 className="h1">How did that session feel?</h1>
+              <h1 className="h1">How did today feel?</h1>
               <p className="body-sm" style={{ margin: "6px 0 0" }}>
-                Your quick debrief tunes next session's targets and powers your Weekly Coach Review.
+                One quick check-in so your coach dials in your next session.
               </p>
             </div>
 
-            <div className="segmented" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
               {[
-                { id: "energized", label: "Energized" },
-                { id: "solid",     label: "Solid Work" },
-                { id: "tough",     label: "Tough" },
-                { id: "drained",   label: "Drained" }
+                { id: "strong", label: "Strong & energized" },
+                { id: "solid",  label: "Solid work" },
+                { id: "tired",  label: "Tired but got it done" },
+                { id: "rough",  label: "Rough / beat up" }
               ].map(function (f) {
+                var active = feel === f.id;
                 return (
                   <button
                     key={f.id}
                     type="button"
-                    data-testid={"debrief-feel-" + f.id}
-                    className={"seg-btn" + (feel === f.id ? " active-accent" : "")}
+                    className="card"
+                    style={{
+                      textAlign: "left", padding: "14px",
+                      borderColor: active ? "var(--accent)" : "var(--border)",
+                      background: active ? "var(--accent-soft)" : "var(--surface)"
+                    }}
                     onClick={function () { setFeel(f.id); }}
                   >
-                    {f.label}
+                    <div style={{ fontSize: "15px", fontWeight: 700, color: active ? "var(--accent)" : "var(--text)" }}>{f.label}</div>
                   </button>
                 );
               })}
             </div>
 
-            <div className="card stack-sm">
-              <div className="eyebrow">Any new joint ache? (Optional)</div>
+            <div>
+              <div className="body-xs" style={{ marginBottom: "8px", fontWeight: 600 }}>Any new aches to remember? (Optional)</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                <button
-                  type="button"
-                  onClick={function () { setAcheJoint(""); }}
-                  style={{
-                    minHeight: "38px", padding: "6px 13px", borderRadius: "99px", fontSize: "13px", fontWeight: 700,
-                    background: acheJoint === "" ? "var(--green-soft)" : "var(--surface-2)",
-                    border: "1px solid " + (acheJoint === "" ? "var(--green-border)" : "var(--border)"),
-                    color: acheJoint === "" ? "var(--green)" : "var(--text-2)"
-                  }}
-                >
-                  All clear
-                </button>
+                <button type="button" className={"pill" + (acheJoint === "" ? " active" : "")} onClick={function () { setAcheJoint(""); }}>None</button>
                 {PT.JOINTS.map(function (j) {
-                  var on = acheJoint === j.id;
                   return (
-                    <button
-                      key={j.id}
-                      type="button"
-                      onClick={function () { setAcheJoint(on ? "" : j.id); }}
-                      style={{
-                        minHeight: "38px", padding: "6px 13px", borderRadius: "99px", fontSize: "13px", fontWeight: 700,
-                        background: on ? "var(--amber-soft)" : "var(--surface-2)",
-                        border: "1px solid " + (on ? "var(--amber-border)" : "var(--border)"),
-                        color: on ? "var(--amber)" : "var(--text-2)"
-                      }}
-                    >
+                    <button key={j.id} type="button" className={"pill" + (acheJoint === j.id ? " active" : "")} onClick={function () { setAcheJoint(j.id); }}>
                       {j.label}
                     </button>
                   );
@@ -836,11 +1095,12 @@
               </div>
             </div>
 
-            <div className="stack-sm">
-              <div className="eyebrow">Quick Note (Optional)</div>
-              <textarea
-                className="textarea"
-                placeholder="Sleep, energy, form wins, or anything to remember next time..."
+            <div>
+              <div className="body-xs" style={{ marginBottom: "8px", fontWeight: 600 }}>Quick note (Optional)</div>
+              <input
+                className="input"
+                type="text"
+                placeholder="e.g. Goblet squats felt super smooth today"
                 value={note}
                 onChange={function (e) { setNote(e.target.value); }}
               />
@@ -849,42 +1109,63 @@
 
           <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="save-workout-btn" onClick={finishAndSave}>
-              <Icons.Check size={18} /> Save Workout
+              Save & Finish Workout
             </button>
           </div>
         </div>
       );
     }
 
-    // ── PHASE 5: UPLIFTING COMPLETION CELEBRATION ───────────────────────────
+    // ── PHASE 5: UPLIFTING SESSION COMPLETE CELEBRATION + CONFETTI + PT COMMENTARY ──
+    var commentary = (summary && summary.commentary) || null;
+    var showConfetti = commentary ? commentary.shouldCelebrate : true;
+
     return (
       <div className="workout-shell">
-        <div className="screen-scroll stack-lg" style={{ justifyContent: "center" }}>
-          <div className="hero-workout-card">
-            <div className="hero-banner hero-banner-D" style={{ textAlign: "center", padding: "28px 20px" }}>
+        <ConfettiBurst active={showConfetti} />
+        <div className="screen-scroll stack-lg" style={{ paddingTop: "28px", paddingBottom: "40px" }}>
+          <div className="hero-card" data-testid="celebration-card">
+            <div className="hero-banner hero-banner-D" style={{ textAlign: "center", padding: "26px 20px" }}>
               <div style={{
-                width: "64px", height: "64px", borderRadius: "99px", margin: "0 auto 12px",
-                background: "rgba(255,255,255,0.22)", color: "#FFFFFF",
-                display: "flex", alignItems: "center", justifyContent: "center"
+                width: "66px", height: "66px", borderRadius: "99px",
+                background: "rgba(255,255,255,0.22)", border: "1px solid rgba(255,255,255,0.35)",
+                color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px"
               }}>
                 <Icons.Trophy size={32} />
               </div>
-              <h1 className="h1" style={{ color: "#FFFFFF" }} data-testid="workout-complete-heading">Session Complete!</h1>
-              <p style={{ margin: "6px 0 0", fontSize: "15px", color: "rgba(255,255,255,0.92)" }}>
-                {plan.dayDef.title} · Great work showing up today.
+              <div className="eyebrow" style={{ color: "rgba(255,255,255,0.88)" }}>SESSION COMPLETE</div>
+              <h1 className="h1" style={{ color: "#fff", marginTop: "4px" }} data-testid="celebration-headline">
+                {(commentary && commentary.headline) || "Strong Work Today!"}
+              </h1>
+              <p style={{ margin: "6px 0 0", fontSize: "14px", color: "rgba(255,255,255,0.92)" }}>
+                {plan.dayDef.title} · {plan.location === "gym" ? "Gym" : "Home"}
               </p>
             </div>
             <div className="hero-body stack-md">
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div style={{ padding: "12px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
-                  <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, color: "var(--accent)" }}>{totalSetsDone}</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                <div style={{ padding: "12px 8px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
+                  <div className="tabular" style={{ fontSize: "22px", fontWeight: 800, color: "var(--accent)" }}>{totalSetsDone}</div>
                   <div className="body-xs">Sets Logged</div>
                 </div>
-                <div style={{ padding: "12px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
-                  <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, color: "var(--green)" }}>{(summary && summary.durMin) || 30}m</div>
+                <div style={{ padding: "12px 8px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
+                  <div className="tabular" style={{ fontSize: "22px", fontWeight: 800, color: "var(--green)" }}>{(summary && summary.durMin) || 30}m</div>
                   <div className="body-xs">Active Time</div>
                 </div>
+                <div style={{ padding: "12px 8px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
+                  <div className="tabular" style={{ fontSize: "22px", fontWeight: 800, color: "var(--cobalt)" }}>{(commentary && commentary.prs && commentary.prs.length) || 0}</div>
+                  <div className="body-xs">New PRs</div>
+                </div>
               </div>
+
+              {/* Specific, Encouraging PT Commentary */}
+              {commentary && commentary.lines && commentary.lines.length > 0 && (
+                <div className="coach-note stack-sm" data-testid="pt-commentary-box" style={{ gap: "6px" }}>
+                  <div className="eyebrow" style={{ color: "var(--accent)" }}>Coach Commentary</div>
+                  {commentary.lines.map(function (line, i) {
+                    return <div key={i} style={{ fontSize: "14px", fontWeight: 600, lineHeight: 1.45 }}>{line}</div>;
+                  })}
+                </div>
+              )}
 
               {summary && summary.wins && summary.wins.length > 0 && (
                 <div className="coach-note coach-note-green stack-sm" style={{ gap: "4px" }}>
@@ -894,10 +1175,6 @@
                   })}
                 </div>
               )}
-
-              <div className="body-sm" style={{ textAlign: "center" }}>
-                Hydrate, grab a solid protein meal, and your next session is already lined up on Today.
-              </div>
 
               <button type="button" className="btn-primary" data-testid="done-summary-btn" onClick={props.onDone}>
                 Back to Today

@@ -40,6 +40,13 @@
     var cEffortState = React.useState("moderate");
     var cEffort = cEffortState[0], setCEffort = cEffortState[1];
 
+    var previewIdxState = React.useState(null);
+    var previewIdx = previewIdxState[0], setPreviewIdx = previewIdxState[1];
+    var savedWorkout = props.savedWorkout || null;
+    var savedSetsCount = savedWorkout && savedWorkout.items
+      ? savedWorkout.items.reduce(function (s, it) { return s + ((it.loggedSets && it.loggedSets.length) || 0); }, 0)
+      : 0;
+
     var plan = PT.buildSessionPlan(state, {
       location: location,
       readiness: readiness,
@@ -90,6 +97,42 @@
             <span className="badge badge-cobalt tabular">Week {plan.blockWeek} of 6</span>
           </div>
         </div>
+
+
+        {/* Resume In-Progress Workout Banner (Never Lose Progress) */}
+        {savedWorkout && savedWorkout.plan && (
+          <div className="card-elevated stack-sm" data-testid="resume-workout-banner" style={{ borderColor: "var(--accent)", background: "var(--accent-soft)" }}>
+            <div className="row-between">
+              <div>
+                <div className="eyebrow" style={{ color: "var(--accent)" }}>Workout In Progress</div>
+                <div style={{ fontSize: "16px", fontWeight: 800, marginTop: "2px" }}>
+                  {savedWorkout.plan.dayDef ? savedWorkout.plan.dayDef.shortTitle : "Active Session"} · {savedSetsCount} {savedSetsCount === 1 ? "set" : "sets"} logged
+                </div>
+              </div>
+              <span className="badge badge-accent">Saved</span>
+            </div>
+            <div className="row gap-8">
+              <button
+                type="button"
+                className="btn-primary"
+                data-testid="resume-workout-btn"
+                style={{ flex: 2, minHeight: "44px", fontSize: "14px" }}
+                onClick={function () { props.onResumeWorkout(savedWorkout); }}
+              >
+                <Icons.Play size={15} /> Resume Workout
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                data-testid="discard-workout-btn"
+                style={{ flex: 1, minHeight: "44px", fontSize: "13px" }}
+                onClick={props.onDiscardSavedWorkout}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Weekly Momentum Ring Card */}
         <div className="card" style={{ padding: "16px 18px" }}>
@@ -206,35 +249,59 @@
 
             {/* Clean, Airy Exercise Lineup */}
             <div className="stack-sm" style={{ gap: "8px", paddingTop: "4px" }}>
-              <div className="eyebrow">Today's Lineup</div>
+              <div className="row-between">
+                <div className="eyebrow">Today's Lineup</div>
+                <span className="body-xs">Tap any move for muscles</span>
+              </div>
               {plan.exercises.map(function (item, idx) {
                 var ex = item.exercise;
                 var dotColor = PATTERN_DOT[item.pattern] || "#FF5A1F";
+                var expanded = previewIdx === idx;
                 var targetStr = ex.timedMinutes
                   ? (ex.repRange[0] + "–" + ex.repRange[1] + " min")
                   : (item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (ex.timed ? "s" : "") + (!ex.isBodyweight ? (" · " + item.targetWeight + " lb") : ""));
                 return (
                   <div
                     key={ex.id + "_" + idx}
-                    className="row-between"
                     style={{
-                      padding: "11px 13px", borderRadius: "14px",
-                      background: "var(--surface-2)", border: "1px solid var(--border)"
+                      borderRadius: "14px",
+                      background: "var(--surface-2)",
+                      border: "1px solid " + (expanded ? "var(--accent)" : "var(--border)"),
+                      overflow: "hidden"
                     }}
                   >
-                    <div className="row" style={{ gap: "10px", minWidth: 0 }}>
-                      <div style={{ width: "8px", height: "8px", borderRadius: "99px", background: dotColor, flexShrink: 0 }} />
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{ex.name}</div>
-                        <div className="body-xs">
-                          {item.patternLabel}
-                          {item.painSwappedFrom ? " · Joint-friendly swap" : ""}
+                    <button
+                      type="button"
+                      data-testid={"lineup-item-" + idx}
+                      className="row-between"
+                      style={{ width: "100%", padding: "11px 13px", textAlign: "left" }}
+                      onClick={function () { setPreviewIdx(expanded ? null : idx); }}
+                    >
+                      <div className="row" style={{ gap: "10px", minWidth: 0 }}>
+                        <div style={{ width: "8px", height: "8px", borderRadius: "99px", background: dotColor, flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{ex.name}</div>
+                          <div className="body-xs">
+                            {item.patternLabel}
+                            {item.painSwappedFrom ? " · Joint-friendly swap" : ""}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="body-xs tabular" style={{ fontWeight: 700, color: "var(--text)", flexShrink: 0 }}>
-                      {targetStr}
-                    </div>
+                      <div className="body-xs tabular" style={{ fontWeight: 700, color: "var(--text)", flexShrink: 0 }}>
+                        {targetStr}
+                      </div>
+                    </button>
+                    {expanded && (
+                      <div className="stack-sm" style={{ padding: "10px 13px 14px", borderTop: "1px solid var(--border)", background: "var(--surface)" }}>
+                        <PT.AnatomyMap
+                          mode="exercise"
+                          compact={true}
+                          primaryMuscles={ex.primaryMuscles || []}
+                          secondaryMuscles={ex.secondaryMuscles || []}
+                        />
+                        <div className="body-xs" style={{ color: "var(--text-2)" }}>{ex.cues[0]}</div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

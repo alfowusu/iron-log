@@ -698,6 +698,341 @@
     };
   }
 
+
+  // ── MUSCLE ANATOMY HEATMAP & BALANCE ANALYZER ──
+  var MAJOR_BALANCE_GROUPS = [
+    "quads", "hamstrings", "glutes", "chest", "lats", "upper_back",
+    "front_delts", "side_delts", "rear_delts", "abs", "biceps", "triceps", "calves"
+  ];
+
+  function computeMuscleHeatmap(state, timeframe, todayOverride) {
+    var tf = timeframe || "30d";
+    var today = todayOverride || localISO();
+    var workouts = (state && state.workouts) ? state.workouts.slice() : [];
+    // Sort newest first
+    workouts.sort(function (a, b) {
+      if (a.date === b.date) return (b.id || "").localeCompare(a.id || "");
+      return a.date < b.date ? 1 : -1;
+    });
+
+    var filtered = [];
+    if (tf === "last3") {
+      filtered = workouts.slice(0, 3);
+    } else {
+      var windowDays = tf === "7d" ? 7 : tf === "1y" ? 365 : 30;
+      filtered = workouts.filter(function (w) {
+        return daysBetween(w.date, today) <= windowDays;
+      });
+    }
+
+    var groups = lib.MUSCLE_GROUPS || {};
+    var stats = {};
+    Object.keys(groups).forEach(function (id) {
+      stats[id] = {
+        id: id,
+        label: groups[id].label,
+        region: groups[id].region,
+        effectiveSets: 0,
+        primarySets: 0,
+        secondarySets: 0,
+        exercises: {}
+      };
+    });
+
+    filtered.forEach(function (w) {
+      (w.exercises || []).forEach(function (exRec) {
+        var ex = lib.EXERCISES[exRec.exerciseId];
+        if (!ex) return;
+        var setCount = (exRec.sets || []).length;
+        if (!setCount) return;
+        (ex.primaryMuscles || []).forEach(function (mId) {
+          if (!stats[mId]) return;
+          stats[mId].effectiveSets += setCount;
+          stats[mId].primarySets += setCount;
+          stats[mId].exercises[ex.name] = (stats[mId].exercises[ex.name] || 0) + setCount;
+        });
+        (ex.secondaryMuscles || []).forEach(function (mId) {
+          if (!stats[mId]) return;
+          stats[mId].effectiveSets += setCount * 0.5;
+          stats[mId].secondarySets += setCount;
+          stats[mId].exercises[ex.name] = (stats[mId].exercises[ex.name] || 0) + setCount;
+        });
+      });
+    });
+
+    var maxSets = 0;
+    var list = Object.keys(stats).map(function (id) {
+      var s = stats[id];
+      s.effectiveSets = Math.round(s.effectiveSets * 10) / 10;
+      if (s.effectiveSets > maxSets) maxSets = s.effectiveSets;
+      s.exerciseList = Object.keys(s.exercises).map(function (name) {
+        return { name: name, sets: s.exercises[name] };
+      }).sort(function (a, b) { return b.sets - a.sets; });
+      return s;
+    });
+
+    // Assign intensity level 0..4
+    list.forEach(function (s) {
+      if (s.effectiveSets <= 0) {
+        s.level = 0;
+      } else {
+        var ratio = maxSets > 0 ? s.effectiveSets / maxSets : 0;
+        if (ratio >= 0.78) s.level = 4;
+        else if (ratio >= 0.5) s.level = 3;
+        else if (ratio >= 0.25) s.level = 2;
+        else s.level = 1;
+      }
+    });
+
+    var worked = list.filter(function (s) { return s.effectiveSets > 0; })
+      .sort(function (a, b) { return b.effectiveSets - a.effectiveSets; });
+    var topMuscles = worked.slice(0, 3);
+
+    var underworked = MAJOR_BALANCE_GROUPS.map(function (id) { return stats[id]; })
+      .filter(function (s) { return s && (s.effectiveSets === 0 || (maxSets >= 4 && s.effectiveSets < maxSets * 0.25)); })
+      .sort(function (a, b) { return a.effectiveSets - b.effectiveSets; })
+      .slice(0, 3);
+
+    var tfLabel = tf === "last3" ? "your last 3 sessions" : tf === "7d" ? "the last 7 days" : tf === "1y" ? "the last year" : "the last 30 days";
+    var balanceInsight = "";
+    if (!filtered.length) {
+      balanceInsight = "Complete your first workout to light up your anatomy map and see which muscles are getting the most work.";
+    } else if (!underworked.length) {
+      balanceInsight = "Super balanced training across " + tfLabel + "! Strongest focus on " +
+        topMuscles.map(function (m) { return m.label + " (" + m.effectiveSets + ")"; }).join(", ") + ".";
+    } else {
+      var topStr = topMuscles.slice(0, 2).map(function (m) { return m.label + " (" + m.effectiveSets + " sets)"; }).join(" & ");
+      var underStr = underworked.slice(0, 2).map(function (m) { return m.label; }).join(" and ");
+      var recDay = underworked.some(function (m) { return m.id === "hamstrings" || m.id === "rear_delts" || m.id === "lats" || m.id === "side_delts"; })
+        ? "Day B (Athletic)"
+        : underworked.some(function (m) { return m.id === "chest" || m.id === "quads"; })
+          ? "Day A (Strength)"
+          : "Day C (Muscle)";
+      balanceInsight = "Leading work over " + tfLabel + ": " + topStr + ". " +
+        underStr + (underworked.length === 1 ? " is" : " are") + " currently underworked—your next " + recDay + " session will help balance this out.";
+    }
+
+    return {
+      timeframe: tf,
+      sessionCount: filtered.length,
+      maxSets: maxSets,
+      muscles: stats,
+      topMuscles: topMuscles,
+      underworkedMuscles: underworked,
+      balanceInsight: balanceInsight
+    };
+  }
+
+  // ── LAST TIME VS TODAY + LIVE PR HELPER ──
+  function getExerciseHistory(state, exerciseId, pattern) {
+    var workouts = (state && state.workouts) ? state.workouts : [];
+    var lastMatch = null;
+    var bestWeight = 0;
+    var bestReps = 0;
+    var bestE1RM = 0;
+    var ex = lib.EXERCISES[exerciseId];
+    var isBW = ex ? ex.isBodyweight : false;
+
+    for (var i = 0; i < workouts.length; i++) {
+      var w = workouts[i];
+      var exs = w.exercises || [];
+      for (var j = 0; j < exs.length; j++) {
+        var rec = exs[j];
+        if (rec.exerciseId === exerciseId || (!lastMatch && pattern && rec.pattern === pattern && !lib.EXERCISES[rec.exerciseId])) {
+          var sets = rec.sets || [];
+          if (!sets.length) continue;
+          if (!lastMatch || w.date >= lastMatch.date) {
+            lastMatch = { date: w.date, sets: sets, exerciseName: rec.name || (ex && ex.name) || "" };
+          }
+          sets.forEach(function (s) {
+            var wt = Number(s.weight) || 0;
+            var rp = Number(s.reps) || 0;
+            if (wt > bestWeight) bestWeight = wt;
+            if (rp > bestReps) bestReps = rp;
+            var e1rm = wt > 0 ? Math.round(wt * (1 + rp / 30)) : rp;
+            if (e1rm > bestE1RM) bestE1RM = e1rm;
+          });
+        }
+      }
+    }
+
+    var summaryText = null;
+    if (lastMatch && lastMatch.sets.length) {
+      var repsList = lastMatch.sets.map(function (s) { return s.reps; }).join(", ");
+      if (isBW) {
+        summaryText = "BW × " + repsList;
+      } else {
+        var wts = lastMatch.sets.map(function (s) { return Number(s.weight) || 0; });
+        var allSame = wts.every(function (v) { return v === wts[0]; });
+        summaryText = allSame
+          ? (wts[0] + " lb × " + repsList)
+          : lastMatch.sets.map(function (s) { return (s.weight || 0) + "×" + s.reps; }).join(", ");
+      }
+    }
+
+    return {
+      lastSession: lastMatch ? { date: lastMatch.date, sets: lastMatch.sets, summaryText: summaryText } : null,
+      bestWeight: bestWeight,
+      bestReps: bestReps,
+      bestE1RM: bestE1RM
+    };
+  }
+
+  // ── SMART WARM-UP SET RAMP FOR HEAVY COMPOUND GYM LIFTS ──
+  function getWarmupSetSuggestion(exercise, targetWeight) {
+    if (!exercise || !exercise.compound || exercise.isBodyweight || exercise.loc !== "gym") return null;
+    var w = Number(targetWeight) || 0;
+    if (w < 30) return null;
+    var step = exercise.step || 5;
+    function roundToStep(val) {
+      return Math.max(step, Math.round(val / step) * step);
+    }
+    var sets = [];
+    if (w >= 115) {
+      sets.push({ weight: roundToStep(w * 0.45), reps: 8, label: "Ramp 1" });
+      sets.push({ weight: roundToStep(w * 0.7), reps: 5, label: "Ramp 2" });
+    } else {
+      sets.push({ weight: roundToStep(w * 0.55), reps: 8, label: "Primer Set" });
+    }
+    return {
+      sets: sets,
+      note: "Light primer to groove the pattern and warm up your joints before working sets."
+    };
+  }
+
+  // ── SPECIFIC ENCOURAGING PT SESSION COMMENTARY & CONFETTI TRIGGER ──
+  function generateSessionCommentary(stateBefore, sessionResult, outcome) {
+    var exs = (sessionResult && sessionResult.exercises) || [];
+    var totalLogged = 0;
+    var totalTarget = 0;
+    var totalVolume = 0;
+    var prs = [];
+
+    exs.forEach(function (exRec) {
+      var sets = exRec.sets || [];
+      totalLogged += sets.length;
+      totalTarget += exRec.targetSets || sets.length;
+      var hist = getExerciseHistory(stateBefore, exRec.exerciseId, exRec.pattern);
+      var exObj = lib.EXERCISES[exRec.exerciseId];
+      var isBW = exObj ? exObj.isBodyweight : false;
+      var beatBest = false;
+      var topSetLabel = "";
+      sets.forEach(function (s) {
+        var wt = Number(s.weight) || 0;
+        var rp = Number(s.reps) || 0;
+        totalVolume += wt > 0 ? wt * rp : rp * 10;
+        var e1rm = wt > 0 ? Math.round(wt * (1 + rp / 30)) : rp;
+        if (hist.lastSession && e1rm > hist.bestE1RM) {
+          beatBest = true;
+          topSetLabel = isBW ? ("BW × " + rp + " reps") : (wt + " lb × " + rp);
+        }
+      });
+      if (beatBest) {
+        prs.push((exObj ? exObj.name : exRec.name) + " (" + topSetLabel + ")");
+      }
+    });
+
+    var hitAllTargets = totalTarget > 0 && totalLogged >= totalTarget;
+    var afterState = outcome && outcome.state ? outcome.state : stateBefore;
+    var wkAfter = getSessionsThisWeek(afterState);
+    var wkTarget = (afterState.profile && afterState.profile.weeklyTarget) || 3;
+    var closedRing = wkAfter.totalCount >= wkTarget && getSessionsThisWeek(stateBefore).totalCount < wkTarget;
+    var gap = getLastWorkoutGap(stateBefore);
+    var bouncedBack = gap !== null && gap >= 7;
+    var isLowEnergy = sessionResult && (sessionResult.readiness === "low" || sessionResult.readiness === "low_energy");
+    var isExpress = sessionResult && sessionResult.readiness === "express";
+
+    var headline = "Strong Work Today!";
+    if (prs.length > 0) headline = "New PR Unlocked!";
+    else if (closedRing) headline = "Weekly Ring Closed!";
+    else if (bouncedBack) headline = "Welcome Back — Momentum Restarted!";
+    else if (hitAllTargets) headline = "100% Target Crushed!";
+    else if (isLowEnergy) headline = "Smart Low-Energy Win!";
+
+    var lines = [];
+    if (prs.length > 0) {
+      lines.push("You beat your previous best on " + prs.slice(0, 2).join(" and ") + "—real measurable strength gain.");
+    }
+    if (hitAllTargets) {
+      lines.push("You nailed all " + totalLogged + " of " + totalTarget + " target sets" + (totalVolume > 0 ? " (~" + totalVolume.toLocaleString() + " lb total work)" : "") + ".");
+    } else if (totalLogged > 0) {
+      lines.push("You banked " + totalLogged + " quality working sets—showing up beats perfection every single time.");
+    }
+    if (closedRing) {
+      lines.push("That locks in " + wkAfter.totalCount + "/" + wkTarget + " sessions this week. Your consistency engine is rolling.");
+    } else if (bouncedBack) {
+      lines.push("Coming back after " + gap + " days away is the hardest rep of all, and you just crushed it.");
+    } else if (isLowEnergy) {
+      lines.push("Training smart on a low-energy day keeps your habit intact without digging a recovery hole.");
+    } else if (isExpress) {
+      lines.push("Focused Express session done in " + (sessionResult.durationMin || 25) + " min—high ROI on a busy day.");
+    } else {
+      var remaining = Math.max(0, wkTarget - wkAfter.totalCount);
+      if (remaining > 0) {
+        lines.push("Just " + remaining + " more session" + (remaining > 1 ? "s" : "") + " left to close your weekly ring.");
+      }
+    }
+
+    return {
+      headline: headline,
+      lines: lines,
+      prs: prs,
+      hitAllTargets: hitAllTargets,
+      totalLogged: totalLogged,
+      totalTarget: totalTarget,
+      totalVolume: totalVolume,
+      shouldCelebrate: totalLogged > 0 && (hitAllTargets || prs.length > 0 || closedRing || totalLogged >= 4)
+    };
+  }
+
+  // ── INTERACTIVE SMART COACH Q&A / QUICK ADJUST ──
+  function answerCoachQuestion(state, questionId) {
+    var loc = (state.profile && state.profile.defaultLocation) || "gym";
+    var plan = buildSessionPlan(state, { location: loc, readiness: "normal" });
+    var target = (state.profile && state.profile.weeklyTarget) || 3;
+
+    if (questionId === "why_weights") {
+      var samples = plan.exercises.slice(0, 3).map(function (it) {
+        var wStr = it.exercise.isBodyweight ? ("BW × " + it.targetReps + " reps") : (it.targetWeight + " lb × " + it.targetReps);
+        return it.exercise.name + " (" + wStr + ")";
+      }).join(" · ");
+      return {
+        title: "Why These Weights Today",
+        body: "You're in Block " + ((state.block && state.block.number) || 1) + ", Week " + ((state.block && state.block.week) || 1) + " (" + plan.weekMeta.name + "). " +
+          "We use double progression: hit the top of your rep range with crisp form and I automatically bump the load next time. " +
+          "Up next (" + plan.dayDef.title + "): " + samples + "."
+      };
+    }
+    if (questionId === "sore_body") {
+      return {
+        title: "Training Smart While Sore",
+        body: "Mild muscle soreness is normal and light blood flow actually speeds recovery. Switch today's readiness to Low Energy (drops 1 set & trims load ~10% while keeping your habit alive), or swap any exercise that feels sharp using 'Something Hurts'.",
+        action: { type: "set_readiness_low", label: "Switch Today to Low Energy" }
+      };
+    }
+    if (questionId === "two_days") {
+      return {
+        title: "Busy Week? 2 Days Still Builds Strength",
+        body: "Research shows 2 quality full-body sessions per week preserves and builds real strength and muscle while protecting your streak. You're currently set to " + target + " days/week—want to dial your target to 2 days until life settles down?",
+        action: target !== 2 ? { type: "set_target_2", label: "Set Weekly Target to 2 Days" } : null
+      };
+    }
+    if (questionId === "muscle_balance") {
+      var hm = computeMuscleHeatmap(state, "30d");
+      return {
+        title: "Your 30-Day Muscle Balance",
+        body: hm.balanceInsight
+      };
+    }
+    if (questionId === "fat_loss_protein") {
+      return {
+        title: "Fat-Loss & Recovery Targets",
+        body: "Keep resistance training as your #1 anchor so weight lost comes from fat, not muscle. Aim for a palm-and-a-half of lean protein at each meal (roughly 0.7–0.8g per lb of goal bodyweight), 7,000–9,000 daily steps on non-lifting days, and 7+ hours of sleep."
+      };
+    }
+    return { title: "Coach Tip", body: "Show up, control every rep, and let the progression engine do the math." };
+  }
+
   PT.MESOCYCLE_WEEKS = MESOCYCLE_WEEKS;
   PT.PROGRAM_DAYS = PROGRAM_DAYS;
   PT.localISO = localISO;
@@ -716,6 +1051,11 @@
   PT.computeNextSetAdjustment = computeNextSetAdjustment;
   PT.completeWorkout = completeWorkout;
   PT.generateWeeklyReview = generateWeeklyReview;
+  PT.computeMuscleHeatmap = computeMuscleHeatmap;
+  PT.getExerciseHistory = getExerciseHistory;
+  PT.getWarmupSetSuggestion = getWarmupSetSuggestion;
+  PT.generateSessionCommentary = generateSessionCommentary;
+  PT.answerCoachQuestion = answerCoachQuestion;
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -736,7 +1076,12 @@
       buildSessionPlan: buildSessionPlan,
       computeNextSetAdjustment: computeNextSetAdjustment,
       completeWorkout: completeWorkout,
-      generateWeeklyReview: generateWeeklyReview
+      generateWeeklyReview: generateWeeklyReview,
+      computeMuscleHeatmap: computeMuscleHeatmap,
+      getExerciseHistory: getExerciseHistory,
+      getWarmupSetSuggestion: getWarmupSetSuggestion,
+      generateSessionCommentary: generateSessionCommentary,
+      answerCoachQuestion: answerCoachQuestion
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);

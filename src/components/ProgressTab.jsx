@@ -118,6 +118,13 @@
     var selPatState = React.useState("squat");
     var selPat = selPatState[0], setSelPat = selPatState[1];
 
+    var hmTfState = React.useState("30d");
+    var hmTf = hmTfState[0], setHmTf = hmTfState[1];
+    var selMuscleState = React.useState(null);
+    var selMuscle = selMuscleState[0], setSelMuscle = selMuscleState[1];
+    var heatmapData = PT.computeMuscleHeatmap(state, hmTf);
+    var selMuscleInfo = selMuscle && heatmapData.muscles[selMuscle] ? heatmapData.muscles[selMuscle] : null;
+
     var bwState = React.useState("");
     var bwInput = bwState[0], setBwInput = bwState[1];
     var waistState = React.useState("");
@@ -182,6 +189,106 @@
               {weekInfo.cardioMinutes}m
             </div>
             <div className="body-xs" style={{ marginTop: "1px" }}>Cardio / Wk</div>
+          </div>
+        </div>
+
+
+        {/* Interactive Hevy-Style Front + Back Human Anatomy Muscle Heatmap */}
+        <div className="card-elevated stack-md" data-testid="muscle-heatmap-card">
+          <div className="row-between">
+            <div>
+              <div className="eyebrow" style={{ color: "var(--accent)" }}>Anatomy &amp; Balance</div>
+              <h2 className="h3" style={{ marginTop: "2px" }}>Muscle Heatmap</h2>
+            </div>
+            <span className="badge badge-cobalt tabular">
+              {heatmapData.sessionCount} {heatmapData.sessionCount === 1 ? "session" : "sessions"}
+            </span>
+          </div>
+
+          {/* 4 Timeframe Selector Pills */}
+          <div className="segmented" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+            {[
+              { id: "last3", label: "Last 3" },
+              { id: "7d",    label: "7 Days" },
+              { id: "30d",   label: "30 Days" },
+              { id: "1y",    label: "1 Year" }
+            ].map(function (tf) {
+              return (
+                <button
+                  key={tf.id}
+                  type="button"
+                  data-testid={"heatmap-tf-" + tf.id}
+                  className={"seg-btn" + (hmTf === tf.id ? " active" : "")}
+                  style={{ fontSize: "12.5px" }}
+                  onClick={function () { setHmTf(tf.id); setSelMuscle(null); }}
+                >
+                  {tf.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <PT.AnatomyMap
+            mode="heatmap"
+            heatmap={heatmapData.muscles}
+            selectedMuscle={selMuscle}
+            onSelectMuscle={setSelMuscle}
+          />
+
+          {/* Selected Muscle Detail Strip (tappable from SVG or pills) */}
+          {selMuscleInfo ? (
+            <div className="card stack-sm" data-testid="muscle-detail-strip" style={{ padding: "12px 14px", background: "var(--surface-2)", boxShadow: "none", gap: "6px" }}>
+              <div className="row-between">
+                <span style={{ fontSize: "15px", fontWeight: 700 }}>{selMuscleInfo.label}</span>
+                <span className="badge badge-accent tabular">{selMuscleInfo.effectiveSets} effective sets</span>
+              </div>
+              {selMuscleInfo.exerciseList && selMuscleInfo.exerciseList.length > 0 ? (
+                <div className="body-xs">
+                  Worked by: {selMuscleInfo.exerciseList.slice(0, 4).map(function (e) { return e.name + " (" + e.sets + ")"; }).join(" · ")}
+                </div>
+              ) : (
+                <div className="body-xs">No working sets logged in this timeframe yet.</div>
+              )}
+            </div>
+          ) : (
+            <div className="body-xs" style={{ textAlign: "center" }}>
+              Tap any muscle on the body map to inspect sets &amp; exercises.
+            </div>
+          )}
+
+          {/* Quick-Tap Top Worked & Underworked Pills */}
+          {(heatmapData.topMuscles.length > 0 || heatmapData.underworkedMuscles.length > 0) && (
+            <div className="stack-sm" style={{ gap: "8px" }}>
+              {heatmapData.topMuscles.length > 0 && (
+                <div className="row" style={{ gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                  <span className="body-xs" style={{ fontWeight: 700, color: "var(--text)" }}>Most worked:</span>
+                  {heatmapData.topMuscles.map(function (m) {
+                    return (
+                      <button key={m.id} type="button" className="muscle-pill muscle-pill-primary" onClick={function () { setSelMuscle(m.id); }}>
+                        {m.label} · {m.effectiveSets}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {heatmapData.underworkedMuscles.length > 0 && (
+                <div className="row" style={{ gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                  <span className="body-xs" style={{ fontWeight: 700, color: "var(--text-2)" }}>Needs focus:</span>
+                  {heatmapData.underworkedMuscles.map(function (m) {
+                    return (
+                      <button key={m.id} type="button" className="muscle-pill muscle-pill-idle" onClick={function () { setSelMuscle(m.id); }}>
+                        {m.label} · {m.effectiveSets}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Smart Muscle Balance Coach Insight */}
+          <div className="coach-note" data-testid="muscle-balance-insight">
+            {heatmapData.balanceInsight}
           </div>
         </div>
 

@@ -686,3 +686,170 @@ input[type="number"]::-webkit-outer-spin-button {
   justify-content: center;
   flex-shrink: 0;
 }
+
+
+/* ── HEVY-STYLE ANATOMY MAP & MUSCLE HEATMAP ── */
+:root {
+  --anat-base: #E2E8F0;
+  --anat-outline: #CBD5E1;
+  --anat-stroke: #FFFFFF;
+  --anat-muscle-idle: #CBD5E1;
+}
+html[data-theme="dark"] {
+  --anat-base: #1E293B;
+  --anat-outline: #334155;
+  --anat-stroke: #0F172A;
+  --anat-muscle-idle: #334155;
+}
+
+.anatomy-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+.anatomy-figures {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  width: 100%;
+  padding: 6px 4px 2px;
+}
+.anatomy-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.anatomy-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.anatomy-caption {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+}
+.anatomy-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.muscle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.muscle-pill-primary {
+  background: var(--accent-soft);
+  border-color: rgba(255, 90, 31, 0.28);
+  color: var(--accent);
+}
+.muscle-pill-secondary {
+  background: var(--cobalt-soft);
+  border-color: rgba(37, 99, 235, 0.25);
+  color: var(--cobalt);
+}
+.muscle-pill-idle {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-2);
+}
+.muscle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding-top: 2px;
+}
+.heatmap-scale {
+  display: flex;
+  gap: 4px;
+}
+.heatmap-scale span {
+  width: 22px;
+  height: 8px;
+  border-radius: 4px;
+  display: block;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  transition: all 0.15s ease;
+}
+.pill.active {
+  background: var(--accent);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+.btn-danger {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-subtle {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}

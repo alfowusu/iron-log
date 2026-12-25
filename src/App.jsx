@@ -22,6 +22,12 @@
     var activePlanTuple = React.useState(null);
     var activePlan = activePlanTuple[0], setActivePlan = activePlanTuple[1];
 
+    var resumeSnapTuple = React.useState(null);
+    var resumeSnap = resumeSnapTuple[0], setResumeSnap = resumeSnapTuple[1];
+
+    var savedWktTuple = React.useState(function () { return PT.loadActiveWorkout(); });
+    var savedWorkout = savedWktTuple[0], setSavedWorkout = savedWktTuple[1];
+
     // Sync Light Athletic (default) vs Dark theme to <html> and iOS status bar color
     var theme = (state.profile && state.profile.theme) || "light";
     React.useEffect(function () {
@@ -149,11 +155,25 @@
       return (
         <PT.ActiveWorkout
           plan={activePlan}
-          onCancel={function () { setActivePlan(null); }}
+          resumeSnapshot={resumeSnap}
+          state={state}
+          soundEnabled={!(state.profile && state.profile.soundEnabled === false)}
+          onToggleSound={function () { handleUpdateProfile({ soundEnabled: state.profile && state.profile.soundEnabled === false }); }}
+          onCancel={function () {
+            setActivePlan(null);
+            setResumeSnap(null);
+            setSavedWorkout(PT.loadActiveWorkout());
+          }}
           onRecordSwap={handleRecordSwap}
           onFlagPain={handleFlagPain}
           onComplete={handleCompleteWorkout}
-          onDone={function () { setActivePlan(null); setTab("today"); }}
+          onDone={function () {
+            PT.clearActiveWorkout();
+            setSavedWorkout(null);
+            setResumeSnap(null);
+            setActivePlan(null);
+            setTab("today");
+          }}
         />
       );
     }
@@ -177,7 +197,10 @@
             onChangeReadiness={setReadiness}
             onOverrideDay={setOverrideDayKey}
             onUpdateTarget={function (t) { handleUpdateProfile({ weeklyTarget: t }); }}
-            onStartWorkout={function (plan) { setActivePlan(plan); }}
+            savedWorkout={savedWorkout}
+            onResumeWorkout={function (snap) { setResumeSnap(snap); setActivePlan(snap.plan); }}
+            onDiscardSavedWorkout={function () { PT.clearActiveWorkout(); setSavedWorkout(null); }}
+            onStartWorkout={function (plan) { PT.clearActiveWorkout(); setSavedWorkout(null); setResumeSnap(null); setActivePlan(plan); }}
             onLogCardio={handleLogCardio}
           />
         )}
@@ -208,6 +231,7 @@
             onUpdateProfile={handleUpdateProfile}
             onClearPainFlag={handleClearPainFlag}
             onImportState={function (imported) { updateState(imported); }}
+            onQuickReadinessLow={function () { setReadiness("low_energy"); }}
           />
         )}
 

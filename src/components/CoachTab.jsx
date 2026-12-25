@@ -8,6 +8,12 @@
     var review = PT.generateWeeklyReview(state);
     var activeFlags = (state.painFlags || []).filter(function (f) { return f.active; });
     var theme = (state.profile && state.profile.theme) || "light";
+    var soundEnabled = !(state.profile && state.profile.soundEnabled === false);
+    var askQState = React.useState("why_weights");
+    var askQ = askQState[0], setAskQ = askQState[1];
+    var askAnswer = PT.answerCoachQuestion(state, askQ);
+    var quickMsgState = React.useState("");
+    var quickMsg = quickMsgState[0], setQuickMsg = quickMsgState[1];
 
     var ghOpenState = React.useState(false);
     var ghOpen = ghOpenState[0], setGhOpen = ghOpenState[1];
@@ -99,6 +105,62 @@
                 </button>
               </div>
             )}
+          </div>
+        </div>
+
+
+        {/* Interactive Smart Coach Q&A / Quick Adjust */}
+        <div className="card-elevated stack-md" data-testid="ask-coach-card">
+          <div>
+            <div className="eyebrow" style={{ color: "var(--cobalt)" }}>Smart PT Desk</div>
+            <h2 className="h3" style={{ marginTop: "2px" }}>Ask Coach / Quick Adjust</h2>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "7px" }}>
+            {[
+              { id: "why_weights",      label: "Why these weights?" },
+              { id: "sore_body",        label: "I'm feeling sore" },
+              { id: "two_days",         label: "Only 2 days this week" },
+              { id: "muscle_balance",   label: "Muscle balance?" },
+              { id: "fat_loss_protein", label: "Fat-loss & protein" }
+            ].map(function (q) {
+              var on = askQ === q.id;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  data-testid={"ask-q-" + q.id}
+                  className={"pill" + (on ? " active" : "")}
+                  style={{ fontSize: "12.5px", minHeight: "34px", padding: "5px 11px" }}
+                  onClick={function () { setAskQ(q.id); setQuickMsg(""); }}
+                >
+                  {q.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="coach-note stack-sm" data-testid="ask-coach-answer" style={{ gap: "8px" }}>
+            <div style={{ fontSize: "14px", fontWeight: 700, color: "var(--text)" }}>{askAnswer.title}</div>
+            <div style={{ fontSize: "13.5px", lineHeight: 1.5, color: "var(--text-2)" }}>{askAnswer.body}</div>
+            {askAnswer.action && (
+              <button
+                type="button"
+                className="btn-primary"
+                data-testid="ask-coach-action-btn"
+                style={{ minHeight: "40px", fontSize: "13.5px", marginTop: "2px" }}
+                onClick={function () {
+                  if (askAnswer.action.type === "set_readiness_low" && props.onQuickReadinessLow) {
+                    props.onQuickReadinessLow();
+                    setQuickMsg("Today switched to Low Energy mode — lighter load & 1 fewer set.");
+                  } else if (askAnswer.action.type === "set_target_2") {
+                    props.onUpdateProfile({ weeklyTarget: 2 });
+                    setQuickMsg("Weekly target updated to 2 days/week.");
+                  }
+                }}
+              >
+                {askAnswer.action.label}
+              </button>
+            )}
+            {quickMsg && <div className="body-xs" style={{ color: "var(--green)", fontWeight: 700 }}>{quickMsg}</div>}
           </div>
         </div>
 
