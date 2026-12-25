@@ -1,12 +1,12 @@
 {
   "name": "Personal Trainer",
-  "short_name": "Trainer",
-  "description": "Your AI-style personal trainer: smart sessions, set logging, progression, recovery and PRs.",
+  "short_name": "Personal Trainer",
+  "description": "Coach-first personal trainer: 6-week full-body plans, unified Gym & Home progression, guided workouts, live auto-regulation, and weekly reviews.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d0b0a",
-  "theme_color": "#0d0b0a",
+  "background_color": "#0B0B0D",
+  "theme_color": "#0B0B0D",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
