@@ -1,4 +1,4 @@
-// Personal Trainer — Coach Tab (Weekly Review, Pain Flags, Preferences & Data/Cloud Sync)
+// Personal Trainer — Coach Tab (Encouraging Weekly Review, Pain Flags, Appearance & Data Sync)
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -7,6 +7,7 @@
     var state = props.state;
     var review = PT.generateWeeklyReview(state);
     var activeFlags = (state.painFlags || []).filter(function (f) { return f.active; });
+    var theme = (state.profile && state.profile.theme) || "light";
 
     var ghOpenState = React.useState(false);
     var ghOpen = ghOpenState[0], setGhOpen = ghOpenState[1];
@@ -53,47 +54,52 @@
           <h1 className="h1" style={{ marginTop: "2px" }}>Coach</h1>
         </div>
 
-        {/* Auto-Generated Weekly Coach Review */}
-        <div className="card-accent stack-md" data-testid="weekly-coach-review">
-          <div className="row-between">
-            <h2 className="h2">Weekly Coach Review</h2>
-            <span className="badge badge-accent tabular">{review.sessionsDone} / {review.weeklyTarget} this wk</span>
-          </div>
-
-          <div className="stack-sm">
-            <div className="eyebrow" style={{ color: "var(--green)" }}>Wins</div>
-            {review.wins.map(function (w, i) {
-              return <div key={i} style={{ fontSize: "15px" }}>{w}</div>;
-            })}
-          </div>
-
-          <div className="divider" />
-
-          <div className="stack-sm">
-            <div className="eyebrow" style={{ color: "var(--accent)" }}>Focus Areas</div>
-            {review.focus.map(function (f, i) {
-              return <div key={i} className="body-sm" style={{ color: "var(--text)" }}>{f}</div>;
-            })}
-          </div>
-
-          <div className="coach-note">
-            <strong>Next Target:</strong> {review.nextTarget}
-          </div>
-
-          {review.adaptiveHint && (
-            <div className="card" style={{ padding: "12px 14px", background: "var(--surface)" }}>
-              <div style={{ fontWeight: 600, fontSize: "14px" }}>{review.adaptiveHint.title}</div>
-              <div className="body-xs" style={{ marginTop: "4px" }}>{review.adaptiveHint.message}</div>
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ minHeight: "40px", marginTop: "10px", fontSize: "13px", color: "var(--accent)", borderColor: "var(--accent-border)" }}
-                onClick={function () { props.onUpdateProfile({ weeklyTarget: review.adaptiveHint.suggestedTarget }); }}
-              >
-                Adjust target to {review.adaptiveHint.suggestedTarget} days/week
-              </button>
+        {/* Encouraging Weekly Coach Review Hero Card */}
+        <div className="hero-workout-card" data-testid="weekly-coach-review">
+          <div className="hero-banner hero-banner-B">
+            <div className="row-between" style={{ position: "relative", zIndex: 1 }}>
+              <span className="hero-pill">Weekly Check-In</span>
+              <span className="hero-pill tabular">{review.sessionsDone} / {review.weeklyTarget} this wk</span>
             </div>
-          )}
+            <h2 className="h2" style={{ color: "#FFFFFF", marginTop: "10px", position: "relative", zIndex: 1 }}>
+              Weekly Coach Review
+            </h2>
+          </div>
+
+          <div className="hero-body stack-md">
+            <div className="coach-note coach-note-green stack-sm" style={{ gap: "4px" }}>
+              <div className="eyebrow" style={{ color: "var(--green)" }}>Wins This Week</div>
+              {review.wins.map(function (w, i) {
+                return <div key={i} style={{ fontSize: "14px", fontWeight: 600 }}>{w}</div>;
+              })}
+            </div>
+
+            <div className="stack-sm" style={{ gap: "6px" }}>
+              <div className="eyebrow" style={{ color: "var(--cobalt)" }}>Focus Areas</div>
+              {review.focus.map(function (f, i) {
+                return <div key={i} className="body-sm" style={{ color: "var(--text)" }}>{f}</div>;
+              })}
+            </div>
+
+            <div className="coach-note">
+              <strong>Next Target:</strong> {review.nextTarget}
+            </div>
+
+            {review.adaptiveHint && (
+              <div className="card" style={{ padding: "14px", background: "var(--accent-soft)", borderColor: "var(--accent-border)" }}>
+                <div style={{ fontWeight: 700, fontSize: "15px" }}>{review.adaptiveHint.title}</div>
+                <div className="body-xs" style={{ marginTop: "4px", color: "var(--text-2)" }}>{review.adaptiveHint.message}</div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ minHeight: "44px", marginTop: "10px", fontSize: "14px", boxShadow: "none" }}
+                  onClick={function () { props.onUpdateProfile({ weeklyTarget: review.adaptiveHint.suggestedTarget }); }}
+                >
+                  Adjust target to {review.adaptiveHint.suggestedTarget} days/week
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Active Joint / Pain Flags */}
@@ -112,9 +118,9 @@
             <div className="stack-sm">
               {activeFlags.map(function (f) {
                 return (
-                  <div key={f.id} className="row-between" style={{ padding: "10px 12px", borderRadius: "12px", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+                  <div key={f.id} className="row-between" style={{ padding: "12px 14px", borderRadius: "14px", background: "var(--amber-soft)", border: "1px solid var(--amber-border)" }}>
                     <div>
-                      <div style={{ fontSize: "15px", fontWeight: 600, textTransform: "capitalize" }}>
+                      <div style={{ fontSize: "15px", fontWeight: 700, textTransform: "capitalize" }}>
                         {f.joint.replace("_", " ")} · {f.severity}
                       </div>
                       <div className="body-xs">{f.note} ({f.createdAt})</div>
@@ -122,7 +128,7 @@
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ width: "auto", minHeight: "38px", padding: "6px 12px", fontSize: "13px" }}
+                      style={{ width: "auto", minHeight: "38px", padding: "6px 14px", fontSize: "13px" }}
                       onClick={function () { props.onClearPainFlag(f.id); }}
                     >
                       Clear
@@ -134,9 +140,31 @@
           )}
         </div>
 
-        {/* Coaching Preferences */}
+        {/* Coaching Preferences + Appearance Toggle */}
         <div className="card stack-md">
           <h2 className="h3">Coaching Preferences</h2>
+
+          <div className="stack-sm" style={{ gap: "6px" }}>
+            <div className="eyebrow">Appearance</div>
+            <div className="segmented" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              <button
+                type="button"
+                data-testid="theme-light"
+                className={"seg-btn" + (theme === "light" ? " active-accent" : "")}
+                onClick={function () { props.onUpdateProfile({ theme: "light" }); }}
+              >
+                <Icons.Sun size={16} /> Light Athletic
+              </button>
+              <button
+                type="button"
+                data-testid="theme-dark"
+                className={"seg-btn" + (theme === "dark" ? " active-accent" : "")}
+                onClick={function () { props.onUpdateProfile({ theme: "dark" }); }}
+              >
+                <Icons.Moon size={16} /> Dark
+              </button>
+            </div>
+          </div>
 
           <div className="stack-sm" style={{ gap: "6px" }}>
             <div className="eyebrow">Weekly Target</div>
@@ -200,7 +228,7 @@
             <Icons.Download size={16} /> Export Workout History (CSV)
           </button>
 
-          {importMsg && <div className="body-sm" style={{ color: "var(--green)" }}>{importMsg}</div>}
+          {importMsg && <div className="body-sm" style={{ color: "var(--green)", fontWeight: 600 }}>{importMsg}</div>}
 
           <div className="divider" />
 
@@ -211,7 +239,7 @@
             onClick={function () { setGhOpen(!ghOpen); }}
           >
             <div style={{ textAlign: "left" }}>
-              <div style={{ fontSize: "14px", fontWeight: 600 }}>GitHub Backup (Optional Fallback)</div>
+              <div style={{ fontSize: "14px", fontWeight: 700 }}>GitHub Backup (Optional Fallback)</div>
               <div className="body-xs">{ghStatus.connected ? ("Connected to " + ghStatus.repo) : "Not connected"}</div>
             </div>
             <Icons.ChevronRight size={18} />
@@ -227,7 +255,7 @@
                 onChange={function (e) { setGhToken(e.target.value); }}
               />
               <div className="row gap-8">
-                <button type="button" className="btn-primary" style={{ minHeight: "44px" }} onClick={handleGitHubSync}>
+                <button type="button" className="btn-primary" style={{ minHeight: "44px", boxShadow: "none" }} onClick={handleGitHubSync}>
                   Back Up Now
                 </button>
                 {ghStatus.connected && (

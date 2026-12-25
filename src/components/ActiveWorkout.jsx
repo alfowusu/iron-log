@@ -1,5 +1,4 @@
-// Personal Trainer — Guided Full-Screen Active Workout
-// Warm-Up -> Working Sets (One Exercise at a Time + Live Auto-Regulation + Rest Timer + Swap + Something Hurts) -> Cool-Down -> 15s Debrief
+// Personal Trainer — Guided Full-Screen Active Workout (Premium Athletic Edition)
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -9,24 +8,43 @@
     return m + ":" + (rem < 10 ? "0" : "") + rem;
   }
 
+  function RestRing(props) {
+    var left = props.left || 0;
+    var total = Math.max(1, props.total || 90);
+    var size = 48, sw = 5, r = (size - sw) / 2, circ = 2 * Math.PI * r;
+    var pct = Math.min(1, left / total);
+    return (
+      <div style={{ position: "relative", width: size + "px", height: size + "px", flexShrink: 0 }}>
+        <svg width={size} height={size} viewBox={"0 0 " + size + " " + size} style={{ transform: "rotate(-90deg)" }}>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={sw} />
+          <circle
+            cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth={sw}
+            strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={circ * (1 - pct)}
+            style={{ transition: "stroke-dashoffset 0.35s linear" }}
+          />
+        </svg>
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--accent)" }}>
+          <PT.Icons.Clock size={16} />
+        </div>
+      </div>
+    );
+  }
+
   function ActiveWorkout(props) {
     var Icons = PT.Icons;
     var MovementVisual = PT.MovementVisual;
     var plan = props.plan;
 
-    // phases: warmup | working | cooldown | debrief | summary
     var phaseState = React.useState("warmup");
     var phase = phaseState[0], setPhase = phaseState[1];
 
     var startTsRef = React.useRef(Date.now());
 
-    // Warm-up & cool-down check states
     var wuDoneState = React.useState({});
     var wuDone = wuDoneState[0], setWuDone = wuDoneState[1];
     var cdDoneState = React.useState({});
     var cdDone = cdDoneState[0], setCdDone = cdDoneState[1];
 
-    // Working exercise list (mutable for swaps / pain substitutions)
     var itemsState = React.useState(function () {
       return plan.exercises.map(function (item) {
         return Object.assign({}, item, {
@@ -45,7 +63,6 @@
     var curItem = items[exIdx] || items[0];
     var curEx = curItem.exercise;
 
-    // Active set inputs
     var wtState = React.useState(curItem.nextWeight || 0);
     var wtInput = wtState[0], setWtInput = wtState[1];
     var repState = React.useState(curItem.nextReps || curEx.repRange[0]);
@@ -53,7 +70,6 @@
     var effState = React.useState("target");
     var effInput = effState[0], setEffInput = effState[1];
 
-    // Sync inputs whenever exercise index or swapped exercise changes
     React.useEffect(function () {
       var it = items[exIdx];
       if (!it) return;
@@ -62,9 +78,10 @@
       setEffInput("target");
     }, [exIdx, curEx.id]);
 
-    // Rest Timer
     var restLeftState = React.useState(0);
     var restLeft = restLeftState[0], setRestLeft = restLeftState[1];
+    var restTotalState = React.useState(90);
+    var restTotal = restTotalState[0], setRestTotal = restTotalState[1];
     var restRunningState = React.useState(false);
     var restRunning = restRunningState[0], setRestRunning = restRunningState[1];
 
@@ -82,7 +99,6 @@
       return function () { clearInterval(t); };
     }, [restRunning, restLeft > 0]);
 
-    // Sheets: overview | swap | hurt
     var sheetState = React.useState(null);
     var openSheet = sheetState[0], setOpenSheet = sheetState[1];
 
@@ -91,7 +107,6 @@
     var hurtSevState = React.useState("moderate");
     var hurtSev = hurtSevState[0], setHurtSev = hurtSevState[1];
 
-    // Debrief
     var feelState = React.useState("solid");
     var feel = feelState[0], setFeel = feelState[1];
     var noteState = React.useState("");
@@ -99,7 +114,6 @@
     var acheJointState = React.useState("");
     var acheJoint = acheJointState[0], setAcheJoint = acheJointState[1];
 
-    // Summary after save
     var summaryState = React.useState(null);
     var summary = summaryState[0], setSummary = summaryState[1];
 
@@ -135,9 +149,10 @@
       setRepInput(adj.reps);
       setEffInput("target");
 
-      // Start rest timer automatically if more sets remain
       if (curItem.loggedSets.length + 1 < curItem.sets && !curEx.timedMinutes) {
-        setRestLeft(curItem.restSec || 90);
+        var rs = curItem.restSec || 90;
+        setRestTotal(rs);
+        setRestLeft(rs);
         setRestRunning(true);
       } else {
         setRestRunning(false);
@@ -180,7 +195,6 @@
         });
       }
       if (hurtSev === "sharp") {
-        // Skip safely or substitute with gentle note
         if (sub) {
           applySwap(sub, "Flagged sharp " + hurtJoint.replace("_", " ") + " pain — switched to " + sub.name + ". Stop if anything feels sharp.");
         } else {
@@ -228,7 +242,7 @@
         }
       };
       var saved = props.onComplete(result);
-      setSummary(saved);
+      setSummary(Object.assign({}, saved, { durMin: durMin }));
       setPhase("summary");
     }
 
@@ -239,11 +253,11 @@
     if (phase === "warmup") {
       return (
         <div className="workout-shell">
-          <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--border)" }} className="row-between">
+          <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
             <button type="button" className="btn-ghost" onClick={props.onCancel}>
               <Icons.Close size={20} /> Exit
             </button>
-            <span className="eyebrow">Step 1 · Dynamic Warm-Up</span>
+            <span className="badge badge-cobalt">Step 1 · Dynamic Warm-Up</span>
             <button type="button" className="btn-ghost" data-testid="skip-warmup-btn" onClick={function () { setPhase("working"); }}>
               Skip
             </button>
@@ -253,7 +267,7 @@
             <div>
               <h1 className="h1">Warm up for {plan.dayDef.shortTitle}</h1>
               <p className="body-sm" style={{ margin: "6px 0 0" }}>
-                3–5 minutes matched to today's movement patterns so joints feel smooth before your first working set.
+                3–5 minutes matched to today's movements so joints glide smoothly into your working sets.
               </p>
             </div>
 
@@ -266,25 +280,26 @@
                     type="button"
                     className="card"
                     style={{
-                      textAlign: "left", padding: "14px 16px",
-                      borderColor: checked ? "rgba(34,197,94,0.4)" : "var(--border)",
-                      background: checked ? "rgba(34,197,94,0.06)" : "var(--surface)"
+                      textAlign: "left", padding: "15px 16px",
+                      borderColor: checked ? "var(--green-border)" : "var(--border)",
+                      background: checked ? "var(--green-soft)" : "var(--surface)"
                     }}
                     onClick={function () { toggleWarmup(w.id); }}
                   >
                     <div className="row-between">
                       <div style={{ paddingRight: "12px" }}>
-                        <div style={{ fontSize: "16px", fontWeight: 600 }}>{w.name}</div>
+                        <div style={{ fontSize: "16px", fontWeight: 700 }}>{w.name}</div>
                         <div className="body-xs" style={{ marginTop: "3px" }}>{w.cue}</div>
                       </div>
                       <div className="row gap-8" style={{ flexShrink: 0 }}>
                         <span className="badge tabular">{w.duration}</span>
                         <div style={{
-                          width: "26px", height: "26px", borderRadius: "99px",
-                          background: checked ? "var(--green)" : "var(--surface-3)",
+                          width: "28px", height: "28px", borderRadius: "99px",
+                          background: checked ? "var(--green-bright)" : "var(--surface-2)",
+                          border: checked ? "none" : "1px solid var(--border-strong)",
                           color: "#fff", display: "flex", alignItems: "center", justifyContent: "center"
                         }}>
-                          {checked && <Icons.Check size={14} />}
+                          {checked && <Icons.Check size={15} />}
                         </div>
                       </div>
                     </div>
@@ -294,7 +309,7 @@
             </div>
           </div>
 
-          <div className="rest-bar" style={{ borderTopColor: "var(--border)" }}>
+          <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="begin-working-btn" onClick={function () { setPhase("working"); }}>
               Start Working Sets <Icons.ChevronRight size={18} />
             </button>
@@ -303,7 +318,7 @@
       );
     }
 
-    // ── PHASE 2: WORKING SETS (ONE EXERCISE AT A TIME) ──────────────────────
+    // ── PHASE 2: WORKING SETS ───────────────────────────────────────────────
     if (phase === "working") {
       var setsCompleted = curItem.loggedSets.length;
       var targetSets = curItem.sets;
@@ -312,14 +327,14 @@
 
       return (
         <div className="workout-shell">
-          {/* Top Bar */}
-          <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)" }} className="stack-sm">
+          {/* Sleek Gradient Progress Header */}
+          <div style={{ padding: "12px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="stack-sm">
             <div className="row-between">
               <button type="button" className="btn-ghost" style={{ paddingLeft: 0 }} onClick={props.onCancel}>
                 <Icons.Close size={20} />
               </button>
               <div style={{ textAlign: "center" }}>
-                <div className="eyebrow tabular">Exercise {exIdx + 1} of {items.length}</div>
+                <div className="eyebrow tabular" style={{ color: "var(--accent)" }}>Exercise {exIdx + 1} of {items.length}</div>
                 <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-2)" }}>{plan.dayDef.shortTitle} · {plan.location === "gym" ? "Gym" : "Home"}</div>
               </div>
               <button type="button" className="btn-ghost" style={{ paddingRight: 0 }} onClick={function () { setOpenSheet("overview"); }}>
@@ -332,12 +347,12 @@
           </div>
 
           <div className="screen-scroll stack-md" style={{ paddingBottom: restLeft > 0 ? "135px" : "40px" }}>
-            {/* Exercise Header + SVG Form Visual */}
-            <div className="row-between" style={{ alignItems: "flex-start" }}>
+            {/* Exercise Header + Modern Athletic Vector Illustration */}
+            <div className="row-between" style={{ alignItems: "center" }}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="row gap-8" style={{ flexWrap: "wrap", marginBottom: "6px" }}>
                   <span className="badge badge-accent">{curItem.patternLabel}</span>
-                  <span className="badge">{curEx.equipment}</span>
+                  <span className="badge badge-cobalt">{curEx.equipment}</span>
                 </div>
                 <h1 className="h1" style={{ fontSize: "24px" }} data-testid="active-exercise-name">{curEx.name}</h1>
               </div>
@@ -346,26 +361,26 @@
 
             {/* 2 Crisp Form Cues */}
             <div className="card stack-sm" style={{ padding: "14px 16px", gap: "8px" }}>
-              <div className="eyebrow">Form Cues</div>
+              <div className="eyebrow" style={{ color: "var(--cobalt)" }}>Coach Form Cues</div>
               {curEx.cues.map(function (cue, i) {
                 return (
                   <div key={i} className="row" style={{ alignItems: "flex-start", gap: "10px" }}>
-                    <div style={{ width: "6px", height: "6px", borderRadius: "99px", background: "var(--accent)", marginTop: "8px", flexShrink: 0 }} />
-                    <div style={{ fontSize: "14px", color: "var(--text)", lineHeight: 1.4 }}>{cue}</div>
+                    <div style={{ width: "7px", height: "7px", borderRadius: "99px", background: "var(--accent)", marginTop: "7px", flexShrink: 0 }} />
+                    <div style={{ fontSize: "14px", color: "var(--text)", lineHeight: 1.45, fontWeight: 500 }}>{cue}</div>
                   </div>
                 );
               })}
             </div>
 
             {/* Target & Last Session Strip */}
-            <div className="card" style={{ padding: "12px 16px" }}>
+            <div className="card" style={{ padding: "13px 16px", background: "var(--surface-2)", boxShadow: "none" }}>
               <div className="row-between">
                 <div>
-                  <div style={{ fontSize: "15px", fontWeight: 600 }} className="tabular">
+                  <div style={{ fontSize: "15px", fontWeight: 700 }} className="tabular">
                     Target: {targetSets} × {curItem.repRange[0]}–{curItem.repRange[1]}{curEx.timedMinutes ? " min" : curEx.timed ? "s" : ""}
                     {!curEx.isBodyweight ? (" @ " + curItem.targetWeight + " lb") : ""}
                   </div>
-                  <div className="body-xs" style={{ marginTop: "2px" }}>{curItem.rirText}</div>
+                  <div className="body-xs" style={{ marginTop: "2px", color: "var(--cobalt)", fontWeight: 600 }}>{curItem.rirText}</div>
                 </div>
                 <div className="body-xs" style={{ textAlign: "right" }}>{curItem.lastSummary}</div>
               </div>
@@ -387,8 +402,10 @@
                 {curItem.loggedSets.map(function (s, i) {
                   return (
                     <div key={i} className="set-pill done tabular">
-                      <span style={{ fontWeight: 600 }}>Set {i + 1}</span>
-                      <span>
+                      <span className="row gap-8" style={{ fontWeight: 700, color: "var(--green)" }}>
+                        <Icons.Check size={15} /> Set {i + 1}
+                      </span>
+                      <span style={{ fontWeight: 700 }}>
                         {!curEx.isBodyweight ? (s.weight + " lb × ") : ""}{s.reps} {unitLabel.toLowerCase()}
                       </span>
                       <span className="badge badge-green" style={{ textTransform: "capitalize" }}>{s.effort}</span>
@@ -398,13 +415,13 @@
               </div>
             )}
 
-            {/* Active Set Input Card */}
+            {/* Luminous Active Set Logger Card */}
             <div className="card-elevated stack-md">
               <div className="row-between">
                 <span className="h3 tabular">
                   {allSetsDone ? "Bonus Set (Optional)" : ("Set " + (setsCompleted + 1) + " of " + targetSets)}
                 </span>
-                <span className="body-xs">Prefilled from target</span>
+                <span className="badge">Prefilled</span>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: curEx.isBodyweight ? "1fr" : "1fr 1fr", gap: "12px" }}>
@@ -441,7 +458,6 @@
                 </div>
               </div>
 
-              {/* Set Effort Selector */}
               <div className="stack-sm" style={{ gap: "6px" }}>
                 <span className="eyebrow">How did this set feel?</span>
                 <div className="effort-grid">
@@ -471,7 +487,7 @@
               </button>
             </div>
 
-            {/* Swap & Something Hurts Actions */}
+            {/* Swap & Something Hurts */}
             <div className="row gap-12">
               <button
                 type="button"
@@ -492,7 +508,6 @@
               </button>
             </div>
 
-            {/* Next Exercise / Finish CTA */}
             <button
               type="button"
               className={allSetsDone ? "btn-primary" : "btn-secondary"}
@@ -505,20 +520,23 @@
             </button>
           </div>
 
-          {/* Persistent Rest Timer Bar */}
+          {/* Vibrant Rest Timer Dock with Circular Countdown Ring */}
           {restLeft > 0 && (
             <div className="rest-bar" data-testid="rest-timer-bar">
               <div className="row-between">
-                <div>
-                  <div className="eyebrow">Rest Timer</div>
-                  <div className="tabular" style={{ fontSize: "24px", fontWeight: 700, color: "var(--accent)" }}>
-                    {fmtSec(restLeft)}
+                <div className="row gap-12">
+                  <RestRing left={restLeft} total={restTotal} />
+                  <div>
+                    <div className="eyebrow">Rest Timer</div>
+                    <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, color: "var(--accent)", lineHeight: 1.1 }}>
+                      {fmtSec(restLeft)}
+                    </div>
                   </div>
                 </div>
                 <div className="row gap-8">
                   <button type="button" className="rest-chip" onClick={function () { setRestLeft(function (s) { return Math.max(5, s - 15); }); }}>−15s</button>
-                  <button type="button" className="rest-chip" data-testid="rest-plus-15" onClick={function () { setRestLeft(function (s) { return s + 15; }); }}>+15s</button>
-                  <button type="button" className="rest-chip" style={{ background: "var(--accent-soft)", color: "var(--accent)" }} data-testid="rest-skip" onClick={function () { setRestRunning(false); setRestLeft(0); }}>
+                  <button type="button" className="rest-chip" data-testid="rest-plus-15" onClick={function () { setRestLeft(function (s) { return s + 15; }); setRestTotal(function (t) { return Math.max(t, restLeft + 15); }); }}>+15s</button>
+                  <button type="button" className="rest-chip" style={{ background: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }} data-testid="rest-skip" onClick={function () { setRestRunning(false); setRestLeft(0); }}>
                     Skip
                   </button>
                 </div>
@@ -551,7 +569,7 @@
                       >
                         <div className="row-between">
                           <div>
-                            <div style={{ fontWeight: 600 }}>{i + 1}. {it.exercise.name}</div>
+                            <div style={{ fontWeight: 700 }}>{i + 1}. {it.exercise.name}</div>
                             <div className="body-xs tabular">{it.loggedSets.length} / {it.sets} sets logged</div>
                           </div>
                           {done && <span className="badge badge-green">Done</span>}
@@ -587,7 +605,7 @@
                         onClick={function () { applySwap(alt, "Swapped to " + alt.name + " for today."); }}
                       >
                         <div className="row-between">
-                          <div style={{ fontWeight: 600 }}>{alt.name}</div>
+                          <div style={{ fontWeight: 700 }}>{alt.name}</div>
                           <span className="badge">{alt.equipment}</span>
                         </div>
                         <div className="body-xs" style={{ marginTop: "3px" }}>{alt.cues[0]}</div>
@@ -625,10 +643,10 @@
                           onClick={function () { setHurtJoint(j.id); }}
                           style={{
                             minHeight: "42px", padding: "8px 14px", borderRadius: "99px",
-                            fontSize: "14px", fontWeight: 600,
+                            fontSize: "14px", fontWeight: 700,
                             background: on ? "var(--red-soft)" : "var(--surface-2)",
-                            border: "1px solid " + (on ? "rgba(239,68,68,0.45)" : "var(--border-strong)"),
-                            color: on ? "#FCA5A5" : "var(--text-2)"
+                            border: "1px solid " + (on ? "var(--red-border)" : "var(--border)"),
+                            color: on ? "var(--red)" : "var(--text-2)"
                           }}
                         >
                           {j.label}
@@ -680,11 +698,11 @@
     if (phase === "cooldown") {
       return (
         <div className="workout-shell">
-          <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--border)" }} className="row-between">
+          <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
             <button type="button" className="btn-ghost" onClick={function () { setPhase("working"); }}>
               <Icons.ChevronLeft size={18} /> Back
             </button>
-            <span className="eyebrow">Step 3 · Targeted Cool-Down</span>
+            <span className="badge badge-green">Step 3 · Targeted Cool-Down</span>
             <button type="button" className="btn-ghost" onClick={function () { setPhase("debrief"); }}>
               Skip
             </button>
@@ -692,9 +710,9 @@
 
           <div className="screen-scroll stack-md" style={{ paddingBottom: "110px" }}>
             <div>
-              <h1 className="h1">Cool down &amp; reset.</h1>
+              <h1 className="h1">Cool down &amp; recover.</h1>
               <p className="body-sm" style={{ margin: "6px 0 0" }}>
-                2–3 minutes of targeted stretching and slow nasal breathing to kick-start recovery.
+                2–3 minutes of targeted stretching and slow breathing to jump-start recovery.
               </p>
             </div>
             <div className="stack-sm">
@@ -706,24 +724,26 @@
                     type="button"
                     className="card"
                     style={{
-                      textAlign: "left", padding: "14px 16px",
-                      borderColor: checked ? "rgba(34,197,94,0.4)" : "var(--border)"
+                      textAlign: "left", padding: "15px 16px",
+                      borderColor: checked ? "var(--green-border)" : "var(--border)",
+                      background: checked ? "var(--green-soft)" : "var(--surface)"
                     }}
                     onClick={function () { toggleCooldown(c.id); }}
                   >
                     <div className="row-between">
                       <div style={{ paddingRight: "12px" }}>
-                        <div style={{ fontSize: "16px", fontWeight: 600 }}>{c.name}</div>
+                        <div style={{ fontSize: "16px", fontWeight: 700 }}>{c.name}</div>
                         <div className="body-xs" style={{ marginTop: "3px" }}>{c.cue}</div>
                       </div>
                       <div className="row gap-8" style={{ flexShrink: 0 }}>
                         <span className="badge tabular">{c.duration}</span>
                         <div style={{
-                          width: "26px", height: "26px", borderRadius: "99px",
-                          background: checked ? "var(--green)" : "var(--surface-3)",
+                          width: "28px", height: "28px", borderRadius: "99px",
+                          background: checked ? "var(--green-bright)" : "var(--surface-2)",
+                          border: checked ? "none" : "1px solid var(--border-strong)",
                           color: "#fff", display: "flex", alignItems: "center", justifyContent: "center"
                         }}>
-                          {checked && <Icons.Check size={14} />}
+                          {checked && <Icons.Check size={15} />}
                         </div>
                       </div>
                     </div>
@@ -733,7 +753,7 @@
             </div>
           </div>
 
-          <div className="rest-bar" style={{ borderTopColor: "var(--border)" }}>
+          <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="to-debrief-btn" onClick={function () { setPhase("debrief"); }}>
               Continue to 15-Sec Debrief <Icons.ChevronRight size={18} />
             </button>
@@ -746,7 +766,7 @@
     if (phase === "debrief") {
       return (
         <div className="workout-shell">
-          <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--border)" }} className="row-between">
+          <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
             <span className="eyebrow">15-Second Coach Debrief</span>
             <span className="badge badge-green tabular">{totalSetsDone} sets logged</span>
           </div>
@@ -787,9 +807,9 @@
                   type="button"
                   onClick={function () { setAcheJoint(""); }}
                   style={{
-                    minHeight: "38px", padding: "6px 12px", borderRadius: "99px", fontSize: "13px", fontWeight: 600,
+                    minHeight: "38px", padding: "6px 13px", borderRadius: "99px", fontSize: "13px", fontWeight: 700,
                     background: acheJoint === "" ? "var(--green-soft)" : "var(--surface-2)",
-                    border: "1px solid " + (acheJoint === "" ? "rgba(34,197,94,0.4)" : "var(--border-strong)"),
+                    border: "1px solid " + (acheJoint === "" ? "var(--green-border)" : "var(--border)"),
                     color: acheJoint === "" ? "var(--green)" : "var(--text-2)"
                   }}
                 >
@@ -803,9 +823,9 @@
                       type="button"
                       onClick={function () { setAcheJoint(on ? "" : j.id); }}
                       style={{
-                        minHeight: "38px", padding: "6px 12px", borderRadius: "99px", fontSize: "13px", fontWeight: 600,
+                        minHeight: "38px", padding: "6px 13px", borderRadius: "99px", fontSize: "13px", fontWeight: 700,
                         background: on ? "var(--amber-soft)" : "var(--surface-2)",
-                        border: "1px solid " + (on ? "rgba(245,158,11,0.4)" : "var(--border-strong)"),
+                        border: "1px solid " + (on ? "var(--amber-border)" : "var(--border)"),
                         color: on ? "var(--amber)" : "var(--text-2)"
                       }}
                     >
@@ -827,7 +847,7 @@
             </div>
           </div>
 
-          <div className="rest-bar" style={{ borderTopColor: "var(--border)" }}>
+          <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="save-workout-btn" onClick={finishAndSave}>
               <Icons.Check size={18} /> Save Workout
             </button>
@@ -836,40 +856,54 @@
       );
     }
 
-    // ── PHASE 5: COMPLETION SUMMARY ─────────────────────────────────────────
+    // ── PHASE 5: UPLIFTING COMPLETION CELEBRATION ───────────────────────────
     return (
       <div className="workout-shell">
         <div className="screen-scroll stack-lg" style={{ justifyContent: "center" }}>
-          <div className="stack-sm" style={{ textAlign: "center", alignItems: "center" }}>
-            <div style={{
-              width: "56px", height: "56px", borderRadius: "99px",
-              background: "var(--green-soft)", border: "1px solid rgba(34,197,94,0.4)",
-              color: "var(--green)", display: "flex", alignItems: "center", justifyContent: "center"
-            }}>
-              <Icons.Check size={28} />
+          <div className="hero-workout-card">
+            <div className="hero-banner hero-banner-D" style={{ textAlign: "center", padding: "28px 20px" }}>
+              <div style={{
+                width: "64px", height: "64px", borderRadius: "99px", margin: "0 auto 12px",
+                background: "rgba(255,255,255,0.22)", color: "#FFFFFF",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}>
+                <Icons.Trophy size={32} />
+              </div>
+              <h1 className="h1" style={{ color: "#FFFFFF" }} data-testid="workout-complete-heading">Session Complete!</h1>
+              <p style={{ margin: "6px 0 0", fontSize: "15px", color: "rgba(255,255,255,0.92)" }}>
+                {plan.dayDef.title} · Great work showing up today.
+              </p>
             </div>
-            <h1 className="h1" data-testid="workout-complete-heading">Session Complete</h1>
-            <p className="body-sm" style={{ margin: 0 }}>
-              {plan.dayDef.title} logged · {totalSetsDone} working sets saved.
-            </p>
-          </div>
+            <div className="hero-body stack-md">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <div style={{ padding: "12px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
+                  <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, color: "var(--accent)" }}>{totalSetsDone}</div>
+                  <div className="body-xs">Sets Logged</div>
+                </div>
+                <div style={{ padding: "12px", borderRadius: "14px", background: "var(--surface-2)", textAlign: "center" }}>
+                  <div className="tabular" style={{ fontSize: "24px", fontWeight: 800, color: "var(--green)" }}>{(summary && summary.durMin) || 30}m</div>
+                  <div className="body-xs">Active Time</div>
+                </div>
+              </div>
 
-          {summary && summary.wins && summary.wins.length > 0 && (
-            <div className="card-accent stack-sm">
-              <div className="eyebrow" style={{ color: "var(--accent)" }}>Progression Updates</div>
-              {summary.wins.map(function (w, i) {
-                return <div key={i} style={{ fontSize: "15px", fontWeight: 500 }}>{w}</div>;
-              })}
+              {summary && summary.wins && summary.wins.length > 0 && (
+                <div className="coach-note coach-note-green stack-sm" style={{ gap: "4px" }}>
+                  <div className="eyebrow" style={{ color: "var(--green)" }}>Progression Wins</div>
+                  {summary.wins.map(function (w, i) {
+                    return <div key={i} style={{ fontSize: "14px", fontWeight: 600 }}>{w}</div>;
+                  })}
+                </div>
+              )}
+
+              <div className="body-sm" style={{ textAlign: "center" }}>
+                Hydrate, grab a solid protein meal, and your next session is already lined up on Today.
+              </div>
+
+              <button type="button" className="btn-primary" data-testid="done-summary-btn" onClick={props.onDone}>
+                Back to Today
+              </button>
             </div>
-          )}
-
-          <div className="coach-note">
-            Great work showing up. Hydrate, aim for a solid protein meal, and your next session is already queued up on Today.
           </div>
-
-          <button type="button" className="btn-primary" data-testid="done-summary-btn" onClick={props.onDone}>
-            Back to Today
-          </button>
         </div>
       </div>
     );

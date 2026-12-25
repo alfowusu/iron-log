@@ -1,4 +1,4 @@
-// Personal Trainer — Progress Tab (SVG Strength Trend, Weekly Consistency, Cardio, Body Metrics & PRs)
+// Personal Trainer — Progress Tab (Luminous Stat Tiles, Area-Filled Gradient SVG Charts & Momentum Bars)
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -6,8 +6,11 @@
     var points = props.points || [];
     if (points.length < 2) {
       return (
-        <div className="body-sm" style={{ padding: "18px 0", textAlign: "center", color: "var(--text-3)" }}>
-          Log 2+ sessions in this pattern to see your trend curve.
+        <div style={{
+          padding: "22px 14px", textAlign: "center", borderRadius: "14px",
+          background: "var(--surface-2)", color: "var(--text-2)", fontSize: "14px"
+        }}>
+          Log 2+ sessions in this pattern to unlock your progression curve.
         </div>
       );
     }
@@ -15,10 +18,10 @@
     var minV = Math.min.apply(null, vals);
     var maxV = Math.max.apply(null, vals);
     var span = Math.max(5, maxV - minV);
-    var padMin = Math.max(0, minV - span * 0.15);
-    var padMax = maxV + span * 0.15;
+    var padMin = Math.max(0, minV - span * 0.18);
+    var padMax = maxV + span * 0.18;
 
-    var W = 320, H = 130, PL = 36, PR = 12, PTp = 14, PB = 24;
+    var W = 320, H = 148, PL = 36, PR = 14, PTp = 14, PB = 24;
     var plotW = W - PL - PR;
     var plotH = H - PTp - PB;
 
@@ -28,27 +31,35 @@
       return { x: x, y: y, label: p.date.slice(5), val: p.value };
     });
 
-    var poly = coords.map(function (c) { return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+    var linePath = coords.map(function (c, i) { return (i === 0 ? "M" : "L") + c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+    var areaPath = linePath + " L" + coords[coords.length - 1].x.toFixed(1) + "," + (PTp + plotH) + " L" + coords[0].x.toFixed(1) + "," + (PTp + plotH) + " Z";
 
     return (
       <svg viewBox={"0 0 " + W + " " + H} width="100%" style={{ display: "block" }}>
+        <defs>
+          <linearGradient id="ptAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FF5A1F" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#FF5A1F" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
         {[0, 0.5, 1].map(function (t, i) {
           var y = PTp + t * plotH;
           var labelVal = Math.round(padMax - t * (padMax - padMin));
           return (
             <g key={i}>
-              <line x1={PL} y1={y} x2={W - PR} y2={y} stroke="#272730" strokeWidth="1" />
-              <text x={PL - 6} y={y + 4} textAnchor="end" fill="#71717A" fontSize="11">{labelVal}</text>
+              <line x1={PL} y1={y} x2={W - PR} y2={y} stroke="var(--border)" strokeWidth="1" />
+              <text x={PL - 6} y={y + 4} textAnchor="end" fill="var(--text-3)" fontSize="11" fontWeight="600">{labelVal}</text>
             </g>
           );
         })}
-        <polyline fill="none" stroke="#F97316" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" points={poly} />
+        <path d={areaPath} fill="url(#ptAreaGrad)" />
+        <path d={linePath} fill="none" stroke="#FF5A1F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         {coords.map(function (c, i) {
           return (
             <g key={i}>
-              <circle cx={c.x} cy={c.y} r="4" fill="#F97316" stroke="#141418" strokeWidth="2" />
+              <circle cx={c.x} cy={c.y} r="4.5" fill="#FF5A1F" stroke="var(--surface)" strokeWidth="2.2" />
               {(i === 0 || i === coords.length - 1) && (
-                <text x={c.x} y={H - 5} textAnchor={i === 0 ? "start" : "end"} fill="#71717A" fontSize="11">{c.label}</text>
+                <text x={c.x} y={H - 5} textAnchor={i === 0 ? "start" : "end"} fill="var(--text-3)" fontSize="11" fontWeight="600">{c.label}</text>
               )}
             </g>
           );
@@ -80,19 +91,19 @@
     var maxC = Math.max(target + 1, 4, Math.max.apply(null, weeks.map(function (w) { return w.count; })));
 
     return (
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "8px", alignItems: "end", height: "110px", paddingTop: "12px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "10px", alignItems: "end", height: "120px", paddingTop: "12px" }}>
         {weeks.map(function (w, i) {
-          var hPct = Math.max(8, Math.round((w.count / maxC) * 76));
+          var hPct = Math.max(10, Math.round((w.count / maxC) * 78));
           var met = w.count >= target;
           return (
             <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
-              <span className="tabular body-xs" style={{ color: met ? "var(--accent)" : "var(--text-3)", fontWeight: 600 }}>{w.count}</span>
+              <span className="tabular body-xs" style={{ color: met ? "var(--green)" : w.count > 0 ? "var(--accent)" : "var(--text-3)", fontWeight: 700 }}>{w.count}</span>
               <div style={{
-                width: "100%", height: hPct + "px", borderRadius: "6px",
-                background: met ? "var(--accent)" : w.count > 0 ? "var(--surface-3)" : "var(--surface-2)",
-                border: w.current ? "1px solid var(--accent-border)" : "1px solid var(--border)"
+                width: "100%", height: hPct + "px", borderRadius: "8px",
+                background: met ? "var(--green-grad)" : w.count > 0 ? "var(--accent-grad)" : "var(--surface-2)",
+                border: w.current && w.count === 0 ? "1.5px dashed var(--accent-border)" : "none"
               }} />
-              <span className="tabular" style={{ fontSize: "11px", color: w.current ? "var(--text)" : "var(--text-3)" }}>{w.label}</span>
+              <span className="tabular" style={{ fontSize: "11px", fontWeight: w.current ? 700 : 500, color: w.current ? "var(--text)" : "var(--text-3)" }}>{w.label}</span>
             </div>
           );
         })}
@@ -101,6 +112,7 @@
   }
 
   function ProgressTab(props) {
+    var Icons = PT.Icons;
     var state = props.state;
     var patKeys = ["squat", "hinge", "horizontal_push", "horizontal_pull", "vertical_pull", "lunge"];
     var selPatState = React.useState("squat");
@@ -142,34 +154,43 @@
           <h1 className="h1" style={{ marginTop: "2px" }}>Progress</h1>
         </div>
 
-        {/* 3-Metric Summary */}
+        {/* Luminous 3-Stat Hero Tiles */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
           <div className="card" style={{ padding: "14px 12px" }}>
-            <div className="tabular" style={{ fontSize: "24px", fontWeight: 700, color: "var(--accent)" }}>
+            <div className="icon-tile" style={{ background: "var(--accent-soft)", color: "var(--accent)", marginBottom: "8px" }}>
+              <Icons.Dumbbell size={17} />
+            </div>
+            <div className="tabular" style={{ fontSize: "24px", fontWeight: 800 }}>
               {(state.workouts || []).length}
             </div>
-            <div className="body-xs" style={{ marginTop: "2px" }}>Total Sessions</div>
+            <div className="body-xs" style={{ marginTop: "1px" }}>Sessions</div>
           </div>
           <div className="card" style={{ padding: "14px 12px" }}>
-            <div className="tabular" style={{ fontSize: "24px", fontWeight: 700 }}>
+            <div className="icon-tile" style={{ background: "var(--green-soft)", color: "var(--green)", marginBottom: "8px" }}>
+              <Icons.Flame size={17} />
+            </div>
+            <div className="tabular" style={{ fontSize: "24px", fontWeight: 800 }}>
               {streak}
             </div>
-            <div className="body-xs" style={{ marginTop: "2px" }}>Week Streak</div>
+            <div className="body-xs" style={{ marginTop: "1px" }}>Wk Streak</div>
           </div>
           <div className="card" style={{ padding: "14px 12px" }}>
-            <div className="tabular" style={{ fontSize: "24px", fontWeight: 700 }}>
+            <div className="icon-tile" style={{ background: "var(--cobalt-soft)", color: "var(--cobalt)", marginBottom: "8px" }}>
+              <Icons.Heart size={17} />
+            </div>
+            <div className="tabular" style={{ fontSize: "24px", fontWeight: 800 }}>
               {weekInfo.cardioMinutes}m
             </div>
-            <div className="body-xs" style={{ marginTop: "2px" }}>Cardio / Wk</div>
+            <div className="body-xs" style={{ marginTop: "1px" }}>Cardio / Wk</div>
           </div>
         </div>
 
-        {/* Movement Pattern Trend */}
-        <div className="card stack-md">
+        {/* Movement Pattern Area-Filled Trend */}
+        <div className="card-elevated stack-md">
           <div className="row-between">
             <h2 className="h3">Strength by Pattern</h2>
-            <span className="badge tabular">
-              {patProg.gymWeight ? (patProg.gymWeight + " lb") : patProg.homeReps ? (patProg.homeReps + " reps") : "Unlogged"}
+            <span className="badge badge-accent tabular">
+              {patProg.gymWeight ? (patProg.gymWeight + " lb") : patProg.homeReps ? (patProg.homeReps + " reps") : "Ready"}
             </span>
           </div>
           <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "2px" }}>
@@ -181,11 +202,11 @@
                   type="button"
                   onClick={function () { setSelPat(k); }}
                   style={{
-                    minHeight: "36px", padding: "6px 12px", borderRadius: "99px", whiteSpace: "nowrap",
-                    fontSize: "13px", fontWeight: 600,
-                    background: on ? "var(--accent-soft)" : "var(--surface-2)",
-                    border: "1px solid " + (on ? "var(--accent-border)" : "var(--border)"),
-                    color: on ? "var(--accent)" : "var(--text-2)"
+                    minHeight: "36px", padding: "6px 13px", borderRadius: "99px", whiteSpace: "nowrap",
+                    fontSize: "13px", fontWeight: 700,
+                    background: on ? "var(--accent)" : "var(--surface-2)",
+                    border: "1px solid " + (on ? "transparent" : "var(--border)"),
+                    color: on ? "#FFFFFF" : "var(--text-2)"
                   }}
                 >
                   {PT.PATTERNS[k].short}
@@ -196,11 +217,11 @@
           <PatternChart points={chartPoints} />
         </div>
 
-        {/* Weekly Consistency Chart */}
+        {/* Weekly Consistency Bar Chart */}
         <div className="card stack-sm">
           <div className="row-between">
-            <h2 className="h3">Weekly Consistency</h2>
-            <span className="body-xs">Goal: {(state.profile && state.profile.weeklyTarget) || 3} / wk</span>
+            <h2 className="h3">Weekly Momentum</h2>
+            <span className="badge badge-green">Goal: {(state.profile && state.profile.weeklyTarget) || 3} / wk</span>
           </div>
           <WeeklyBars state={state} />
         </div>
@@ -226,7 +247,7 @@
             <button
               type="button"
               className="btn-primary"
-              style={{ width: "auto", minHeight: "46px", padding: "0 16px" }}
+              style={{ width: "auto", minHeight: "46px", padding: "0 18px", boxShadow: "none" }}
               onClick={saveBodyMetric}
             >
               Log
@@ -236,9 +257,9 @@
             <div className="stack-sm" style={{ gap: "6px" }}>
               {recentBody.map(function (b, i) {
                 return (
-                  <div key={i} className="row-between body-sm tabular" style={{ padding: "6px 0", borderTop: "1px solid var(--border)" }}>
+                  <div key={i} className="row-between body-sm tabular" style={{ padding: "8px 0", borderTop: "1px solid var(--border)" }}>
                     <span>{b.date}</span>
-                    <span>
+                    <span style={{ fontWeight: 700, color: "var(--text)" }}>
                       {b.weight ? (b.weight + " lb") : ""}
                       {b.weight && b.waist ? " · " : ""}
                       {b.waist ? (b.waist + " in waist") : ""}
@@ -253,12 +274,17 @@
         {/* Personal Records */}
         {(state.prs || []).length > 0 && (
           <div className="card stack-sm">
-            <h2 className="h3">Personal Records</h2>
+            <div className="row gap-8">
+              <div className="icon-tile" style={{ background: "var(--amber-soft)", color: "var(--amber)", width: "30px", height: "30px" }}>
+                <Icons.Trophy size={15} />
+              </div>
+              <h2 className="h3">Personal Records</h2>
+            </div>
             {state.prs.slice(0, 5).map(function (pr, i) {
               return (
-                <div key={i} className="row-between" style={{ padding: "8px 0", borderTop: i > 0 ? "1px solid var(--border)" : "none" }}>
+                <div key={i} className="row-between" style={{ padding: "9px 0", borderTop: i > 0 ? "1px solid var(--border)" : "none" }}>
                   <div>
-                    <div style={{ fontSize: "15px", fontWeight: 600 }}>{pr.exerciseName}</div>
+                    <div style={{ fontSize: "15px", fontWeight: 700 }}>{pr.exerciseName}</div>
                     <div className="body-xs">{pr.date}</div>
                   </div>
                   <span className="badge badge-accent tabular">{pr.weight} lb{pr.reps ? (" × " + pr.reps) : ""}</span>
@@ -278,7 +304,7 @@
               return (
                 <div key={w.id} style={{ padding: "10px 0", borderTop: "1px solid var(--border)" }}>
                   <div className="row-between">
-                    <span style={{ fontSize: "15px", fontWeight: 600 }}>Day {w.dayKey} · {w.location === "gym" ? "Gym" : "Home"}</span>
+                    <span style={{ fontSize: "15px", fontWeight: 700 }}>Day {w.dayKey} · {w.location === "gym" ? "Gym" : "Home"}</span>
                     <span className="body-xs tabular">{w.date} · {w.durationMin}m</span>
                   </div>
                   <div className="body-xs" style={{ marginTop: "3px" }}>

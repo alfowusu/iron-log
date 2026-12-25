@@ -1,4 +1,4 @@
-// Personal Trainer — Main Application Shell (4-Tab Bottom Navigation + Guided Workout Takeover)
+// Personal Trainer — Main Application Shell (Light Athletic Default + Dark Mode Toggle)
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -22,6 +22,14 @@
     var activePlanTuple = React.useState(null);
     var activePlan = activePlanTuple[0], setActivePlan = activePlanTuple[1];
 
+    // Sync Light Athletic (default) vs Dark theme to <html> and iOS status bar color
+    var theme = (state.profile && state.profile.theme) || "light";
+    React.useEffect(function () {
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#090C12" : "#F4F6FA");
+    }, [theme]);
+
     function updateState(updater) {
       setState(function (prev) {
         var next = typeof updater === "function" ? updater(prev) : updater;
@@ -38,6 +46,7 @@
         next.profile.weeklyTarget = intake.weeklyTarget;
         next.profile.defaultLocation = intake.defaultLocation;
         next.profile.experience = intake.experience;
+        next.profile.theme = next.profile.theme || "light";
         if (intake.aches && intake.aches.length) {
           intake.aches.forEach(function (j) {
             next.painFlags.push({
@@ -132,12 +141,10 @@
       });
     }
 
-    // 1. First-time Coach Intake
     if (!state.onboarded) {
       return <PT.Onboarding onComplete={handleOnboardingComplete} />;
     }
 
-    // 2. Full-Screen Guided Active Workout
     if (activePlan) {
       return (
         <PT.ActiveWorkout
@@ -151,7 +158,6 @@
       );
     }
 
-    // 3. Main 4-Tab Shell
     var TABS = [
       { id: "today",    label: "Today",    Icon: Icons.Today },
       { id: "plan",     label: "Plan",     Icon: Icons.Plan },
@@ -205,7 +211,6 @@
           />
         )}
 
-        {/* 4-Tab Bottom Navigation */}
         <nav className="tab-bar" aria-label="Primary Navigation">
           {TABS.map(function (t) {
             var active = tab === t.id;

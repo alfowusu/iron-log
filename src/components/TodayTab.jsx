@@ -1,4 +1,5 @@
-// Personal Trainer — Coach-First Today Screen (Zero Chip-Soup)
+// Personal Trainer — Vibrant Coach-First Today Screen
+// Weekly Momentum Ring + Color-Coded Hero Workout Card + Gym/Home + Readiness + Above-the-Fold CTA
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -6,8 +7,21 @@
     return new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   }
 
+  var PATTERN_DOT = {
+    squat: "#FF5A1F",
+    hinge: "#2563EB",
+    horizontal_push: "#F97316",
+    vertical_push: "#6366F1",
+    horizontal_pull: "#0EA5E9",
+    vertical_pull: "#2563EB",
+    lunge: "#8B5CF6",
+    core: "#10B981",
+    conditioning: "#059669"
+  };
+
   function TodayTab(props) {
     var Icons = PT.Icons;
+    var MomentumRing = PT.MomentumRing;
     var state = props.state;
     var location = props.location;
     var readiness = props.readiness;
@@ -39,6 +53,12 @@
     var todayISO = PT.localISO();
     var doneToday = (state.workouts || []).some(function (w) { return w.date === todayISO; });
 
+    var momentumLine = weekInfo.totalCount >= target
+      ? "Weekly target hit—anything extra is pure bonus momentum."
+      : weekInfo.totalCount === 0
+        ? "Fresh week. One focused session sets the tone."
+        : ((target - weekInfo.totalCount) + " more session" + (target - weekInfo.totalCount > 1 ? "s" : "") + " to close your weekly ring.");
+
     function submitCardio() {
       var mins = parseInt(cMin, 10);
       if (!mins || mins <= 0) return;
@@ -55,172 +75,174 @@
 
     return (
       <div className="screen-scroll stack-lg">
-        {/* Clean Header */}
+        {/* Crisp Athletic Header */}
         <div className="row-between">
           <div>
             <div className="eyebrow">{formatTodayDate()}</div>
             <h1 className="h1" style={{ marginTop: "2px" }}>Personal Trainer</h1>
           </div>
-          <div style={{ textAlign: "right" }}>
-            <div className="badge badge-accent tabular">Week {plan.blockWeek} of 6</div>
+          <div className="row gap-8">
             {streak > 0 && (
-              <div className="body-xs tabular" style={{ marginTop: "4px" }}>{streak}-wk streak</div>
+              <span className="badge badge-green tabular">
+                <Icons.Flame size={13} /> {streak}w
+              </span>
             )}
+            <span className="badge badge-cobalt tabular">Week {plan.blockWeek} of 6</span>
           </div>
         </div>
 
-        {/* Compact Weekly Rhythm Strip */}
-        <div className="card" style={{ padding: "14px 16px" }}>
-          <div className="row-between">
-            <div>
-              <div style={{ fontSize: "15px", fontWeight: 600 }}>
-                <span className="tabular">{weekInfo.totalCount}</span> of <span className="tabular">{target}</span> sessions this week
+        {/* Weekly Momentum Ring Card */}
+        <div className="card" style={{ padding: "16px 18px" }}>
+          <div className="row" style={{ gap: "16px" }}>
+            <MomentumRing done={weekInfo.totalCount} target={target} size={68} strokeWidth={7} id="today" />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="row-between" style={{ gap: "6px" }}>
+                <span style={{ fontSize: "16px", fontWeight: 700, color: "var(--text)" }}>
+                  Weekly Momentum
+                </span>
+                <span className="badge badge-accent">{plan.weekMeta.name.split(" ")[0]}</span>
               </div>
-              <div className="body-xs" style={{ marginTop: "2px" }}>
-                {plan.weekMeta.name} · {plan.weekMeta.rirText}
+              <div className="body-sm" style={{ marginTop: "3px" }}>{momentumLine}</div>
+              <div className="body-xs" style={{ marginTop: "4px", color: "var(--cobalt)", fontWeight: 600 }}>
+                {plan.weekMeta.rirText}
               </div>
-            </div>
-            <div className="row" style={{ gap: "6px" }}>
-              {Array.from({ length: target }).map(function (_, i) {
-                var filled = i < weekInfo.totalCount;
-                return (
-                  <div
-                    key={i}
-                    style={{
-                      width: "26px", height: "8px", borderRadius: "99px",
-                      background: filled ? "var(--accent)" : "var(--surface-3)"
-                    }}
-                  />
-                );
-              })}
             </div>
           </div>
         </div>
 
         {/* Adaptive Weekly Target Suggestion (when earned) */}
         {adaptiveHint && (
-          <div className="card" style={{ padding: "14px 16px", borderColor: "var(--accent-border)" }}>
-            <div style={{ fontSize: "15px", fontWeight: 600 }}>{adaptiveHint.title}</div>
-            <div className="body-sm" style={{ marginTop: "4px" }}>{adaptiveHint.message}</div>
-            <div className="row gap-8" style={{ marginTop: "12px" }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ minHeight: "40px", fontSize: "14px", borderColor: "var(--accent-border)", color: "var(--accent)" }}
-                onClick={function () { props.onUpdateTarget(adaptiveHint.suggestedTarget); }}
-              >
-                Set goal to {adaptiveHint.suggestedTarget} days/wk
-              </button>
+          <div className="card" style={{ padding: "16px", borderColor: "var(--cobalt-border)", background: "var(--cobalt-soft)" }}>
+            <div className="row gap-8">
+              <Icons.Sparkle size={18} />
+              <span style={{ fontSize: "15px", fontWeight: 700 }}>{adaptiveHint.title}</span>
             </div>
+            <div className="body-sm" style={{ marginTop: "4px" }}>{adaptiveHint.message}</div>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ minHeight: "42px", marginTop: "12px", fontSize: "14px", borderColor: "var(--cobalt-border)", color: "var(--cobalt)" }}
+              onClick={function () { props.onUpdateTarget(adaptiveHint.suggestedTarget); }}
+            >
+              Adjust goal to {adaptiveHint.suggestedTarget} days / week
+            </button>
           </div>
         )}
 
-        {/* Primary Coach Briefing Card */}
-        <div className="card-accent stack-md" data-testid="today-briefing">
-          <div className="row-between">
-            <span className="badge badge-accent">
-              {plan.isReEntry ? "Re-Entry Session" : plan.weekMeta.isDeload ? "Recovery Week" : "Up Next"}
-            </span>
-            <span className="body-xs row tabular" style={{ gap: "5px" }}>
-              <Icons.Clock size={14} /> ~{plan.estMin} min
-            </span>
-          </div>
-
-          <div>
-            <h2 className="h2" data-testid="today-session-title">{plan.dayDef.title}</h2>
-            <p className="body-sm" style={{ margin: "6px 0 0" }} data-testid="today-coach-note">
+        {/* Premium Color-Coded Hero Workout Card */}
+        <div className="hero-workout-card" data-testid="today-briefing">
+          <div className={"hero-banner hero-banner-" + plan.dayKey}>
+            <div className="row-between" style={{ position: "relative", zIndex: 1 }}>
+              <span className="hero-pill">
+                {plan.isReEntry ? "Re-Entry Session" : plan.weekMeta.isDeload ? "Recovery Week" : "Up Next"}
+              </span>
+              <span className="hero-pill tabular">
+                <Icons.Clock size={13} /> ~{plan.estMin} min
+              </span>
+            </div>
+            <h2 className="h2" style={{ color: "#FFFFFF", marginTop: "12px", fontSize: "23px", position: "relative", zIndex: 1 }} data-testid="today-session-title">
+              {plan.dayDef.title}
+            </h2>
+            <p style={{ margin: "6px 0 0", fontSize: "14px", color: "rgba(255,255,255,0.92)", lineHeight: 1.45, position: "relative", zIndex: 1 }} data-testid="today-coach-note">
               {plan.briefingNote}
             </p>
           </div>
 
-          {/* One-Tap Gym / Home Switch */}
-          <div className="segmented" style={{ gridTemplateColumns: "1fr 1fr" }}>
-            <button
-              type="button"
-              data-testid="loc-gym"
-              className={"seg-btn" + (location === "gym" ? " active-accent" : "")}
-              onClick={function () { props.onChangeLocation("gym"); }}
-            >
-              <Icons.Dumbbell size={17} /> Gym
-            </button>
-            <button
-              type="button"
-              data-testid="loc-home"
-              className={"seg-btn" + (location === "home" ? " active-accent" : "")}
-              onClick={function () { props.onChangeLocation("home"); }}
-            >
-              <Icons.Home size={17} /> Home
-            </button>
-          </div>
+          <div className="hero-body stack-md">
+            {/* One-Tap Gym / Home Switch */}
+            <div className="segmented" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              <button
+                type="button"
+                data-testid="loc-gym"
+                className={"seg-btn" + (location === "gym" ? " active-accent" : "")}
+                onClick={function () { props.onChangeLocation("gym"); }}
+              >
+                <Icons.Dumbbell size={17} /> Gym
+              </button>
+              <button
+                type="button"
+                data-testid="loc-home"
+                className={"seg-btn" + (location === "home" ? " active-accent" : "")}
+                onClick={function () { props.onChangeLocation("home"); }}
+              >
+                <Icons.Home size={17} /> Home
+              </button>
+            </div>
 
-          {/* Quick Readiness / Time Check */}
-          <div className="stack-sm" style={{ gap: "6px" }}>
-            <div className="eyebrow">How are you feeling today?</div>
-            <div className="segmented" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-              {[
-                { id: "normal",     label: "Normal" },
-                { id: "low_energy", label: "Low Energy" },
-                { id: "express",    label: "Express 25m" }
-              ].map(function (r) {
+            {/* Quick Readiness / Time Selector */}
+            <div className="stack-sm" style={{ gap: "6px" }}>
+              <div className="eyebrow">How are you feeling today?</div>
+              <div className="segmented" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+                {[
+                  { id: "normal",     label: "Normal" },
+                  { id: "low_energy", label: "Low Energy" },
+                  { id: "express",    label: "Express 25m" }
+                ].map(function (r) {
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      data-testid={"readiness-" + r.id}
+                      className={"seg-btn" + (readiness === r.id ? " active" : "")}
+                      style={{ fontSize: "13px" }}
+                      onClick={function () { props.onChangeReadiness(r.id); }}
+                    >
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bold Above-the-Fold Primary CTA */}
+            <button
+              type="button"
+              className="btn-primary"
+              data-testid="start-workout-btn"
+              onClick={function () { props.onStartWorkout(plan); }}
+            >
+              <Icons.Play size={17} /> {doneToday ? "Start Another Session" : "Start Workout"}
+            </button>
+
+            {/* Clean, Airy Exercise Lineup */}
+            <div className="stack-sm" style={{ gap: "8px", paddingTop: "4px" }}>
+              <div className="eyebrow">Today's Lineup</div>
+              {plan.exercises.map(function (item, idx) {
+                var ex = item.exercise;
+                var dotColor = PATTERN_DOT[item.pattern] || "#FF5A1F";
+                var targetStr = ex.timedMinutes
+                  ? (ex.repRange[0] + "–" + ex.repRange[1] + " min")
+                  : (item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (ex.timed ? "s" : "") + (!ex.isBodyweight ? (" · " + item.targetWeight + " lb") : ""));
                 return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    data-testid={"readiness-" + r.id}
-                    className={"seg-btn" + (readiness === r.id ? " active" : "")}
-                    style={{ fontSize: "13px" }}
-                    onClick={function () { props.onChangeReadiness(r.id); }}
+                  <div
+                    key={ex.id + "_" + idx}
+                    className="row-between"
+                    style={{
+                      padding: "11px 13px", borderRadius: "14px",
+                      background: "var(--surface-2)", border: "1px solid var(--border)"
+                    }}
                   >
-                    {r.label}
-                  </button>
+                    <div className="row" style={{ gap: "10px", minWidth: 0 }}>
+                      <div style={{ width: "8px", height: "8px", borderRadius: "99px", background: dotColor, flexShrink: 0 }} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{ex.name}</div>
+                        <div className="body-xs">
+                          {item.patternLabel}
+                          {item.painSwappedFrom ? " · Joint-friendly swap" : ""}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="body-xs tabular" style={{ fontWeight: 700, color: "var(--text)", flexShrink: 0 }}>
+                      {targetStr}
+                    </div>
+                  </div>
                 );
               })}
             </div>
           </div>
-
-          {/* Bold Primary CTA */}
-          <button
-            type="button"
-            className="btn-primary"
-            data-testid="start-workout-btn"
-            onClick={function () { props.onStartWorkout(plan); }}
-          >
-            <Icons.Play size={17} /> {doneToday ? "Start Another Session" : "Start Workout"}
-          </button>
-
-          {/* Clean Exercise Preview List */}
-          <div className="stack-sm" style={{ gap: "8px", paddingTop: "2px" }}>
-            {plan.exercises.map(function (item, idx) {
-              var ex = item.exercise;
-              var targetStr = ex.timedMinutes
-                ? (ex.repRange[0] + "–" + ex.repRange[1] + " min")
-                : (item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (ex.timed ? "s" : "") + (!ex.isBodyweight ? (" · " + item.targetWeight + " lb") : ""));
-              return (
-                <div
-                  key={ex.id + "_" + idx}
-                  className="row-between"
-                  style={{
-                    padding: "10px 12px", borderRadius: "12px",
-                    background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)"
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{ex.name}</div>
-                    <div className="body-xs">
-                      {item.patternLabel}
-                      {item.painSwappedFrom ? " · Joint-friendly swap" : ""}
-                    </div>
-                  </div>
-                  <div className="body-xs tabular" style={{ fontWeight: 600, color: "var(--text-2)", flexShrink: 0 }}>
-                    {targetStr}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Quiet Secondary Actions */}
+        {/* Clean Secondary Actions */}
         <div className="row gap-12">
           <button
             type="button"
@@ -263,12 +285,12 @@
                       style={{
                         textAlign: "left", padding: "14px 16px",
                         borderColor: active ? "var(--accent-border)" : "var(--border)",
-                        background: active ? "var(--accent-soft)" : "var(--surface-2)"
+                        background: active ? "var(--accent-soft)" : "var(--surface)"
                       }}
                       onClick={function () { props.onOverrideDay(k); setSwitchOpen(false); }}
                     >
                       <div className="row-between">
-                        <span style={{ fontSize: "16px", fontWeight: 600 }}>{d.title}</span>
+                        <span style={{ fontSize: "16px", fontWeight: 700 }}>{d.title}</span>
                         {active && <span className="badge badge-accent">Selected</span>}
                       </div>
                       <div className="body-xs" style={{ marginTop: "3px" }}>{d.subtitle}</div>

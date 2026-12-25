@@ -1,4 +1,4 @@
-// Personal Trainer — Crisp Inline SVG Icon Set & Movement Pattern Visuals
+// Personal Trainer — Crisp SVG Icons, Activity Rings & Modern Athletic Movement Illustrations
 (function (root) {
   var PT = root.PT = root.PT || {};
 
@@ -9,7 +9,7 @@
       viewBox: "0 0 24 24",
       fill: "none",
       stroke: "currentColor",
-      strokeWidth: 1.9,
+      strokeWidth: 2,
       strokeLinecap: "round",
       strokeLinejoin: "round",
       className: cls || undefined,
@@ -121,6 +121,33 @@
         </svg>
       );
     },
+    Trophy: function (p) {
+      return (
+        <svg {...svgProps(p.size)}>
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+          <path d="M4 22h16" />
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+        </svg>
+      );
+    },
+    Sun: function (p) {
+      return (
+        <svg {...svgProps(p.size)}>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      );
+    },
+    Moon: function (p) {
+      return (
+        <svg {...svgProps(p.size)}>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      );
+    },
     ChevronRight: function (p) {
       return (
         <svg {...svgProps(p.size)}>
@@ -155,14 +182,6 @@
         </svg>
       );
     },
-    Plus: function (p) {
-      return (
-        <svg {...svgProps(p.size)}>
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <line x1="5" y1="12" x2="19" y2="12" />
-        </svg>
-      );
-    },
     Download: function (p) {
       return (
         <svg {...svgProps(p.size)}>
@@ -181,134 +200,180 @@
         </svg>
       );
     },
-    Bolt: function (p) {
+    Sparkle: function (p) {
       return (
         <svg {...svgProps(p.size)}>
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-        </svg>
-      );
-    },
-    Shield: function (p) {
-      return (
-        <svg {...svgProps(p.size)}>
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z" />
         </svg>
       );
     }
   };
 
-  // Minimal anatomical/posture form diagram for active exercise cards
+  // Vibrant SVG Circular Progress Ring (Apple Fitness / Gentler Streak inspired)
+  function MomentumRing(props) {
+    var done = props.done || 0;
+    var target = Math.max(1, props.target || 3);
+    var size = props.size || 72;
+    var strokeW = props.strokeWidth || 8;
+    var r = (size - strokeW) / 2;
+    var circ = 2 * Math.PI * r;
+    var pct = Math.min(1, done / target);
+    var offset = circ * (1 - (pct === 0 ? 0.04 : pct));
+    var gradId = "ringGrad_" + (props.id || "main");
+
+    return (
+      <div style={{ position: "relative", width: size + "px", height: size + "px", flexShrink: 0 }}>
+        <svg width={size} height={size} viewBox={"0 0 " + size + " " + size} style={{ transform: "rotate(-90deg)" }}>
+          <defs>
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FF5A1F" />
+              <stop offset="100%" stopColor="#10B981" />
+            </linearGradient>
+          </defs>
+          <circle
+            cx={size / 2} cy={size / 2} r={r}
+            fill="none" stroke="var(--surface-2)" strokeWidth={strokeW}
+          />
+          <circle
+            cx={size / 2} cy={size / 2} r={r}
+            fill="none" stroke={"url(#" + gradId + ")"} strokeWidth={strokeW}
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={offset}
+            style={{ transition: "stroke-dashoffset 0.4s ease" }}
+          />
+        </svg>
+        <div style={{
+          position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+          alignItems: "center", justifyContent: "center", lineHeight: 1
+        }}>
+          <span className="tabular" style={{ fontSize: "19px", fontWeight: 800, color: "var(--text)" }}>
+            {done}<span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-3)" }}>/{target}</span>
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // Polished Modern Athletic Vector Illustration (bold rounded silhouette + vibrant active muscle/motion accents)
   function MovementVisual(props) {
     var type = props.type || "squat";
-    var accent = "#F97316";
-    var stroke = "#E4E4E7";
-    var muted = "#3F3F46";
+    var accent = "#FF5A1F";
+    var secondary = "#2563EB";
+    var emerald = "#10B981";
+    var body = "var(--text)";
 
-    var paths = {
+    var scenes = {
       squat: (
         <g>
-          <line x1="14" y1="54" x2="66" y2="54" stroke={muted} strokeWidth="2" />
-          <circle cx="38" cy="14" r="5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M38 19 L34 33 L46 39 L44 53" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M34 33 L27 42 L31 53" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M36 24 L46 28" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M56 18 L56 44 M52 40 L56 44 L60 40" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="44" cy="64" rx="28" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="42" cy="15" r="6" fill={body} />
+          <path d="M40 23 L35 40 L51 45 L48 61" stroke={body} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M35 40 L27 49 L31 61" stroke={body} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
+          <path d="M39 27 L50 32" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+          <rect x="48" y="27" width="8" height="11" rx="3" fill={accent} />
+          <path d="M68 20 L68 48 M63 43 L68 48 L73 43" stroke={emerald} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       hinge: (
         <g>
-          <line x1="12" y1="54" x2="68" y2="54" stroke={muted} strokeWidth="2" />
-          <circle cx="52" cy="18" r="5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M48 22 L30 30 L34 53" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M44 24 L43 41" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="43" cy="44" r="3" fill={accent} />
-          <path d="M22 24 L15 24 M18 21 L15 24 L18 27" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="44" cy="64" rx="28" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="60" cy="22" r="6" fill={body} />
+          <path d="M54 27 L32 35 L38 61" stroke={body} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M48 30 L47 49" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+          <rect x="42" y="48" width="10" height="7" rx="3" fill={accent} />
+          <path d="M24 31 L14 31 M18 27 L14 31 L18 35" stroke={secondary} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       press: (
         <g>
-          <line x1="14" y1="46" x2="64" y2="46" stroke={muted} strokeWidth="3" strokeLinecap="round" />
-          <circle cx="24" cy="38" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M29 40 L52 40 L58 53" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M35 40 L35 18" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
-          <line x1="28" y1="18" x2="42" y2="18" stroke={accent} strokeWidth="3" strokeLinecap="round" />
-          <path d="M52 28 L52 14 M49 17 L52 14 L55 17" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="14" y="49" width="58" height="6" rx="3" fill="var(--surface-3)" />
+          <circle cx="25" cy="40" r="5.5" fill={body} />
+          <path d="M31 43 L56 43 L64 60" stroke={body} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M39 42 L39 20" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+          <rect x="30" y="14" width="18" height="7" rx="3.5" fill={accent} />
+          <path d="M62 32 L62 15 M58 19 L62 15 L66 19" stroke={emerald} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       row: (
         <g>
-          <line x1="12" y1="54" x2="68" y2="54" stroke={muted} strokeWidth="2" />
-          <circle cx="28" cy="18" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M28 23 L26 40 L48 40 L50 53" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M28 29 L48 29" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M58 29 L48 29 M52 26 L48 29 L52 32" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="44" cy="64" rx="28" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="30" cy="19" r="5.5" fill={body} />
+          <path d="M30 26 L28 45 L51 45 L54 61" stroke={body} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M30 33 L54 33" stroke={secondary} strokeWidth="5.5" strokeLinecap="round" />
+          <path d="M72 33 L59 33 M63 29 L59 33 L63 37" stroke={accent} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       pulldown: (
         <g>
-          <line x1="18" y1="12" x2="62" y2="12" stroke={accent} strokeWidth="2.6" strokeLinecap="round" />
-          <circle cx="40" cy="24" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M40 29 L40 46 L52 46 L52 55" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M40 31 L27 22 L27 12 M40 31 L53 22 L53 12" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M16 18 L16 32 M13 29 L16 32 L19 29" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="18" y="10" width="52" height="5" rx="2.5" fill={secondary} />
+          <circle cx="44" cy="26" r="5.5" fill={body} />
+          <path d="M44 33 L44 51 L58 51 L58 62" stroke={body} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M44 35 L29 25 L29 14 M44 35 L59 25 L59 14" stroke={accent} strokeWidth="4.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M16 21 L16 37 M12 33 L16 37 L20 33" stroke={emerald} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       lunge: (
         <g>
-          <line x1="12" y1="54" x2="68" y2="54" stroke={muted} strokeWidth="2" />
-          <circle cx="38" cy="14" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M38 19 L38 35 L52 39 L52 53" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M38 35 L25 46 L18 53" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M38 24 L38 34" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
+          <ellipse cx="44" cy="64" rx="30" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="43" cy="15" r="5.5" fill={body} />
+          <path d="M43 22 L43 40 L59 44 L59 61" stroke={body} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M43 40 L28 53 L19 61" stroke={body} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
+          <path d="M43 27 L43 40" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+          <circle cx="43" cy="43" r="4" fill={accent} />
         </g>
       ),
       pushup: (
         <g>
-          <line x1="10" y1="52" x2="70" y2="52" stroke={muted} strokeWidth="2" />
-          <circle cx="56" cy="28" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M52 32 L18 48" stroke={stroke} strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M49 34 L49 51" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M62 36 L62 46 M59 43 L62 46 L65 43" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="44" cy="61" rx="32" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="64" cy="30" r="5.5" fill={body} />
+          <path d="M58 34 L18 55" stroke={body} strokeWidth="6.5" strokeLinecap="round" />
+          <path d="M54 37 L54 58" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+          <path d="M72 38 L72 52 M68 48 L72 52 L76 48" stroke={emerald} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       plank: (
         <g>
-          <line x1="10" y1="52" x2="70" y2="52" stroke={muted} strokeWidth="2" />
-          <circle cx="58" cy="36" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M53 38 L18 44" stroke={stroke} strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M50 39 L50 50 L58 50" stroke={accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="44" cy="61" rx="32" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="65" cy="40" r="5.5" fill={body} />
+          <path d="M59 42 L18 50" stroke={body} strokeWidth="6.5" strokeLinecap="round" />
+          <path d="M55 43 L55 57 L65 57" stroke={emerald} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ),
       carry: (
         <g>
-          <line x1="14" y1="54" x2="66" y2="54" stroke={muted} strokeWidth="2" />
-          <circle cx="40" cy="13" r="4.5" stroke={stroke} strokeWidth="2.2" />
-          <path d="M40 18 L40 36 L47 53 M40 36 L33 53" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M35 22 L33 38 M45 22 L47 38" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="33" cy="40" r="2.6" fill={accent} />
-          <circle cx="47" cy="40" r="2.6" fill={accent} />
+          <ellipse cx="44" cy="64" rx="26" ry="4" fill="var(--surface-3)" opacity="0.7" />
+          <circle cx="44" cy="14" r="5.5" fill={body} />
+          <path d="M44 21 L44 41 L52 61 M44 41 L36 61" stroke={body} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 25 L34 44 M52 25 L54 44" stroke={accent} strokeWidth="4.8" strokeLinecap="round" />
+          <rect x="29" y="43" width="9" height="6" rx="2.5" fill={accent} />
+          <rect x="50" y="43" width="9" height="6" rx="2.5" fill={accent} />
         </g>
       ),
       cardio: (
         <g>
-          <path d="M12 36 L24 36 L30 22 L38 46 L46 28 L52 36 L68 36" stroke={accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12 40 L26 40 L34 20 L44 54 L54 28 L61 40 L76 40" stroke={emerald} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="44" cy="54" r="4" fill={accent} />
         </g>
       )
     };
 
     return (
       <div style={{
-        width: "76px", height: "64px", borderRadius: "12px",
-        background: "var(--surface-2)", border: "1px solid var(--border)",
-        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0
+        width: "92px", height: "74px", borderRadius: "16px",
+        background: "linear-gradient(145deg, var(--accent-soft) 0%, var(--cobalt-soft) 100%)",
+        border: "1px solid var(--border)",
+        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+        boxShadow: "var(--shadow-sm)"
       }}>
-        <svg width="72" height="60" viewBox="0 0 80 64" fill="none" aria-hidden="true">
-          {paths[type] || paths.squat}
+        <svg width="88" height="70" viewBox="0 0 88 70" fill="none" aria-hidden="true">
+          {scenes[type] || scenes.squat}
         </svg>
       </div>
     );
   }
 
   PT.Icons = Icons;
+  PT.MomentumRing = MomentumRing;
   PT.MovementVisual = MovementVisual;
 })(typeof window !== "undefined" ? window : globalThis);
