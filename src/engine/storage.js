@@ -156,6 +156,13 @@
     if (!ls) return progLib.createDefaultState();
     var existing = safeParse(ls.getItem(STORAGE_KEY), null);
     if (existing && existing.version === 2) {
+      existing.customExercises = existing.customExercises || {};
+      existing.exerciseNotes = existing.exerciseNotes || {};
+      existing.coachingAdaptations = existing.coachingAdaptations || { stepDowns: {}, reintroductions: {}, dismissedExposure: {}, dismissedStepDowns: {} };
+      existing.coachingAdaptations.stepDowns = existing.coachingAdaptations.stepDowns || {};
+      existing.coachingAdaptations.reintroductions = existing.coachingAdaptations.reintroductions || {};
+      existing.coachingAdaptations.dismissedExposure = existing.coachingAdaptations.dismissedExposure || {};
+      existing.coachingAdaptations.dismissedStepDowns = existing.coachingAdaptations.dismissedStepDowns || {};
       return existing;
     }
     var migrated = migrateLegacyData(ls);

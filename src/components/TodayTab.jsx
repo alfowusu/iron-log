@@ -62,6 +62,7 @@
     var target = (state.profile && state.profile.weeklyTarget) || 3;
     var streak = PT.getWeeklyStreak(state);
     var adaptiveHint = PT.getAdaptiveTargetSuggestion(state);
+    var intel = PT.getCoachingIntelligence ? PT.getCoachingIntelligence(state) : { stepDowns: [], reintroductions: [], needsExposure: [] };
     var todayISO = PT.localISO();
     var doneToday = (state.workouts || []).some(function (w) { return w.date === todayISO; });
 
@@ -174,6 +175,70 @@
             >
               Adjust goal to {adaptiveHint.suggestedTarget} days / week
             </button>
+          </div>
+        )}
+
+        {/* Multi-Session Smart Coaching Intelligence (Step-Downs, Re-Introductions, Exposure) */}
+        {(intel.stepDowns.length > 0 || intel.reintroductions.length > 0 || intel.needsExposure.length > 0) && (
+          <div className="card stack-sm" data-testid="today-coach-intelligence" style={{ padding: "14px 16px", borderColor: "var(--cobalt-border)", background: "var(--cobalt-soft)" }}>
+            <div className="row gap-8">
+              <Icons.Sparkle size={17} />
+              <span className="eyebrow" style={{ color: "var(--cobalt)" }}>Smart Coach Adaptation</span>
+            </div>
+            {intel.stepDowns.map(function (sd) {
+              return (
+                <div key={"sd_" + sd.origExId} className="card stack-sm" data-testid={"today-stepdown-" + sd.origExId} style={{ padding: "11px 12px", boxShadow: "none", gap: "6px" }}>
+                  <div className="row-between">
+                    <span className="badge badge-accent">Confidence Step-Down · {sd.sessionsLeft} left</span>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      data-testid={"keep-original-" + sd.origExId}
+                      style={{ fontSize: "12px", padding: "2px 6px", color: "var(--text-2)" }}
+                      onClick={function () { if (props.onKeepOriginalExercise) props.onKeepOriginalExercise(sd.origExId); }}
+                    >
+                      Keep original
+                    </button>
+                  </div>
+                  <div style={{ fontSize: "13.5px", color: "var(--text)", lineHeight: 1.4 }}>{sd.reason}</div>
+                </div>
+              );
+            })}
+            {intel.reintroductions.map(function (re) {
+              return (
+                <div key={"re_" + re.origExId} className="card stack-sm" data-testid={"today-reintro-" + re.origExId} style={{ padding: "11px 12px", boxShadow: "none", borderColor: "var(--green-border)", gap: "6px" }}>
+                  <div className="row-between">
+                    <span className="badge badge-green">Re-Introducing · {re.origName}</span>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      style={{ fontSize: "12px", padding: "2px 6px", color: "var(--text-2)" }}
+                      onClick={function () { if (props.onDismissReintro) props.onDismissReintro(re.origExId); }}
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                  <div style={{ fontSize: "13.5px", color: "var(--text)", lineHeight: 1.4 }}>{re.reason}</div>
+                </div>
+              );
+            })}
+            {intel.needsExposure.slice(0, 1).map(function (ne) {
+              return (
+                <div key={"ne_" + ne.exId} className="row-between" style={{ gap: "8px", paddingTop: "2px" }}>
+                  <div className="body-xs" style={{ color: "var(--text)" }}>
+                    <strong>Needs Exposure:</strong> {ne.name} — {ne.reason}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ fontSize: "12px", padding: "2px 6px", flexShrink: 0 }}
+                    onClick={function () { if (props.onDismissExposure) props.onDismissExposure(ne.exId); }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -403,12 +468,26 @@
                           <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{ex.name}</div>
                           <div className="body-xs">
                             {item.patternLabel}
-                            {item.painSwappedFrom ? " · Joint-friendly swap" : item.coachSwappedReason ? (" · " + item.coachSwappedReason) : ""}
+                            {item.stepDownInfo ? (" · Step-Down (" + item.stepDownInfo.sessionsLeft + " left)") : item.reintroInfo ? " · Re-Introducing" : item.painSwappedFrom ? " · Joint-friendly swap" : item.coachSwappedReason ? (" · " + item.coachSwappedReason) : ""}
                           </div>
                         </div>
                       </div>
-                      <div className="body-xs tabular" style={{ fontWeight: 700, color: "var(--text)", flexShrink: 0 }}>
-                        {targetStr}
+                      <div className="row gap-8" style={{ flexShrink: 0 }}>
+                        <div className="body-xs tabular" style={{ fontWeight: 700, color: "var(--text)" }}>
+                          {targetStr}
+                        </div>
+                        {props.onInspectExercise && (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            className="ex-info-btn ex-info-btn-sm"
+                            data-testid={"today-ex-info-" + idx}
+                            aria-label={"Exercise details for " + ex.name}
+                            onClick={function (e) { e.stopPropagation(); props.onInspectExercise(ex.id, "summary"); }}
+                          >
+                            i
+                          </span>
+                        )}
                       </div>
                     </button>
                     {expanded && (

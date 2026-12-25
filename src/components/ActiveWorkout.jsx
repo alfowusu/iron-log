@@ -297,6 +297,33 @@
       setEditIdx(null);
     }
 
+    function handleAddExercise(newEx) {
+      if (!newEx) return;
+      var newItem = {
+        slotIndex: items.length,
+        pattern: newEx.pattern || "horizontal_push",
+        patternLabel: (PT.PATTERNS && PT.PATTERNS[newEx.pattern]) ? PT.PATTERNS[newEx.pattern].label : (newEx.pattern || "Accessory"),
+        main: false,
+        exercise: newEx,
+        sets: 3,
+        targetWeight: newEx.isBodyweight ? 0 : (newEx.startWeight || 25),
+        targetReps: (newEx.repRange && newEx.repRange[0]) || 10,
+        repRange: newEx.repRange || [8, 12],
+        restSec: newEx.restSec || 75,
+        rirText: "Leave ~2–3 reps in the tank",
+        isCalibration: false,
+        painSwappedFrom: null,
+        coachSwappedReason: null,
+        stepDownInfo: null,
+        reintroInfo: null,
+        loggedSets: []
+      };
+      setItems(function (prev) { return prev.concat([newItem]); });
+      setExIdx(items.length);
+      setOpenSheet(null);
+      setLiveNote("Added " + newEx.name + " to today's session.");
+    }
+
     function applySwap(newEx, noteText) {
       setItems(function (prev) {
         return prev.map(function (it, i) {
@@ -512,15 +539,62 @@
                 </div>
                 <h1 className="h1" style={{ fontSize: "24px" }} data-testid="active-exercise-name">{curEx.name}</h1>
               </div>
-              <button
-                type="button"
-                className="btn-ghost"
-                style={{ fontSize: "12px", padding: "6px 10px", borderRadius: "10px", background: "var(--surface-2)" }}
-                onClick={function () { setShowAnat(function (v) { return !v; }); }}
-              >
-                {showAnat ? "Hide Body" : "Muscles"}
-              </button>
+              <div className="row gap-6" style={{ flexShrink: 0 }}>
+                {props.onInspectExercise && (
+                  <button
+                    type="button"
+                    className="ex-info-btn"
+                    data-testid="active-exercise-info-btn"
+                    aria-label={"Exercise details for " + curEx.name}
+                    onClick={function () { props.onInspectExercise(curEx.id, "summary"); }}
+                  >
+                    i
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ fontSize: "12px", padding: "6px 10px", borderRadius: "10px", background: "var(--surface-2)" }}
+                  onClick={function () { setShowAnat(function (v) { return !v; }); }}
+                >
+                  {showAnat ? "Hide Body" : "Muscles"}
+                </button>
+              </div>
             </div>
+
+            {/* Step-Down or Re-Introduction Coach Note */}
+            {curItem.stepDownInfo && (
+              <div className="coach-note" data-testid="active-stepdown-note" style={{ fontSize: "13px" }}>
+                <strong>Confidence Step-Down ({curItem.stepDownInfo.sessionsLeft} left):</strong> {curItem.stepDownInfo.reason}
+              </div>
+            )}
+            {curItem.reintroInfo && (
+              <div className="coach-note coach-note-green" data-testid="active-reintro-note" style={{ fontSize: "13px" }}>
+                <strong>Re-Introducing {curEx.name}:</strong> {curItem.reintroInfo.reason}
+              </div>
+            )}
+
+            {/* Pinned User Exercise Note (from Exercise Detail -> How To) */}
+            {props.state && props.state.exerciseNotes && props.state.exerciseNotes[curEx.id] && (
+              <div className="pinned-note-card" data-testid="active-pinned-note">
+                <div className="row-between" style={{ marginBottom: "2px" }}>
+                  <span className="eyebrow" style={{ color: "var(--cobalt)", fontSize: "10.5px" }}>Pinned Note</span>
+                  {props.onInspectExercise && (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      style={{ fontSize: "11.5px", padding: "0 4px", color: "var(--cobalt)" }}
+                      onClick={function () { props.onInspectExercise(curEx.id, "howto"); }}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+                <div style={{ fontSize: "13.5px", color: "var(--text)", lineHeight: 1.4, fontWeight: 500 }}>
+                  {props.state.exerciseNotes[curEx.id]}
+                </div>
+              </div>
+            )}
 
             {/* Hevy-Style Front + Back Human Anatomy Muscle Map */}
             {showAnat && (
@@ -777,6 +851,10 @@
               </button>
             </div>
 
+            <button type="button" className="btn-subtle" data-testid="add-exercise-btn" style={{ minHeight: "42px", fontSize: "13.5px" }} onClick={function () { setOpenSheet("add_lib"); }}>
+              + Add Exercise from Library
+            </button>
+
             {/* Exercise Navigation */}
             <div className="row gap-10">
               {exIdx > 0 && (
@@ -870,8 +948,36 @@
                     );
                   })}
                 </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  data-testid="swap-open-full-library"
+                  style={{ minHeight: "44px", fontSize: "13.5px" }}
+                  onClick={function () { setOpenSheet("swap_lib"); }}
+                >
+                  Search All Exercises &amp; Custom Moves
+                </button>
               </div>
             </div>
+          )}
+
+          {/* ── FULL EXERCISE LIBRARY MODAL (SWAP OR ADD) ── */}
+          {(openSheet === "swap_lib" || openSheet === "add_lib") && PT.ExerciseLibraryModal && (
+            <PT.ExerciseLibraryModal
+              state={props.state}
+              mode={openSheet === "swap_lib" ? "swap" : "add"}
+              title={openSheet === "swap_lib" ? ("Swap " + curEx.name) : "Add Exercise"}
+              onInspect={function (id) { if (props.onInspectExercise) props.onInspectExercise(id, "summary"); }}
+              onCreateCustom={function (inp) { return props.onCreateCustomExercise ? props.onCreateCustomExercise(inp) : null; }}
+              onSelect={function (chosen) {
+                if (openSheet === "swap_lib") {
+                  applySwap(chosen, "Swapped to " + chosen.name + ". Target adjusted automatically.");
+                } else {
+                  handleAddExercise(chosen);
+                }
+              }}
+              onClose={function () { setOpenSheet(null); }}
+            />
           )}
 
           {/* ── SOMETHING HURTS SHEET ── */}

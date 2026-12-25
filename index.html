@@ -917,6 +917,195 @@ html[data-theme="dark"] {
   border-radius: 99px;
 }
 
+
+/* ── Exercise Info Button ("i"), Library Rows, Detail Modal, Quick Routines & How-To Animations ── */
+.ex-info-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  border: 1.5px solid var(--cobalt-border);
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.ex-info-btn:active { transform: scale(0.92); }
+.ex-info-btn-sm { width: 25px; height: 25px; font-size: 11.5px; }
+
+.ex-lib-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ex-lib-row.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ex-lib-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--cobalt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ex-lib-row.is-selected .ex-lib-avatar {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+.lib-sticky-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 4px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.pinned-note-card {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
+  border-left: 3.5px solid var(--cobalt);
+}
+
+.step-num-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Quick Routines 2-Column Grid */
+.quick-routines-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.quick-routine-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  min-height: 104px;
+  position: relative;
+  overflow: hidden;
+}
+.quick-routine-card:active { transform: scale(0.97); }
+.quick-routine-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+}
+.qr-accent::before { background: var(--accent-grad); }
+.qr-cobalt::before { background: var(--cobalt-grad); }
+.qr-indigo::before { background: var(--indigo-grad); }
+.qr-green::before  { background: var(--green-grad); }
+.qr-time {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+/* Looping CSS-Animated Athletic Movement SVG (How To Tab) */
+.howto-anim-stage {
+  position: relative;
+  height: 152px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--accent-soft) 0%, var(--cobalt-soft) 100%);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.anim-demo-svg .anim-move-squat .anim-body-part {
+  animation: ptMoveSquat 2.2s ease-in-out infinite;
+  transform-origin: 90px 108px;
+}
+.anim-demo-svg .anim-move-hinge .anim-body-part {
+  animation: ptMoveHinge 2.4s ease-in-out infinite;
+  transform-origin: 78px 66px;
+}
+.anim-demo-svg .anim-press-arms {
+  animation: ptMovePress 2.0s ease-in-out infinite;
+}
+.anim-demo-svg .anim-row-arm {
+  animation: ptMoveRow 2.0s ease-in-out infinite;
+}
+.anim-demo-svg .anim-move-core .anim-body-part {
+  animation: ptMoveCore 2.4s ease-in-out infinite;
+}
+.anim-demo-svg .anim-glow-pulse {
+  animation: ptGlowPulse 2.0s ease-in-out infinite;
+}
+.anim-demo-svg.is-paused * {
+  animation-play-state: paused !important;
+}
+@keyframes ptMoveSquat {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50%      { transform: translateY(11px) scaleY(0.92); }
+}
+@keyframes ptMoveHinge {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(12deg); }
+}
+@keyframes ptMovePress {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-10px); }
+}
+@keyframes ptMoveRow {
+  0%, 100% { transform: translate(0px, 0px); }
+  50%      { transform: translate(5px, -8px); }
+}
+@keyframes ptMoveCore {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes ptGlowPulse {
+  0%, 100% { opacity: 0.72; }
+  50%      { opacity: 1; }
+}
+
   </style>
 </head>
 <body>
@@ -1618,7 +1807,15 @@ html[data-theme="dark"] {
       cardio: [],              // [{ id, date, type, minutes, distance, effort, note }]
       bodyMetrics: [],         // [{ date, weight, waist, chest, hips, arms, thighs }]
       prs: [],                 // [{ date, pattern, exerciseName, weight, reps }]
-      dismissedCoachHints: {}  // { [hintKey]: isoDate }
+      dismissedCoachHints: {}, // { [hintKey]: isoDate }
+      customExercises: {},     // { [customId]: exerciseObj }
+      exerciseNotes: {},       // { [exerciseId]: "pinned user note" }
+      coachingAdaptations: {   // Multi-session struggle step-downs, re-introductions & exposure dismissals
+        stepDowns: {},         // { [origExId]: { origExId, origName, altExId, altName, pattern, sessionsLeft, struggleWeight, createdAt, reason, active } }
+        reintroductions: {},   // { [origExId]: { origExId, origName, pattern, calibratedWeight, prevStruggleWeight, createdAt, reason, active } }
+        dismissedExposure: {}, // { [exId]: isoDate }
+        dismissedStepDowns: {} // { [origExId]: lastWorkoutIdOrCount }
+      }
     };
   }
 
@@ -1945,11 +2142,27 @@ html[data-theme="dark"] {
     }
 
     var exercises = slots.map(function (slot, idx) {
+      var allExs = getAllExercises(state);
       var swapKey = location + ":" + dayKey + ":" + idx;
       var prog = (state.patternProgress && state.patternProgress[slot.pattern]) || {};
       var exId = (state.exerciseSwaps && state.exerciseSwaps[swapKey]) ||
         (location === "home" ? (prog.homeExId || slot.homeId) : slot.gymId);
-      var ex = EXERCISES[exId] || EXERCISES[location === "home" ? slot.homeId : slot.gymId];
+      var ex = allExs[exId] || allExs[location === "home" ? slot.homeId : slot.gymId];
+
+      // Apply multi-session Confidence Step-Down or Smart Re-Introduction
+      var adapt = (state && state.coachingAdaptations) || {};
+      var stepDownInfo = null;
+      var reintroInfo = null;
+      if (adapt.stepDowns && adapt.stepDowns[ex.id] && adapt.stepDowns[ex.id].active) {
+        var sd = adapt.stepDowns[ex.id];
+        var sdAlt = allExs[sd.altExId];
+        if (sdAlt) {
+          stepDownInfo = sd;
+          ex = sdAlt;
+        }
+      } else if (adapt.reintroductions && adapt.reintroductions[ex.id] && adapt.reintroductions[ex.id].active) {
+        reintroInfo = adapt.reintroductions[ex.id];
+      }
 
       // Apply "Tell Coach / Adjust Today" exercise swaps (no jumping / no floor)
       var coachSwappedReason = null;
@@ -2002,6 +2215,9 @@ html[data-theme="dark"] {
         if (isReEntry) mult = Math.min(mult, 0.85);
         if (isGentle) mult = Math.min(mult, 0.9);
         targetWeight = roundWeight(baseW * mult);
+        if (reintroInfo && reintroInfo.calibratedWeight > 0) {
+          targetWeight = reintroInfo.calibratedWeight;
+        }
       }
 
       var targetReps = ex.repRange[0];
@@ -2034,6 +2250,8 @@ html[data-theme="dark"] {
         isCalibration: isCalibration,
         painSwappedFrom: painSwappedFrom,
         coachSwappedReason: coachSwappedReason,
+        stepDownInfo: stepDownInfo,
+        reintroInfo: reintroInfo,
         lastSummary: prog.lastDate
           ? (ex.isBodyweight
               ? ("Last: " + (prog.homeReps || ex.repRange[0]) + (ex.timed ? "s" : " reps"))
@@ -2241,7 +2459,9 @@ html[data-theme="dark"] {
     // 4. Session-driven block progression (NOT calendar autopilot!)
     // Core days (A/B/C) advance the A->B->C sequence and count toward the current block week.
     // Re-entry sessions hold block.week (gentle ease-in) while advancing the day rotation.
-    if (dayKey !== "D") {
+    updateCoachingAdaptationsAfterWorkout(next, record, today, wins);
+
+    if (CORE_ORDER.indexOf(dayKey) !== -1) {
       var curIdx = CORE_ORDER.indexOf(dayKey);
       next.block.nextDayKey = CORE_ORDER[(curIdx + 1) % CORE_ORDER.length];
 
@@ -2362,7 +2582,7 @@ html[data-theme="dark"] {
 
     filtered.forEach(function (w) {
       (w.exercises || []).forEach(function (exRec) {
-        var ex = lib.EXERCISES[exRec.exerciseId];
+        var ex = getAllExercises(state)[exRec.exId || exRec.exerciseId];
         if (!ex) return;
         var setCount = (exRec.sets || []).length;
         if (!setCount) return;
@@ -2486,7 +2706,8 @@ html[data-theme="dark"] {
     { id: "legs",      label: "Legs",      muscles: ["quads", "hamstrings", "glutes", "calves"] }
   ];
 
-  function scoreAxesFromWorkouts(wkts) {
+  function scoreAxesFromWorkouts(wkts, allExs) {
+    allExs = allExs || EXERCISES;
     var raw = { chest: 0, back: 0, shoulders: 0, arms: 0, core: 0, legs: 0 };
     var muscleToAxis = {};
     RADAR_AXES.forEach(function (a) {
@@ -2494,7 +2715,7 @@ html[data-theme="dark"] {
     });
     wkts.forEach(function (w) {
       (w.exercises || []).forEach(function (exRec) {
-        var ex = lib.EXERCISES[exRec.exerciseId];
+        var ex = allExs[exRec.exId || exRec.exerciseId];
         if (!ex) return;
         var sc = (exRec.sets || []).length;
         if (!sc) return;
@@ -2589,7 +2810,8 @@ html[data-theme="dark"] {
     var bestWeight = 0;
     var bestReps = 0;
     var bestE1RM = 0;
-    var ex = lib.EXERCISES[exerciseId];
+    var allExs = getAllExercises(state);
+    var ex = allExs[exerciseId];
     var isBW = ex ? ex.isBodyweight : false;
 
     for (var i = 0; i < workouts.length; i++) {
@@ -2597,7 +2819,8 @@ html[data-theme="dark"] {
       var exs = w.exercises || [];
       for (var j = 0; j < exs.length; j++) {
         var rec = exs[j];
-        if (rec.exerciseId === exerciseId || (!lastMatch && pattern && rec.pattern === pattern && !lib.EXERCISES[rec.exerciseId])) {
+        var recId = rec.exId || rec.exerciseId;
+        if (recId === exerciseId || (!lastMatch && pattern && rec.pattern === pattern && !allExs[recId])) {
           var sets = rec.sets || [];
           if (!sets.length) continue;
           if (!lastMatch || w.date >= lastMatch.date) {
@@ -2672,7 +2895,7 @@ html[data-theme="dark"] {
       totalLogged += sets.length;
       totalTarget += exRec.targetSets || sets.length;
       var hist = getExerciseHistory(stateBefore, exRec.exerciseId, exRec.pattern);
-      var exObj = lib.EXERCISES[exRec.exerciseId];
+      var exObj = getAllExercises(stateBefore)[exRec.exId || exRec.exerciseId];
       var isBW = exObj ? exObj.isBodyweight : false;
       var beatBest = false;
       var topSetLabel = "";
@@ -2792,6 +3015,567 @@ html[data-theme="dark"] {
     return { title: "Coach Tip", body: "Show up, control every rep, and let the progression engine do the math." };
   }
 
+
+  // ── CUSTOM EXERCISES & PINNED NOTES ───────────────────────────────────────
+  function getAllExercises(state) {
+    var merged = {};
+    Object.keys(EXERCISES).forEach(function (k) { merged[k] = EXERCISES[k]; });
+    var custom = (state && state.customExercises) || {};
+    Object.keys(custom).forEach(function (k) { merged[k] = custom[k]; });
+    return merged;
+  }
+
+  function addCustomExercise(state, input) {
+    var next = JSON.parse(JSON.stringify(state));
+    next.customExercises = next.customExercises || {};
+    var name = String((input && input.name) || "").trim();
+    if (!name) throw new Error("Exercise name is required");
+    var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 28);
+    var id = "custom_" + slug + "_" + (Date.now().toString(36).slice(-4));
+    var pattern = (input.pattern && PATTERNS[input.pattern]) ? input.pattern : "horizontal_push";
+    var isBW = !!input.isBodyweight || input.equipment === "Bodyweight";
+    var primary = Array.isArray(input.primaryMuscles) && input.primaryMuscles.length ? input.primaryMuscles : ["chest"];
+    var secondary = Array.isArray(input.secondaryMuscles) ? input.secondaryMuscles : [];
+    var diagramMap = {
+      squat: "squat", hinge: "hinge", horizontal_push: "push", vertical_push: "press",
+      horizontal_pull: "row", vertical_pull: "pull", lunge: "lunge", core: "core", conditioning: "cardio"
+    };
+    var exObj = {
+      id: id,
+      name: name,
+      pattern: pattern,
+      loc: isBW ? "home" : (input.loc || "gym"),
+      equipment: input.equipment || (isBW ? "Bodyweight" : "Dumbbell"),
+      cues: [
+        (input.cue && String(input.cue).trim()) || "Control the lowering phase and move through a smooth, pain-free range.",
+        "Brace your core, breathe steadily, and finish every rep with crisp posture."
+      ],
+      diagram: diagramMap[pattern] || "push",
+      repRange: Array.isArray(input.repRange) && input.repRange.length === 2 ? input.repRange : [8, 12],
+      restSec: Number(input.restSec) || 75,
+      isBodyweight: isBW,
+      startWeight: isBW ? 0 : (Number(input.startWeight) || 25),
+      step: 5,
+      jointLoad: [],
+      compound: true,
+      primaryMuscles: primary,
+      secondaryMuscles: secondary,
+      custom: true
+    };
+    next.customExercises[id] = exObj;
+    return { state: next, exercise: exObj };
+  }
+
+  function saveExerciseNote(state, exerciseId, noteText) {
+    var next = JSON.parse(JSON.stringify(state));
+    next.exerciseNotes = next.exerciseNotes || {};
+    var clean = String(noteText || "").trim();
+    if (clean) next.exerciseNotes[exerciseId] = clean;
+    else delete next.exerciseNotes[exerciseId];
+    return next;
+  }
+
+  // ── MULTI-SESSION STRUGGLE DETECTION, STEP-DOWN & SMART RE-INTRODUCTION ──
+  function ensureAdaptations(st) {
+    st.coachingAdaptations = st.coachingAdaptations || {};
+    st.coachingAdaptations.stepDowns = st.coachingAdaptations.stepDowns || {};
+    st.coachingAdaptations.reintroductions = st.coachingAdaptations.reintroductions || {};
+    st.coachingAdaptations.dismissedExposure = st.coachingAdaptations.dismissedExposure || {};
+    st.coachingAdaptations.dismissedStepDowns = st.coachingAdaptations.dismissedStepDowns || {};
+    return st.coachingAdaptations;
+  }
+
+  function isStruggleSession(rec, ex) {
+    var sets = (rec && rec.sets ? rec.sets : []).filter(function (s) { return s.done !== false; });
+    if (!sets.length) return false;
+    var minRep = (ex && ex.repRange && ex.repRange[0]) ? ex.repRange[0] : 8;
+    var anyMissed = sets.some(function (s) { return s.effort === "missed"; });
+    if (anyMissed) return true;
+    var hardCount = sets.filter(function (s) { return s.effort === "hard" || s.effort === "missed"; }).length;
+    var missedRepTarget = sets.some(function (s) { return s.effort === "hard" && (Number(s.reps) || 0) < minRep; });
+    return missedRepTarget || hardCount >= Math.ceil(sets.length / 2);
+  }
+
+  function findStepDownAlternative(origEx, location, allExs) {
+    if (!origEx) return null;
+    allExs = allExs || EXERCISES;
+    var loc = location || origEx.loc || "gym";
+    var candidates = Object.keys(allExs).map(function (k) { return allExs[k]; }).filter(function (e) {
+      return e.id !== origEx.id && e.pattern === origEx.pattern && !e.timedMinutes;
+    });
+    if (!candidates.length) return null;
+    // Prefer same location, machine/supported/accessible equipment, or lower startWeight
+    candidates.sort(function (a, b) {
+      var locA = a.loc === loc ? 0 : 1;
+      var locB = b.loc === loc ? 0 : 1;
+      if (locA !== locB) return locA - locB;
+      var accA = (a.equipment === "Machine" || a.equipment === "Cable" || a.equipment === "Dumbbell + Bench" || a.isBodyweight) ? 0 : 1;
+      var accB = (b.equipment === "Machine" || b.equipment === "Cable" || b.equipment === "Dumbbell + Bench" || b.isBodyweight) ? 0 : 1;
+      if (accA !== accB) return accA - accB;
+      return (a.startWeight || 0) - (b.startWeight || 0);
+    });
+    return candidates[0];
+  }
+
+  function getExerciseSessionsChronological(state, exerciseId) {
+    var workouts = (state && state.workouts) ? state.workouts : [];
+    var out = [];
+    for (var i = 0; i < workouts.length; i++) {
+      var w = workouts[i];
+      var exs = w.exercises || [];
+      for (var j = 0; j < exs.length; j++) {
+        var rec = exs[j];
+        var recId = rec.exId || rec.exerciseId;
+        if (recId === exerciseId) {
+          out.push({ workout: w, rec: rec });
+        }
+      }
+    }
+    out.sort(function (a, b) { return String(a.workout.date || "").localeCompare(String(b.workout.date || "")); });
+    return out;
+  }
+
+  function updateCoachingAdaptationsAfterWorkout(next, record, today, wins) {
+    var adapt = ensureAdaptations(next);
+    var allExs = getAllExercises(next);
+    var loggedIds = {};
+    (record.exercises || []).forEach(function (rec) {
+      var id = rec.exId || rec.exerciseId;
+      if (id) loggedIds[id] = rec;
+    });
+
+    // 1. Advance active step-downs if the user completed a solid session on the alternative
+    Object.keys(adapt.stepDowns).forEach(function (origId) {
+      var sd = adapt.stepDowns[origId];
+      if (!sd || !sd.active) return;
+      var altRec = loggedIds[sd.altExId];
+      if (!altRec) return;
+      var altEx = allExs[sd.altExId];
+      if (!isStruggleSession(altRec, altEx)) {
+        sd.sessionsLeft = Math.max(0, (sd.sessionsLeft || 2) - 1);
+        sd.lastProgressDate = today;
+        if (sd.sessionsLeft <= 0) {
+          delete adapt.stepDowns[origId];
+          var origEx = allExs[origId];
+          var calW = sd.struggleWeight > 0 ? roundWeight(sd.struggleWeight * 0.9) : 0;
+          adapt.reintroductions[origId] = {
+            origExId: origId,
+            origName: (origEx && origEx.name) || sd.origName,
+            pattern: sd.pattern,
+            calibratedWeight: calW,
+            prevStruggleWeight: sd.struggleWeight || 0,
+            createdAt: today,
+            active: true,
+            reason: "You nailed 2 smooth sessions on " + sd.altName + "—re-introducing " + ((origEx && origEx.name) || sd.origName) + (calW > 0 ? (" at " + calW + " lb (~10% lighter)") : " at a comfortable pace") + " to lock in clean reps."
+          };
+          if (wins) wins.push("Ready to re-introduce " + ((origEx && origEx.name) || sd.origName) + " next session!");
+        }
+      }
+    });
+
+    // 2. Complete active re-introductions if the user performed the original exercise solidly
+    Object.keys(adapt.reintroductions).forEach(function (origId) {
+      var re = adapt.reintroductions[origId];
+      if (!re || !re.active) return;
+      var origRec = loggedIds[origId];
+      if (!origRec) return;
+      var origEx = allExs[origId];
+      if (!isStruggleSession(origRec, origEx)) {
+        delete adapt.reintroductions[origId];
+        if (wins) wins.push("Smooth comeback on " + ((origEx && origEx.name) || re.origName) + "!");
+      }
+    });
+
+    // 3. Detect new 2-session struggle streaks on exercises logged in this workout
+    Object.keys(loggedIds).forEach(function (exId) {
+      if (adapt.stepDowns[exId] && adapt.stepDowns[exId].active) return;
+      var origEx = allExs[exId];
+      if (!origEx || origEx.timedMinutes) return;
+
+      var history = getExerciseSessionsChronological(next, exId);
+      if (history.length < 2) return;
+      // Don't re-trigger if user explicitly kept original for this exact history length
+      if (adapt.dismissedStepDowns[exId] && adapt.dismissedStepDowns[exId] >= history.length) return;
+
+      var lastTwo = history.slice(-2);
+      if (isStruggleSession(lastTwo[0].rec, origEx) && isStruggleSession(lastTwo[1].rec, origEx)) {
+        var alt = findStepDownAlternative(origEx, record.location || origEx.loc, allExs);
+        if (!alt) return;
+        // Calculate struggle weight from the most recent struggle session
+        var recentSets = (lastTwo[1].rec.sets || []).filter(function (s) { return s.done !== false; });
+        var struggleW = recentSets.reduce(function (m, s) { return Math.max(m, Number(s.weight) || 0); }, 0);
+        if (!struggleW && !origEx.isBodyweight) struggleW = origEx.startWeight || 25;
+
+        // If this was a re-introduction that struggled again, clear re-intro and step back down
+        if (adapt.reintroductions[exId]) delete adapt.reintroductions[exId];
+
+        adapt.stepDowns[exId] = {
+          origExId: exId,
+          origName: origEx.name,
+          altExId: alt.id,
+          altName: alt.name,
+          pattern: origEx.pattern,
+          sessionsLeft: 2,
+          struggleWeight: struggleW,
+          createdAt: today,
+          active: true,
+          reason: "You've had to grind on " + origEx.name + " two sessions in a row—stepping to " + alt.name + " for 2 sessions to build smooth reps, then we'll bring it back at a comfortable weight."
+        };
+      }
+    });
+  }
+
+  function getCoachingIntelligence(state, todayISO) {
+    var today = todayISO || localISO();
+    var adapt = (state && state.coachingAdaptations) || {};
+    var allExs = getAllExercises(state);
+    var loc = (state && state.profile && state.profile.defaultLocation) || "gym";
+
+    var stepDowns = Object.keys(adapt.stepDowns || {}).map(function (k) { return adapt.stepDowns[k]; })
+      .filter(function (sd) { return sd && sd.active; });
+
+    var reintroductions = Object.keys(adapt.reintroductions || {}).map(function (k) { return adapt.reintroductions[k]; })
+      .filter(function (r) { return r && r.active; });
+
+    // Detect core exercises/patterns needing more exposure (14+ days unperformed or swapped away)
+    var needsExposure = [];
+    var workouts = (state && state.workouts) || [];
+    if (workouts.length > 0) {
+      // Build last-performed map by exId and by pattern
+      var lastExDate = {};
+      var lastPatDate = {};
+      workouts.forEach(function (w) {
+        (w.exercises || []).forEach(function (rec) {
+          var id = rec.exId || rec.exerciseId;
+          if (id && (!lastExDate[id] || w.date > lastExDate[id])) lastExDate[id] = w.date;
+          if (rec.pattern && (!lastPatDate[rec.pattern] || w.date > lastPatDate[rec.pattern])) lastPatDate[rec.pattern] = w.date;
+        });
+      });
+
+      // Check core slots from Days A, B, C for user's default location
+      var seenCore = {};
+      var swaps = (state && state.exerciseSwaps) || {};
+      var dismissed = adapt.dismissedExposure || {};
+      ["A", "B", "C"].forEach(function (dk) {
+        var day = PROGRAM_DAYS[dk];
+        (day.slots || []).forEach(function (slot, idx) {
+          if (slot.pattern === "conditioning") return;
+          var coreId = loc === "home" ? slot.homeId : slot.gymId;
+          if (seenCore[coreId]) return;
+          seenCore[coreId] = true;
+          if (dismissed[coreId]) return;
+          if (adapt.stepDowns && adapt.stepDowns[coreId] && adapt.stepDowns[coreId].active) return;
+
+          var ex = allExs[coreId];
+          if (!ex) return;
+          var swapKey = loc + ":" + dk + ":" + idx;
+          var wasSwappedAway = !!(swaps[swapKey] && swaps[swapKey] !== coreId);
+          var lastDate = lastExDate[coreId] || null;
+          var daysAgo = lastDate ? daysBetween(lastDate, today) : null;
+
+          // Also check earliest workout date so we don't nag brand-new users on day 1
+          var earliest = workouts.reduce(function (m, w) { return (!m || w.date < m) ? w.date : m; }, null);
+          var accountSpanDays = earliest ? daysBetween(earliest, today) : 0;
+
+          if (wasSwappedAway && (!lastDate || daysAgo >= 14)) {
+            needsExposure.push({
+              exId: coreId,
+              name: ex.name,
+              pattern: slot.pattern,
+              patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+              daysSince: daysAgo,
+              reason: "Swapped away from your " + day.shortTitle + " plan — consider bringing " + ex.name + " back for a light exposure set soon."
+            });
+          } else if (lastDate && daysAgo >= 14) {
+            needsExposure.push({
+              exId: coreId,
+              name: ex.name,
+              pattern: slot.pattern,
+              patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+              daysSince: daysAgo,
+              reason: "Not trained in " + daysAgo + " days — next " + day.shortTitle + " is a great chance to get fresh exposure on " + ex.name + "."
+            });
+          } else if (!lastDate && accountSpanDays >= 14) {
+            needsExposure.push({
+              exId: coreId,
+              name: ex.name,
+              pattern: slot.pattern,
+              patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+              daysSince: accountSpanDays,
+              reason: "Hasn't been logged yet across your last " + accountSpanDays + " days — worth rotating in for balanced " + (PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].short.toLowerCase() : "pattern") + " development."
+            });
+          }
+        });
+      });
+    }
+
+    return {
+      stepDowns: stepDowns,
+      reintroductions: reintroductions,
+      needsExposure: needsExposure.slice(0, 4)
+    };
+  }
+
+  function keepOriginalExercise(state, origExId) {
+    var next = JSON.parse(JSON.stringify(state));
+    var adapt = ensureAdaptations(next);
+    var hist = getExerciseSessionsChronological(next, origExId);
+    delete adapt.stepDowns[origExId];
+    adapt.dismissedStepDowns[origExId] = hist.length;
+    return next;
+  }
+
+  function dismissReintroduction(state, origExId) {
+    var next = JSON.parse(JSON.stringify(state));
+    var adapt = ensureAdaptations(next);
+    delete adapt.reintroductions[origExId];
+    return next;
+  }
+
+  function dismissExposureHint(state, exId, todayISO) {
+    var next = JSON.parse(JSON.stringify(state));
+    var adapt = ensureAdaptations(next);
+    adapt.dismissedExposure[exId] = todayISO || localISO();
+    return next;
+  }
+
+  // ── EXERCISE DETAIL METRICS & HISTORY (HEVY-STYLE DEEP DIVE) ─────────────
+  function getExerciseDetailData(state, exerciseId) {
+    var allExs = getAllExercises(state);
+    var ex = allExs[exerciseId] || null;
+    var isBW = ex ? !!ex.isBodyweight : false;
+    var sessions = getExerciseSessionsChronological(state, exerciseId);
+
+    var points = [];
+    var historyFeed = [];
+    var prs = {
+      heaviestWeight: { value: 0, date: null },
+      bestE1RM: { value: 0, date: null },
+      bestSetVolume: { value: 0, date: null },
+      maxReps: { value: 0, date: null },
+      totalRepsBest: { value: 0, date: null }
+    };
+
+    sessions.forEach(function (entry) {
+      var w = entry.workout;
+      var rec = entry.rec;
+      var sets = (rec.sets || []).filter(function (s) { return s.done !== false; });
+      if (!sets.length) return;
+
+      var heaviest = 0;
+      var est1RM = 0;
+      var bestSetVol = 0;
+      var maxReps = 0;
+      var totalReps = 0;
+      var totalVol = 0;
+
+      sets.forEach(function (s) {
+        var wt = Number(s.weight) || 0;
+        var rp = Number(s.reps) || 0;
+        var e1 = wt > 0 ? Math.round(wt * (1 + rp / 30)) : 0;
+        var vol = wt * rp;
+        if (wt > heaviest) heaviest = wt;
+        if (e1 > est1RM) est1RM = e1;
+        if (vol > bestSetVol) bestSetVol = vol;
+        if (rp > maxReps) maxReps = rp;
+        totalReps += rp;
+        totalVol += vol;
+      });
+
+      if (heaviest > prs.heaviestWeight.value) prs.heaviestWeight = { value: heaviest, date: w.date };
+      if (est1RM > prs.bestE1RM.value) prs.bestE1RM = { value: est1RM, date: w.date };
+      if (bestSetVol > prs.bestSetVolume.value) prs.bestSetVolume = { value: bestSetVol, date: w.date };
+      if (maxReps > prs.maxReps.value) prs.maxReps = { value: maxReps, date: w.date };
+      if (totalReps > prs.totalRepsBest.value) prs.totalRepsBest = { value: totalReps, date: w.date };
+
+      var dayTitle = (w.dayKey && PROGRAM_DAYS[w.dayKey]) ? PROGRAM_DAYS[w.dayKey].title : (w.routineTitle || "Quick Routine");
+
+      points.push({
+        date: w.date,
+        heaviestWeight: heaviest,
+        est1RM: est1RM,
+        bestSetVolume: bestSetVol,
+        maxReps: maxReps,
+        totalReps: totalReps,
+        totalVolume: totalVol,
+        setsCount: sets.length
+      });
+
+      historyFeed.push({
+        workoutId: w.id,
+        date: w.date,
+        dayKey: w.dayKey,
+        title: dayTitle,
+        location: w.location || "gym",
+        sets: sets
+      });
+    });
+
+    historyFeed.reverse(); // newest first for History tab
+
+    return {
+      exercise: ex,
+      isBodyweight: isBW,
+      totalSessions: points.length,
+      points: points,
+      history: historyFeed,
+      prs: prs
+    };
+  }
+
+  // ── QUICK ROUTINES (ON-DEMAND FOCUSED SESSIONS WITHOUT DISTURBING BLOCK) ──
+  var QUICK_ROUTINES = [
+    {
+      id: "at_home",
+      title: "At Home",
+      subtitle: "No-equipment full body",
+      estMin: 28,
+      location: "home",
+      color: "accent",
+      slots: [
+        { pattern: "squat",           exId: "home_bw_squat",       sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "home_pushup",         sets: 3, main: true },
+        { pattern: "hinge",           exId: "home_glute_bridge",   sets: 3, main: true },
+        { pattern: "core",            exId: "home_dead_bug",       sets: 2, main: false }
+      ]
+    },
+    {
+      id: "gym",
+      title: "Gym",
+      subtitle: "Classic 4-move strength",
+      estMin: 38,
+      location: "gym",
+      color: "cobalt",
+      slots: [
+        { pattern: "squat",           exId: "gym_goblet_squat",    sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "gym_db_bench",        sets: 3, main: true },
+        { pattern: "vertical_pull",   exId: "gym_lat_pulldown",    sets: 3, main: true },
+        { pattern: "core",            exId: "gym_pallof_press",    sets: 2, main: false }
+      ]
+    },
+    {
+      id: "dumbbells",
+      title: "Dumbbells Only",
+      subtitle: "Full-body DB flow",
+      estMin: 32,
+      location: "gym",
+      color: "indigo",
+      slots: [
+        { pattern: "squat",           exId: "gym_goblet_squat",    sets: 3, main: true },
+        { pattern: "hinge",           exId: "gym_db_rdl",          sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "gym_incline_db_press",sets: 3, main: true },
+        { pattern: "horizontal_pull", exId: "gym_db_row",          sets: 3, main: true }
+      ]
+    },
+    {
+      id: "bodyweight",
+      title: "Bodyweight",
+      subtitle: "Calisthenics & core",
+      estMin: 25,
+      location: "home",
+      color: "green",
+      slots: [
+        { pattern: "lunge",           exId: "home_reverse_lunge",  sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "home_pushup",         sets: 3, main: true },
+        { pattern: "vertical_push",   exId: "home_pike_pushup",    sets: 2, main: true },
+        { pattern: "core",            exId: "home_plank",          sets: 2, main: false }
+      ]
+    },
+    {
+      id: "cardio_hiit",
+      title: "Cardio & HIIT",
+      subtitle: "Conditioning & sweat",
+      estMin: 22,
+      location: "home",
+      color: "accent",
+      slots: [
+        { pattern: "conditioning",    exId: "home_emom_cardio",    sets: 1, main: true },
+        { pattern: "lunge",           exId: "home_march_hold",     sets: 2, main: false },
+        { pattern: "core",            exId: "home_side_plank",     sets: 2, main: false }
+      ]
+    },
+    {
+      id: "travel_express",
+      title: "Travel / Express",
+      subtitle: "Fast 20m hotel session",
+      estMin: 20,
+      location: "home",
+      color: "cobalt",
+      slots: [
+        { pattern: "squat",           exId: "home_bw_squat",       sets: 2, main: true },
+        { pattern: "horizontal_push", exId: "home_incline_pushup", sets: 2, main: true },
+        { pattern: "horizontal_pull", exId: "home_prone_ytw",      sets: 2, main: true }
+      ]
+    }
+  ];
+
+  function buildQuickRoutinePlan(state, routineId, opts) {
+    opts = opts || {};
+    var routine = QUICK_ROUTINES.find(function (r) { return r.id === routineId; }) || QUICK_ROUTINES[0];
+    var allExs = getAllExercises(state);
+    var block = (state && state.block) || { number: 1, week: 1 };
+    var weekMeta = MESOCYCLE_WEEKS[Math.max(0, Math.min(5, (block.week || 1) - 1))];
+    var loc = opts.location || routine.location;
+
+    var exercises = routine.slots.map(function (slot, idx) {
+      var ex = allExs[slot.exId] || EXERCISES.home_bw_squat;
+      var prog = (state && state.patternProgress && state.patternProgress[slot.pattern]) || {};
+      var targetWeight = ex.isBodyweight ? 0 : roundWeight(prog.gymWeight || ex.startWeight || 25);
+      var targetReps = ex.isBodyweight ? (prog.homeReps || ex.repRange[0]) : (prog.gymReps || ex.repRange[0]);
+      targetReps = Math.max(ex.repRange[0], Math.min(ex.repRange[1], targetReps));
+
+      return {
+        slotIndex: idx,
+        pattern: slot.pattern,
+        patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+        main: !!slot.main,
+        exercise: ex,
+        sets: slot.sets,
+        targetWeight: targetWeight,
+        targetReps: targetReps,
+        repRange: ex.repRange,
+        restSec: ex.restSec,
+        rirText: "Leave ~2–3 reps in the tank",
+        isCalibration: !prog.calibrated && !ex.timedMinutes,
+        painSwappedFrom: null,
+        coachSwappedReason: null,
+        stepDownInfo: null,
+        reintroInfo: null,
+        lastSummary: prog.lastDate
+          ? (ex.isBodyweight ? ("Last: " + targetReps + " reps") : ("Last: " + targetWeight + " lb × " + targetReps))
+          : "Quick routine — smooth, controlled reps"
+      };
+    });
+
+    return {
+      dayKey: "Q",
+      routineId: routine.id,
+      isQuickRoutine: true,
+      dayDef: {
+        key: "Q",
+        shortTitle: routine.title,
+        title: routine.title + " Routine",
+        subtitle: routine.subtitle,
+        estMin: routine.estMin,
+        coreSession: false,
+        why: "On-demand focused routine—counts toward your muscle heatmap, volume, and consistency without changing your 6-week block order."
+      },
+      location: loc,
+      readiness: "normal",
+      blockNumber: block.number,
+      blockWeek: block.week,
+      weekMeta: weekMeta,
+      isReEntry: false,
+      daysSinceLast: null,
+      estMin: routine.estMin,
+      briefingNote: "Quick Routine (" + routine.title + "): focused, standalone session that keeps your 6-week block right where you left it.",
+      coachAdjustmentSummary: null,
+      warmups: (WARMUPS.A || []).slice(0, 2),
+      exercises: exercises,
+      cooldowns: (COOLDOWNS.A || []).slice(0, 2)
+    };
+  }
+
   PT.MESOCYCLE_WEEKS = MESOCYCLE_WEEKS;
   PT.PROGRAM_DAYS = PROGRAM_DAYS;
   PT.localISO = localISO;
@@ -2818,6 +3602,18 @@ html[data-theme="dark"] {
   PT.parseCoachNote = parseCoachNote;
   PT.computeMuscleRadar = computeMuscleRadar;
   PT.getLast7DaysActivity = getLast7DaysActivity;
+  PT.getAllExercises = getAllExercises;
+  PT.addCustomExercise = addCustomExercise;
+  PT.saveExerciseNote = saveExerciseNote;
+  PT.isStruggleSession = isStruggleSession;
+  PT.findStepDownAlternative = findStepDownAlternative;
+  PT.getCoachingIntelligence = getCoachingIntelligence;
+  PT.keepOriginalExercise = keepOriginalExercise;
+  PT.dismissReintroduction = dismissReintroduction;
+  PT.dismissExposureHint = dismissExposureHint;
+  PT.getExerciseDetailData = getExerciseDetailData;
+  PT.QUICK_ROUTINES = QUICK_ROUTINES;
+  PT.buildQuickRoutinePlan = buildQuickRoutinePlan;
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -2846,7 +3642,19 @@ html[data-theme="dark"] {
       answerCoachQuestion: answerCoachQuestion,
       parseCoachNote: parseCoachNote,
       computeMuscleRadar: computeMuscleRadar,
-      getLast7DaysActivity: getLast7DaysActivity
+      getLast7DaysActivity: getLast7DaysActivity,
+      getAllExercises: getAllExercises,
+      addCustomExercise: addCustomExercise,
+      saveExerciseNote: saveExerciseNote,
+      isStruggleSession: isStruggleSession,
+      findStepDownAlternative: findStepDownAlternative,
+      getCoachingIntelligence: getCoachingIntelligence,
+      keepOriginalExercise: keepOriginalExercise,
+      dismissReintroduction: dismissReintroduction,
+      dismissExposureHint: dismissExposureHint,
+      getExerciseDetailData: getExerciseDetailData,
+      QUICK_ROUTINES: QUICK_ROUTINES,
+      buildQuickRoutinePlan: buildQuickRoutinePlan
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);
@@ -3011,6 +3819,13 @@ html[data-theme="dark"] {
     if (!ls) return progLib.createDefaultState();
     var existing = safeParse(ls.getItem(STORAGE_KEY), null);
     if (existing && existing.version === 2) {
+      existing.customExercises = existing.customExercises || {};
+      existing.exerciseNotes = existing.exerciseNotes || {};
+      existing.coachingAdaptations = existing.coachingAdaptations || { stepDowns: {}, reintroductions: {}, dismissedExposure: {}, dismissedStepDowns: {} };
+      existing.coachingAdaptations.stepDowns = existing.coachingAdaptations.stepDowns || {};
+      existing.coachingAdaptations.reintroductions = existing.coachingAdaptations.reintroductions || {};
+      existing.coachingAdaptations.dismissedExposure = existing.coachingAdaptations.dismissedExposure || {};
+      existing.coachingAdaptations.dismissedStepDowns = existing.coachingAdaptations.dismissedStepDowns || {};
       return existing;
     }
     var migrated = migrateLegacyData(ls);
@@ -4452,6 +5267,1543 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
   PT.playRestChime = playRestChime;
 })(typeof window !== "undefined" ? window : globalThis);
 
+/* components/ExerciseDetailModal.jsx */
+(function (root) {
+  var PT = root.PT = root.PT || {};
+  function AnimatedMovementDemo(props) {
+    var type = props.type || "squat";
+    var paused = !!props.paused;
+    var animClass = "anim-demo-svg" + (paused ? " is-paused" : "");
+    var body = "var(--text)";
+    var accent = "#FF5A1F";
+    var cobalt = "#2563EB";
+    var emerald = "#059669";
+    var scenes = {
+      squat: React.createElement("g", {
+        className: "anim-move-squat"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "112",
+        rx: "46",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("g", {
+        className: "anim-body-part"
+      }, React.createElement("circle", {
+        cx: "90",
+        cy: "24",
+        r: "10",
+        fill: body
+      }), React.createElement("path", {
+        d: "M90 36 L90 66",
+        stroke: body,
+        strokeWidth: "9",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M90 66 L66 84 L74 108",
+        stroke: accent,
+        strokeWidth: "8.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("path", {
+        d: "M90 66 L114 84 L106 108",
+        stroke: accent,
+        strokeWidth: "8.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("path", {
+        d: "M90 42 L70 52 L84 56",
+        stroke: cobalt,
+        strokeWidth: "6.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("path", {
+        d: "M90 42 L110 52 L96 56",
+        stroke: cobalt,
+        strokeWidth: "6.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("rect", {
+        x: "81",
+        y: "48",
+        width: "18",
+        height: "12",
+        rx: "4",
+        fill: accent,
+        className: "anim-glow-pulse"
+      }))),
+      hinge: React.createElement("g", {
+        className: "anim-move-hinge"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "112",
+        rx: "46",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("g", {
+        className: "anim-body-part"
+      }, React.createElement("circle", {
+        cx: "122",
+        cy: "36",
+        r: "10",
+        fill: body
+      }), React.createElement("path", {
+        d: "M114 44 L76 62",
+        stroke: body,
+        strokeWidth: "9",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M76 62 L80 108",
+        stroke: accent,
+        strokeWidth: "8.5",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M76 62 L96 108",
+        stroke: accent,
+        strokeWidth: "8.5",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M106 49 L102 88",
+        stroke: cobalt,
+        strokeWidth: "6.5",
+        strokeLinecap: "round"
+      }), React.createElement("rect", {
+        x: "92",
+        y: "86",
+        width: "20",
+        height: "9",
+        rx: "3.5",
+        fill: accent,
+        className: "anim-glow-pulse"
+      }))),
+      push: React.createElement("g", {
+        className: "anim-move-press"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "112",
+        rx: "54",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("rect", {
+        x: "38",
+        y: "86",
+        width: "104",
+        height: "10",
+        rx: "5",
+        fill: "var(--surface-3)"
+      }), React.createElement("circle", {
+        cx: "132",
+        cy: "74",
+        r: "9",
+        fill: body
+      }), React.createElement("path", {
+        d: "M52 78 L122 78",
+        stroke: body,
+        strokeWidth: "9",
+        strokeLinecap: "round"
+      }), React.createElement("g", {
+        className: "anim-press-arms"
+      }, React.createElement("path", {
+        d: "M106 76 L106 38",
+        stroke: accent,
+        strokeWidth: "7.5",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M84 76 L84 38",
+        stroke: accent,
+        strokeWidth: "7.5",
+        strokeLinecap: "round"
+      }), React.createElement("rect", {
+        x: "72",
+        y: "30",
+        width: "46",
+        height: "9",
+        rx: "4",
+        fill: cobalt,
+        className: "anim-glow-pulse"
+      }))),
+      press: React.createElement("g", {
+        className: "anim-move-press"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "112",
+        rx: "40",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("circle", {
+        cx: "90",
+        cy: "40",
+        r: "9.5",
+        fill: body
+      }), React.createElement("path", {
+        d: "M90 52 L90 80 L76 108 M90 80 L104 108",
+        stroke: body,
+        strokeWidth: "8.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("g", {
+        className: "anim-press-arms"
+      }, React.createElement("path", {
+        d: "M76 56 L66 26 M104 56 L114 26",
+        stroke: accent,
+        strokeWidth: "7",
+        strokeLinecap: "round"
+      }), React.createElement("rect", {
+        x: "56",
+        y: "18",
+        width: "20",
+        height: "8",
+        rx: "3.5",
+        fill: cobalt,
+        className: "anim-glow-pulse"
+      }), React.createElement("rect", {
+        x: "104",
+        y: "18",
+        width: "20",
+        height: "8",
+        rx: "3.5",
+        fill: cobalt,
+        className: "anim-glow-pulse"
+      }))),
+      row: React.createElement("g", {
+        className: "anim-move-row"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "112",
+        rx: "48",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("circle", {
+        cx: "122",
+        cy: "42",
+        r: "9.5",
+        fill: body
+      }), React.createElement("path", {
+        d: "M114 50 L74 68 L70 108 M74 68 L94 108",
+        stroke: body,
+        strokeWidth: "8.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("g", {
+        className: "anim-row-arm"
+      }, React.createElement("path", {
+        d: "M104 54 L94 82 L114 70",
+        stroke: accent,
+        strokeWidth: "7.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("rect", {
+        x: "106",
+        y: "68",
+        width: "18",
+        height: "9",
+        rx: "3.5",
+        fill: cobalt,
+        className: "anim-glow-pulse"
+      }))),
+      pull: React.createElement("g", {
+        className: "anim-move-row"
+      }, React.createElement("rect", {
+        x: "36",
+        y: "16",
+        width: "108",
+        height: "7",
+        rx: "3.5",
+        fill: cobalt
+      }), React.createElement("g", {
+        className: "anim-body-part"
+      }, React.createElement("circle", {
+        cx: "90",
+        cy: "52",
+        r: "9.5",
+        fill: body
+      }), React.createElement("path", {
+        d: "M90 64 L90 96",
+        stroke: body,
+        strokeWidth: "8.5",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M90 66 L64 42 L68 22 M90 66 L116 42 L112 22",
+        stroke: accent,
+        strokeWidth: "7",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }))),
+      lunge: React.createElement("g", {
+        className: "anim-move-squat"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "112",
+        rx: "52",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("g", {
+        className: "anim-body-part"
+      }, React.createElement("circle", {
+        cx: "90",
+        cy: "24",
+        r: "9.5",
+        fill: body
+      }), React.createElement("path", {
+        d: "M90 36 L90 68",
+        stroke: body,
+        strokeWidth: "8.5",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M90 68 L116 80 L116 108",
+        stroke: accent,
+        strokeWidth: "8",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("path", {
+        d: "M90 68 L62 84 L54 106",
+        stroke: cobalt,
+        strokeWidth: "8",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }))),
+      core: React.createElement("g", {
+        className: "anim-move-core"
+      }, React.createElement("ellipse", {
+        cx: "90",
+        cy: "108",
+        rx: "60",
+        ry: "7",
+        fill: "var(--surface-3)",
+        opacity: "0.7"
+      }), React.createElement("g", {
+        className: "anim-body-part"
+      }, React.createElement("circle", {
+        cx: "132",
+        cy: "72",
+        r: "9",
+        fill: body
+      }), React.createElement("path", {
+        d: "M122 76 L44 92",
+        stroke: body,
+        strokeWidth: "9.5",
+        strokeLinecap: "round"
+      }), React.createElement("path", {
+        d: "M114 78 L114 104 L132 104",
+        stroke: emerald,
+        strokeWidth: "7.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), React.createElement("ellipse", {
+        cx: "86",
+        cy: "84",
+        rx: "18",
+        ry: "6",
+        fill: accent,
+        opacity: "0.75",
+        className: "anim-glow-pulse"
+      }))),
+      cardio: React.createElement("g", null, React.createElement("path", {
+        d: "M20 68 L50 68 L66 32 L86 96 L106 46 L120 68 L160 68",
+        stroke: emerald,
+        strokeWidth: "6",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        className: "anim-cardio-line"
+      }), React.createElement("circle", {
+        cx: "86",
+        cy: "96",
+        r: "6",
+        fill: accent,
+        className: "anim-glow-pulse"
+      }))
+    };
+    return React.createElement("div", {
+      className: "howto-anim-stage"
+    }, React.createElement("svg", {
+      className: animClass,
+      width: "180",
+      height: "126",
+      viewBox: "0 0 180 126",
+      fill: "none",
+      "aria-hidden": "true"
+    }, scenes[type] || scenes.squat), React.createElement("button", {
+      type: "button",
+      className: "pill",
+      "data-testid": "howto-anim-toggle",
+      style: {
+        minHeight: "32px",
+        padding: "4px 12px",
+        fontSize: "12px",
+        position: "absolute",
+        top: "10px",
+        right: "10px",
+        background: "var(--surface)"
+      },
+      onClick: props.onTogglePause
+    }, paused ? "Play" : "Pause"));
+  }
+  function ScrubbableProgressChart(props) {
+    var points = props.points || [];
+    var metric = props.metric;
+    var unit = props.unit;
+    var activeIdxState = React.useState(null);
+    var activeIdx = activeIdxState[0],
+      setActiveIdx = activeIdxState[1];
+    var svgRef = React.useRef(null);
+    if (!points.length) {
+      return React.createElement("div", {
+        className: "card",
+        style: {
+          padding: "20px",
+          textAlign: "center",
+          background: "var(--surface-2)",
+          boxShadow: "none"
+        }
+      }, React.createElement("div", {
+        style: {
+          fontSize: "14px",
+          fontWeight: 700,
+          color: "var(--text)"
+        }
+      }, "No sessions logged yet"), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginTop: "4px"
+        }
+      }, "Complete your first session on this move to unlock your scrubbable progress curve and PR tracking."));
+    }
+    var values = points.map(function (p) {
+      return Number(p[metric]) || 0;
+    });
+    var minV = Math.min.apply(null, values);
+    var maxV = Math.max.apply(null, values);
+    var padV = maxV === minV ? Math.max(5, Math.round(maxV * 0.15) || 5) : (maxV - minV) * 0.18;
+    var yMin = Math.max(0, minV - padV);
+    var yMax = maxV + padV;
+    var W = 320,
+      H = 152,
+      padL = 38,
+      padR = 14,
+      padT = 16,
+      padB = 26;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var coords = points.map(function (p, i) {
+      var x = points.length === 1 ? padL + plotW / 2 : padL + i / (points.length - 1) * plotW;
+      var v = Number(p[metric]) || 0;
+      var y = padT + (1 - (v - yMin) / Math.max(1, yMax - yMin)) * plotH;
+      return {
+        x: x,
+        y: y,
+        v: v,
+        date: p.date
+      };
+    });
+    var linePath = coords.map(function (c, i) {
+      return (i === 0 ? "M" : "L") + c.x.toFixed(1) + " " + c.y.toFixed(1);
+    }).join(" ");
+    var areaPath = linePath + " L" + coords[coords.length - 1].x.toFixed(1) + " " + (padT + plotH) + " L" + coords[0].x.toFixed(1) + " " + (padT + plotH) + " Z";
+    var selIdx = activeIdx !== null ? Math.min(coords.length - 1, Math.max(0, activeIdx)) : coords.length - 1;
+    var sel = coords[selIdx];
+    function handlePointer(e) {
+      if (!svgRef.current) return;
+      var rect = svgRef.current.getBoundingClientRect();
+      var clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+      var relX = (clientX - rect.left) / Math.max(1, rect.width) * W;
+      var bestI = 0,
+        bestD = Infinity;
+      coords.forEach(function (c, i) {
+        var d = Math.abs(c.x - relX);
+        if (d < bestD) {
+          bestD = d;
+          bestI = i;
+        }
+      });
+      setActiveIdx(bestI);
+    }
+    return React.createElement("div", {
+      className: "stack-sm",
+      style: {
+        gap: "6px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", {
+      className: "tabular",
+      style: {
+        fontSize: "20px",
+        fontWeight: 800,
+        color: "var(--text)"
+      },
+      "data-testid": "chart-active-value"
+    }, sel.v, " ", React.createElement("span", {
+      style: {
+        fontSize: "13px",
+        fontWeight: 600,
+        color: "var(--text-2)"
+      }
+    }, unit)), React.createElement("span", {
+      className: "badge badge-cobalt tabular"
+    }, sel.date)), React.createElement("svg", {
+      ref: svgRef,
+      viewBox: "0 0 " + W + " " + H,
+      style: {
+        width: "100%",
+        height: "auto",
+        touchAction: "none",
+        cursor: "crosshair"
+      },
+      "data-testid": "exercise-progress-chart",
+      onClick: handlePointer,
+      onPointerMove: function (e) {
+        if (e.buttons === 1) handlePointer(e);
+      },
+      onTouchMove: handlePointer
+    }, React.createElement("defs", null, React.createElement("linearGradient", {
+      id: "exChartGrad",
+      x1: "0",
+      y1: "0",
+      x2: "0",
+      y2: "1"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: "#FF5A1F",
+      stopOpacity: "0.28"
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: "#FF5A1F",
+      stopOpacity: "0.02"
+    }))), [0, 0.5, 1].map(function (frac, gi) {
+      var gy = padT + frac * plotH;
+      var gv = Math.round(yMax - frac * (yMax - yMin));
+      return React.createElement("g", {
+        key: gi
+      }, React.createElement("line", {
+        x1: padL,
+        y1: gy,
+        x2: W - padR,
+        y2: gy,
+        stroke: "var(--border)",
+        strokeDasharray: "3 3",
+        strokeWidth: "1"
+      }), React.createElement("text", {
+        x: padL - 6,
+        y: gy + 3,
+        textAnchor: "end",
+        fontSize: "10",
+        fill: "var(--text-3)",
+        fontWeight: "600"
+      }, gv));
+    }), coords.length > 1 && React.createElement("path", {
+      d: areaPath,
+      fill: "url(#exChartGrad)"
+    }), coords.length > 1 && React.createElement("path", {
+      d: linePath,
+      fill: "none",
+      stroke: "#FF5A1F",
+      strokeWidth: "2.6",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }), React.createElement("line", {
+      x1: sel.x,
+      y1: padT,
+      x2: sel.x,
+      y2: padT + plotH,
+      stroke: "#FF5A1F",
+      strokeWidth: "1.2",
+      strokeDasharray: "3 2",
+      opacity: "0.6"
+    }), coords.map(function (c, i) {
+      var isSel = i === selIdx;
+      return React.createElement("circle", {
+        key: i,
+        cx: c.x,
+        cy: c.y,
+        r: isSel ? 5.5 : 3.5,
+        fill: isSel ? "#FF5A1F" : "var(--surface)",
+        stroke: "#FF5A1F",
+        strokeWidth: isSel ? 2.5 : 2
+      });
+    }), React.createElement("text", {
+      x: padL,
+      y: H - 6,
+      textAnchor: "start",
+      fontSize: "10",
+      fill: "var(--text-3)",
+      fontWeight: "600"
+    }, points[0].date.slice(5)), points.length > 1 && React.createElement("text", {
+      x: W - padR,
+      y: H - 6,
+      textAnchor: "end",
+      fontSize: "10",
+      fill: "var(--text-3)",
+      fontWeight: "600"
+    }, points[points.length - 1].date.slice(5))), React.createElement("div", {
+      className: "body-xs",
+      style: {
+        textAlign: "center",
+        color: "var(--text-3)"
+      }
+    }, "Tap or drag along the chart to inspect any session"));
+  }
+  function ExerciseDetailModal(props) {
+    var Icons = PT.Icons;
+    var state = props.state;
+    var exerciseId = props.exerciseId;
+    var detail = PT.getExerciseDetailData(state, exerciseId);
+    var ex = detail.exercise;
+    if (!ex) return null;
+    var tabState = React.useState(props.initialTab || "summary");
+    var tab = tabState[0],
+      setTab = tabState[1];
+    var metricState = React.useState(detail.isBodyweight ? "maxReps" : "heaviestWeight");
+    var metric = metricState[0],
+      setMetric = metricState[1];
+    var pausedState = React.useState(false);
+    var paused = pausedState[0],
+      setPaused = pausedState[1];
+    var existingNote = state.exerciseNotes && state.exerciseNotes[exerciseId] || "";
+    var noteState = React.useState(existingNote);
+    var noteText = noteState[0],
+      setNoteText = noteState[1];
+    var savedMsgState = React.useState(false);
+    var savedMsg = savedMsgState[0],
+      setSavedMsg = savedMsgState[1];
+    React.useEffect(function () {
+      setNoteText(state.exerciseNotes && state.exerciseNotes[exerciseId] || "");
+      setMetric(detail.isBodyweight ? "maxReps" : "heaviestWeight");
+      setTab(props.initialTab || "summary");
+    }, [exerciseId]);
+    var MUSCLE_GROUPS = PT.MUSCLE_GROUPS || {};
+    var patternMeta = PT.PATTERNS && PT.PATTERNS[ex.pattern] || {
+      label: ex.pattern
+    };
+    var metricOptions = detail.isBodyweight ? [{
+      id: "maxReps",
+      label: "Max Reps",
+      unit: ex.timed ? "sec" : "reps"
+    }, {
+      id: "totalReps",
+      label: "Total Reps",
+      unit: ex.timed ? "sec" : "reps"
+    }] : [{
+      id: "heaviestWeight",
+      label: "Heaviest Weight",
+      unit: "lb"
+    }, {
+      id: "est1RM",
+      label: "Est. 1RM",
+      unit: "lb"
+    }, {
+      id: "bestSetVolume",
+      label: "Best Set Volume",
+      unit: "lb"
+    }];
+    var activeMetricMeta = metricOptions.find(function (m) {
+      return m.id === metric;
+    }) || metricOptions[0];
+    var steps = ["Set up with balanced posture, brace your core gently, and check your " + (ex.equipment || "bodyweight").toLowerCase() + " positioning."].concat(ex.cues || []).concat(["Control the lowering phase (2–3 seconds), exhale through the effort, and stay 1–3 reps shy of form breakdown."]);
+    function handleSaveNote() {
+      if (props.onSaveNote) props.onSaveNote(exerciseId, noteText);
+      setSavedMsg(true);
+      setTimeout(function () {
+        setSavedMsg(false);
+      }, 1800);
+    }
+    return React.createElement("div", {
+      className: "sheet-backdrop",
+      "data-testid": "exercise-detail-modal",
+      onClick: props.onClose
+    }, React.createElement("div", {
+      className: "sheet-panel stack-md",
+      style: {
+        maxHeight: "92vh"
+      },
+      onClick: function (e) {
+        e.stopPropagation();
+      }
+    }, React.createElement("div", {
+      className: "row-between",
+      style: {
+        alignItems: "flex-start"
+      }
+    }, React.createElement("div", {
+      style: {
+        minWidth: 0,
+        flex: 1
+      }
+    }, React.createElement("div", {
+      className: "row gap-6",
+      style: {
+        flexWrap: "wrap",
+        marginBottom: "5px"
+      }
+    }, React.createElement("span", {
+      className: "badge badge-accent"
+    }, patternMeta.label), React.createElement("span", {
+      className: "badge badge-cobalt"
+    }, ex.equipment), ex.custom && React.createElement("span", {
+      className: "badge badge-green"
+    }, "Custom")), React.createElement("h2", {
+      className: "h2",
+      style: {
+        fontSize: "21px"
+      },
+      "data-testid": "detail-exercise-name"
+    }, ex.name)), React.createElement("button", {
+      type: "button",
+      className: "btn-ghost",
+      "data-testid": "close-detail-modal",
+      onClick: props.onClose,
+      "aria-label": "Close"
+    }, React.createElement(Icons.Close, {
+      size: 20
+    }))), React.createElement("div", {
+      className: "segmented",
+      style: {
+        gridTemplateColumns: "repeat(3, 1fr)"
+      }
+    }, [{
+      id: "summary",
+      label: "Summary"
+    }, {
+      id: "history",
+      label: "History"
+    }, {
+      id: "howto",
+      label: "How To"
+    }].map(function (t) {
+      return React.createElement("button", {
+        key: t.id,
+        type: "button",
+        "data-testid": "detail-tab-" + t.id,
+        className: "seg-btn" + (tab === t.id ? " active-accent" : ""),
+        style: {
+          fontSize: "13px"
+        },
+        onClick: function () {
+          setTab(t.id);
+        }
+      }, t.label);
+    })), tab === "summary" && React.createElement("div", {
+      className: "stack-md"
+    }, React.createElement("div", {
+      className: "card stack-sm",
+      style: {
+        padding: "14px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("span", {
+      className: "eyebrow"
+    }, "Target Anatomy"), React.createElement("span", {
+      className: "body-xs"
+    }, "Front & Back")), React.createElement(PT.AnatomyMap, {
+      mode: "exercise",
+      compact: true,
+      primaryMuscles: ex.primaryMuscles || [],
+      secondaryMuscles: ex.secondaryMuscles || []
+    })), React.createElement("div", {
+      className: "card stack-sm",
+      style: {
+        padding: "14px"
+      }
+    }, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "Progress Trend"), React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "6px"
+      }
+    }, metricOptions.map(function (m) {
+      return React.createElement("button", {
+        key: m.id,
+        type: "button",
+        "data-testid": "metric-toggle-" + m.id,
+        className: "pill" + (metric === m.id ? " active" : ""),
+        style: {
+          minHeight: "32px",
+          padding: "4px 11px",
+          fontSize: "12px"
+        },
+        onClick: function () {
+          setMetric(m.id);
+        }
+      }, m.label);
+    })), React.createElement(ScrubbableProgressChart, {
+      points: detail.points,
+      metric: metric,
+      unit: activeMetricMeta.unit
+    })), React.createElement("div", {
+      className: "card stack-sm",
+      style: {
+        padding: "14px",
+        borderColor: "var(--accent-border)",
+        background: "var(--accent-soft)"
+      },
+      "data-testid": "detail-pr-card"
+    }, React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement(Icons.Trophy, {
+      size: 18
+    }), React.createElement("span", {
+      className: "h3",
+      style: {
+        fontSize: "15px"
+      }
+    }, "Personal Records")), detail.totalSessions === 0 ? React.createElement("div", {
+      className: "body-xs"
+    }, "No PRs yet \u2014 your first logged session sets your starting benchmark.") : detail.isBodyweight ? React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "8px"
+      }
+    }, React.createElement("div", {
+      className: "metric-box"
+    }, React.createElement("div", {
+      className: "body-xs"
+    }, "Max Reps"), React.createElement("div", {
+      className: "metric-num tabular",
+      style: {
+        fontSize: "20px",
+        color: "var(--accent)"
+      }
+    }, detail.prs.maxReps.value), React.createElement("div", {
+      className: "body-xs"
+    }, detail.prs.maxReps.date || "")), React.createElement("div", {
+      className: "metric-box"
+    }, React.createElement("div", {
+      className: "body-xs"
+    }, "Best Session Reps"), React.createElement("div", {
+      className: "metric-num tabular",
+      style: {
+        fontSize: "20px",
+        color: "var(--cobalt)"
+      }
+    }, detail.prs.totalRepsBest.value), React.createElement("div", {
+      className: "body-xs"
+    }, detail.prs.totalRepsBest.date || ""))) : React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "repeat(3, 1fr)",
+        gap: "8px"
+      }
+    }, React.createElement("div", {
+      className: "metric-box",
+      style: {
+        padding: "10px 6px"
+      }
+    }, React.createElement("div", {
+      className: "body-xs"
+    }, "Heaviest"), React.createElement("div", {
+      className: "metric-num tabular",
+      style: {
+        fontSize: "18px",
+        color: "var(--accent)"
+      }
+    }, detail.prs.heaviestWeight.value, " lb")), React.createElement("div", {
+      className: "metric-box",
+      style: {
+        padding: "10px 6px"
+      }
+    }, React.createElement("div", {
+      className: "body-xs"
+    }, "Est. 1RM"), React.createElement("div", {
+      className: "metric-num tabular",
+      style: {
+        fontSize: "18px",
+        color: "var(--cobalt)"
+      }
+    }, detail.prs.bestE1RM.value, " lb")), React.createElement("div", {
+      className: "metric-box",
+      style: {
+        padding: "10px 6px"
+      }
+    }, React.createElement("div", {
+      className: "body-xs"
+    }, "Best Set Vol"), React.createElement("div", {
+      className: "metric-num tabular",
+      style: {
+        fontSize: "18px",
+        color: "var(--green)"
+      }
+    }, detail.prs.bestSetVolume.value))))), tab === "history" && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "detail-history-feed"
+    }, detail.history.length === 0 ? React.createElement("div", {
+      className: "card",
+      style: {
+        padding: "22px",
+        textAlign: "center"
+      }
+    }, React.createElement("div", {
+      className: "h3"
+    }, "No history yet"), React.createElement("div", {
+      className: "body-xs",
+      style: {
+        marginTop: "4px"
+      }
+    }, "Once you log sets on ", ex.name, ", every session and set will appear right here.")) : detail.history.map(function (h, hi) {
+      return React.createElement("div", {
+        key: (h.workoutId || hi) + "_" + hi,
+        className: "card stack-sm",
+        style: {
+          padding: "14px",
+          gap: "8px"
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("div", null, React.createElement("div", {
+        style: {
+          fontSize: "15px",
+          fontWeight: 700
+        }
+      }, h.title), React.createElement("div", {
+        className: "body-xs tabular"
+      }, h.date, " \xB7 ", h.location === "home" ? "Home" : "Gym")), React.createElement("span", {
+        className: "badge badge-cobalt tabular"
+      }, h.sets.length, " sets")), React.createElement("div", {
+        className: "stack-sm",
+        style: {
+          gap: "5px"
+        }
+      }, h.sets.map(function (s, si) {
+        var eff = s.effort === "easy" ? "Easy" : s.effort === "hard" ? "Hard" : s.effort === "missed" ? "Missed" : "Solid";
+        var effColor = s.effort === "easy" ? "var(--green)" : s.effort === "hard" ? "var(--amber)" : s.effort === "missed" ? "var(--red)" : "var(--cobalt)";
+        return React.createElement("div", {
+          key: si,
+          className: "row-between tabular",
+          style: {
+            padding: "7px 10px",
+            borderRadius: "10px",
+            background: "var(--surface-2)",
+            fontSize: "13px"
+          }
+        }, React.createElement("span", {
+          style: {
+            fontWeight: 700,
+            color: "var(--text-2)"
+          }
+        }, "Set ", si + 1), React.createElement("span", {
+          style: {
+            fontWeight: 700,
+            color: "var(--text)"
+          }
+        }, detail.isBodyweight ? "BW × " + s.reps + (ex.timed ? "s" : "") : (s.weight || 0) + " lb × " + s.reps), React.createElement("span", {
+          style: {
+            fontWeight: 700,
+            color: effColor
+          }
+        }, eff));
+      })));
+    })), tab === "howto" && React.createElement("div", {
+      className: "stack-md",
+      "data-testid": "detail-howto-tab"
+    }, React.createElement(AnimatedMovementDemo, {
+      type: ex.diagram || "squat",
+      paused: paused,
+      onTogglePause: function () {
+        setPaused(function (v) {
+          return !v;
+        });
+      }
+    }), React.createElement("div", {
+      className: "card stack-sm",
+      style: {
+        padding: "14px",
+        gap: "10px"
+      }
+    }, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "Step-by-Step Form Guide"), steps.map(function (st, idx) {
+      return React.createElement("div", {
+        key: idx,
+        className: "row",
+        style: {
+          alignItems: "flex-start",
+          gap: "10px"
+        }
+      }, React.createElement("span", {
+        className: "step-num-badge tabular"
+      }, idx + 1), React.createElement("div", {
+        style: {
+          fontSize: "14px",
+          lineHeight: 1.45,
+          color: "var(--text)"
+        }
+      }, st));
+    })), React.createElement("div", {
+      className: "card stack-sm",
+      style: {
+        padding: "14px",
+        borderColor: "var(--cobalt-border)",
+        background: "var(--cobalt-soft)"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "Pinned Exercise Note"), savedMsg && React.createElement("span", {
+      className: "badge badge-green"
+    }, "Saved")), React.createElement("div", {
+      className: "body-xs"
+    }, "Pin seat height, grip width, or form reminders\u2014they show up automatically inside Active Workout every time this move appears."), React.createElement("textarea", {
+      className: "input",
+      rows: "3",
+      "data-testid": "pinned-note-input",
+      style: {
+        background: "var(--surface)",
+        minHeight: "76px",
+        resize: "vertical",
+        fontSize: "14px",
+        padding: "10px 12px"
+      },
+      placeholder: "e.g. \"Bench notch 3, elbows tucked 45\xB0\"",
+      value: noteText,
+      onChange: function (e) {
+        setNoteText(e.target.value);
+      }
+    }), React.createElement("button", {
+      type: "button",
+      className: "btn-primary",
+      "data-testid": "save-pinned-note-btn",
+      style: {
+        minHeight: "44px",
+        fontSize: "14px",
+        boxShadow: "none"
+      },
+      onClick: handleSaveNote
+    }, "Save Pinned Note")))));
+  }
+  PT.ExerciseDetailModal = ExerciseDetailModal;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* components/ExerciseLibraryModal.jsx */
+(function (root) {
+  var PT = root.PT = root.PT || {};
+  var EQUIPMENT_FILTERS = ["All Equipment", "Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight", "Kettlebell", "Band", "Cardio"];
+  function matchesEquipment(ex, filterVal) {
+    if (!filterVal || filterVal === "All Equipment") return true;
+    var eq = String(ex.equipment || "").toLowerCase();
+    var f = filterVal.toLowerCase();
+    if (f === "bodyweight") return !!ex.isBodyweight || eq.indexOf("bodyweight") !== -1;
+    if (f === "cardio") return ex.pattern === "conditioning" || eq.indexOf("bike") !== -1 || eq.indexOf("treadmill") !== -1 || eq.indexOf("walk") !== -1;
+    return eq.indexOf(f) !== -1;
+  }
+  function ExerciseLibraryModal(props) {
+    var Icons = PT.Icons;
+    var state = props.state;
+    var mode = props.mode || "browse";
+    var allExsMap = PT.getAllExercises(state);
+    var allExs = Object.keys(allExsMap).map(function (k) {
+      return allExsMap[k];
+    });
+    var MUSCLE_GROUPS = PT.MUSCLE_GROUPS || {};
+    var searchState = React.useState("");
+    var query = searchState[0],
+      setQuery = searchState[1];
+    var equipState = React.useState("All Equipment");
+    var equipFilter = equipState[0],
+      setEquipFilter = equipState[1];
+    var muscleState = React.useState("All Muscles");
+    var muscleFilter = muscleState[0],
+      setMuscleFilter = muscleState[1];
+    var filterDrawerState = React.useState(null);
+    var filterDrawer = filterDrawerState[0],
+      setFilterDrawer = filterDrawerState[1];
+    var selectedState = React.useState(null);
+    var selectedEx = selectedState[0],
+      setSelectedEx = selectedState[1];
+    var creatingState = React.useState(false);
+    var creating = creatingState[0],
+      setCreating = creatingState[1];
+    var cNameState = React.useState("");
+    var cName = cNameState[0],
+      setCName = cNameState[1];
+    var cPatState = React.useState("horizontal_push");
+    var cPat = cPatState[0],
+      setCPat = cPatState[1];
+    var cEquipState = React.useState("Dumbbell");
+    var cEquip = cEquipState[0],
+      setCEquip = cEquipState[1];
+    var cMuscleState = React.useState("chest");
+    var cMuscle = cMuscleState[0],
+      setCMuscle = cMuscleState[1];
+    var cCueState = React.useState("");
+    var cCue = cCueState[0],
+      setCCue = cCueState[1];
+    var cErrState = React.useState("");
+    var cErr = cErrState[0],
+      setCErr = cErrState[1];
+    var recentIds = [];
+    var workouts = state && state.workouts || [];
+    for (var wi = workouts.length - 1; wi >= 0 && recentIds.length < 4; wi--) {
+      var exs = workouts[wi].exercises || [];
+      for (var ei = 0; ei < exs.length && recentIds.length < 4; ei++) {
+        var id = exs[ei].exId || exs[ei].exerciseId;
+        if (id && allExsMap[id] && recentIds.indexOf(id) === -1) recentIds.push(id);
+      }
+    }
+    if (recentIds.length === 0) {
+      recentIds = ["gym_goblet_squat", "gym_db_bench", "gym_lat_pulldown", "home_pushup"].filter(function (id) {
+        return !!allExsMap[id];
+      });
+    }
+    var recentExs = recentIds.map(function (id) {
+      return allExsMap[id];
+    });
+    var q = query.trim().toLowerCase();
+    var filtered = allExs.filter(function (ex) {
+      if (q) {
+        var mNames = (ex.primaryMuscles || []).concat(ex.secondaryMuscles || []).map(function (m) {
+          return MUSCLE_GROUPS[m] ? MUSCLE_GROUPS[m].label.toLowerCase() : m;
+        }).join(" ");
+        var hay = (ex.name + " " + ex.equipment + " " + ex.pattern + " " + mNames).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      if (!matchesEquipment(ex, equipFilter)) return false;
+      if (muscleFilter !== "All Muscles") {
+        var prim = ex.primaryMuscles || [];
+        var sec = ex.secondaryMuscles || [];
+        if (prim.indexOf(muscleFilter) === -1 && sec.indexOf(muscleFilter) === -1) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      if (a.custom && !b.custom) return -1;
+      if (!a.custom && b.custom) return 1;
+      return a.name.localeCompare(b.name);
+    });
+    function handleCreateSubmit(e) {
+      e.preventDefault();
+      if (!cName.trim()) {
+        setCErr("Enter an exercise name.");
+        return;
+      }
+      var newEx = props.onCreateCustom({
+        name: cName.trim(),
+        pattern: cPat,
+        equipment: cEquip,
+        isBodyweight: cEquip === "Bodyweight",
+        primaryMuscles: [cMuscle],
+        cue: cCue.trim()
+      });
+      setCreating(false);
+      setCName("");
+      setCCue("");
+      setCErr("");
+      if (newEx && mode !== "browse") {
+        setSelectedEx(newEx);
+      }
+    }
+    function renderRow(ex) {
+      var isSelected = selectedEx && selectedEx.id === ex.id;
+      var primLabel = (ex.primaryMuscles || []).slice(0, 2).map(function (m) {
+        return MUSCLE_GROUPS[m] ? MUSCLE_GROUPS[m].label : m;
+      }).join(" · ");
+      return React.createElement("div", {
+        key: ex.id,
+        className: "ex-lib-row" + (isSelected ? " is-selected" : ""),
+        "data-testid": "lib-row-" + ex.id,
+        onClick: function () {
+          if (mode === "browse") {
+            if (props.onInspect) props.onInspect(ex.id);
+          } else {
+            setSelectedEx(isSelected ? null : ex);
+          }
+        }
+      }, React.createElement("div", {
+        className: "ex-lib-avatar"
+      }, isSelected ? React.createElement(Icons.Check, {
+        size: 18
+      }) : React.createElement(Icons.Dumbbell, {
+        size: 17
+      })), React.createElement("div", {
+        style: {
+          flex: 1,
+          minWidth: 0
+        }
+      }, React.createElement("div", {
+        className: "row gap-6",
+        style: {
+          flexWrap: "wrap"
+        }
+      }, React.createElement("span", {
+        style: {
+          fontSize: "15px",
+          fontWeight: 700,
+          color: "var(--text)"
+        }
+      }, ex.name), ex.custom && React.createElement("span", {
+        className: "badge badge-green",
+        style: {
+          fontSize: "10px",
+          padding: "1px 6px"
+        }
+      }, "Custom")), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginTop: "1px"
+        }
+      }, primLabel || ex.pattern, " \xB7 ", ex.equipment)), React.createElement("button", {
+        type: "button",
+        className: "ex-info-btn",
+        "data-testid": "ex-info-" + ex.id,
+        "aria-label": "Exercise details for " + ex.name,
+        onClick: function (e) {
+          e.stopPropagation();
+          if (props.onInspect) props.onInspect(ex.id);
+        }
+      }, "i"));
+    }
+    return React.createElement("div", {
+      className: "sheet-backdrop",
+      "data-testid": "exercise-library-modal",
+      onClick: props.onClose
+    }, React.createElement("div", {
+      className: "sheet-panel stack-md",
+      style: {
+        maxHeight: "92vh",
+        paddingBottom: selectedEx && mode !== "browse" ? "92px" : "24px"
+      },
+      onClick: function (e) {
+        e.stopPropagation();
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-ghost",
+      "data-testid": "close-library-modal",
+      style: {
+        paddingLeft: 0,
+        fontSize: "14px",
+        fontWeight: 600
+      },
+      onClick: props.onClose
+    }, creating ? "Back" : "Cancel"), React.createElement("div", {
+      className: "h3",
+      style: {
+        fontSize: "16px"
+      }
+    }, creating ? "Create Exercise" : props.title || (mode === "swap" ? "Swap Exercise" : mode === "add" ? "Add Exercise" : "Exercise Library")), !creating ? React.createElement("button", {
+      type: "button",
+      className: "btn-ghost",
+      "data-testid": "open-create-exercise-btn",
+      style: {
+        paddingRight: 0,
+        fontSize: "14px",
+        fontWeight: 700,
+        color: "var(--accent)"
+      },
+      onClick: function () {
+        setCreating(true);
+      }
+    }, "+ Create") : React.createElement("span", {
+      style: {
+        width: "54px"
+      }
+    })), creating ? React.createElement("form", {
+      className: "stack-md",
+      onSubmit: handleCreateSubmit,
+      "data-testid": "create-exercise-form"
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Exercise Name"), React.createElement("input", {
+      type: "text",
+      className: "input",
+      "data-testid": "custom-ex-name",
+      placeholder: "e.g. Cable Lateral Raise",
+      value: cName,
+      onChange: function (e) {
+        setCName(e.target.value);
+        setCErr("");
+      }
+    })), React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "10px"
+      }
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Equipment"), React.createElement("select", {
+      className: "input",
+      "data-testid": "custom-ex-equipment",
+      value: cEquip,
+      onChange: function (e) {
+        setCEquip(e.target.value);
+      }
+    }, EQUIPMENT_FILTERS.slice(1).map(function (eq) {
+      return React.createElement("option", {
+        key: eq,
+        value: eq
+      }, eq);
+    }))), React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Primary Muscle"), React.createElement("select", {
+      className: "input",
+      "data-testid": "custom-ex-muscle",
+      value: cMuscle,
+      onChange: function (e) {
+        setCMuscle(e.target.value);
+      }
+    }, Object.keys(MUSCLE_GROUPS).map(function (mId) {
+      return React.createElement("option", {
+        key: mId,
+        value: mId
+      }, MUSCLE_GROUPS[mId].label);
+    })))), React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Movement Pattern"), React.createElement("select", {
+      className: "input",
+      "data-testid": "custom-ex-pattern",
+      value: cPat,
+      onChange: function (e) {
+        setCPat(e.target.value);
+      }
+    }, Object.keys(PT.PATTERNS || {}).map(function (pId) {
+      return React.createElement("option", {
+        key: pId,
+        value: pId
+      }, PT.PATTERNS[pId].label);
+    }))), React.createElement("div", null, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        fontWeight: 700,
+        marginBottom: "6px"
+      }
+    }, "Form Cue (optional)"), React.createElement("input", {
+      type: "text",
+      className: "input",
+      "data-testid": "custom-ex-cue",
+      placeholder: "e.g. Lead with elbows; pause 1 second at shoulder height",
+      value: cCue,
+      onChange: function (e) {
+        setCCue(e.target.value);
+      }
+    })), cErr && React.createElement("div", {
+      className: "body-xs",
+      style: {
+        color: "var(--red)",
+        fontWeight: 700
+      }
+    }, cErr), React.createElement("div", {
+      className: "row gap-10"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-secondary",
+      style: {
+        flex: 1
+      },
+      onClick: function () {
+        setCreating(false);
+      }
+    }, "Cancel"), React.createElement("button", {
+      type: "submit",
+      className: "btn-primary",
+      "data-testid": "submit-custom-exercise",
+      style: {
+        flex: 2
+      }
+    }, "Save Exercise"))) : React.createElement("div", {
+      className: "stack-md"
+    }, React.createElement("div", {
+      style: {
+        position: "relative"
+      }
+    }, React.createElement("input", {
+      type: "search",
+      className: "input",
+      "data-testid": "library-search-input",
+      placeholder: "Search exercise",
+      value: query,
+      onChange: function (e) {
+        setQuery(e.target.value);
+      }
+    })), React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "8px"
+      }
+    }, React.createElement("button", {
+      type: "button",
+      "data-testid": "filter-equipment-pill",
+      className: "pill" + (equipFilter !== "All Equipment" || filterDrawer === "equip" ? " active" : ""),
+      style: {
+        minHeight: "38px",
+        fontSize: "13px",
+        justifyContent: "space-between",
+        padding: "0 14px"
+      },
+      onClick: function () {
+        setFilterDrawer(filterDrawer === "equip" ? null : "equip");
+      }
+    }, React.createElement("span", null, equipFilter), React.createElement("span", {
+      style: {
+        fontSize: "10px"
+      }
+    }, "\u25BE")), React.createElement("button", {
+      type: "button",
+      "data-testid": "filter-muscle-pill",
+      className: "pill" + (muscleFilter !== "All Muscles" || filterDrawer === "muscle" ? " active" : ""),
+      style: {
+        minHeight: "38px",
+        fontSize: "13px",
+        justifyContent: "space-between",
+        padding: "0 14px"
+      },
+      onClick: function () {
+        setFilterDrawer(filterDrawer === "muscle" ? null : "muscle");
+      }
+    }, React.createElement("span", null, muscleFilter === "All Muscles" ? "All Muscles" : MUSCLE_GROUPS[muscleFilter] ? MUSCLE_GROUPS[muscleFilter].label : muscleFilter), React.createElement("span", {
+      style: {
+        fontSize: "10px"
+      }
+    }, "\u25BE"))), filterDrawer === "equip" && React.createElement("div", {
+      className: "card",
+      style: {
+        padding: "10px",
+        background: "var(--surface-2)",
+        boxShadow: "none",
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "6px"
+      },
+      "data-testid": "equipment-filter-list"
+    }, EQUIPMENT_FILTERS.map(function (eq) {
+      return React.createElement("button", {
+        key: eq,
+        type: "button",
+        "data-testid": "equip-opt-" + eq.toLowerCase().replace(/\s+/g, "_"),
+        className: "pill" + (equipFilter === eq ? " active" : ""),
+        style: {
+          minHeight: "32px",
+          padding: "4px 10px",
+          fontSize: "12px"
+        },
+        onClick: function () {
+          setEquipFilter(eq);
+          setFilterDrawer(null);
+        }
+      }, eq);
+    })), filterDrawer === "muscle" && React.createElement("div", {
+      className: "card",
+      style: {
+        padding: "10px",
+        background: "var(--surface-2)",
+        boxShadow: "none",
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "6px"
+      },
+      "data-testid": "muscle-filter-list"
+    }, React.createElement("button", {
+      type: "button",
+      "data-testid": "muscle-opt-all",
+      className: "pill" + (muscleFilter === "All Muscles" ? " active" : ""),
+      style: {
+        minHeight: "32px",
+        padding: "4px 10px",
+        fontSize: "12px"
+      },
+      onClick: function () {
+        setMuscleFilter("All Muscles");
+        setFilterDrawer(null);
+      }
+    }, "All Muscles"), Object.keys(MUSCLE_GROUPS).map(function (mId) {
+      return React.createElement("button", {
+        key: mId,
+        type: "button",
+        "data-testid": "muscle-opt-" + mId,
+        className: "pill" + (muscleFilter === mId ? " active" : ""),
+        style: {
+          minHeight: "32px",
+          padding: "4px 10px",
+          fontSize: "12px"
+        },
+        onClick: function () {
+          setMuscleFilter(mId);
+          setFilterDrawer(null);
+        }
+      }, MUSCLE_GROUPS[mId].label);
+    })), !q && equipFilter === "All Equipment" && muscleFilter === "All Muscles" && recentExs.length > 0 && React.createElement("div", {
+      className: "stack-sm",
+      style: {
+        gap: "6px"
+      }
+    }, React.createElement("div", {
+      className: "eyebrow"
+    }, "Recent Exercises"), recentExs.map(renderRow)), React.createElement("div", {
+      className: "stack-sm",
+      style: {
+        gap: "6px"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("span", {
+      className: "eyebrow"
+    }, "All Exercises"), React.createElement("span", {
+      className: "body-xs tabular"
+    }, filtered.length, " shown")), filtered.length === 0 ? React.createElement("div", {
+      className: "card",
+      style: {
+        padding: "20px",
+        textAlign: "center"
+      }
+    }, React.createElement("div", {
+      style: {
+        fontSize: "15px",
+        fontWeight: 700
+      }
+    }, "No matching exercises"), React.createElement("div", {
+      className: "body-xs",
+      style: {
+        marginTop: "4px"
+      }
+    }, "Try clearing a filter or tap + Create to add your own.")) : filtered.map(renderRow))), !creating && selectedEx && mode !== "browse" && React.createElement("div", {
+      className: "lib-sticky-bar"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-primary",
+      "data-testid": "confirm-library-selection",
+      onClick: function () {
+        if (props.onSelect) props.onSelect(selectedEx);
+      }
+    }, mode === "swap" ? "Swap to " + selectedEx.name : "Add " + selectedEx.name))));
+  }
+  PT.ExerciseLibraryModal = ExerciseLibraryModal;
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* components/Onboarding.jsx */
 (function (root) {
   var PT = root.PT = root.PT || {};
@@ -4913,6 +7265,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var target = state.profile && state.profile.weeklyTarget || 3;
     var streak = PT.getWeeklyStreak(state);
     var adaptiveHint = PT.getAdaptiveTargetSuggestion(state);
+    var intel = PT.getCoachingIntelligence ? PT.getCoachingIntelligence(state) : {
+      stepDowns: [],
+      reintroductions: [],
+      needsExposure: []
+    };
     var todayISO = PT.localISO();
     var doneToday = (state.workouts || []).some(function (w) {
       return w.date === todayISO;
@@ -5078,7 +7435,115 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onClick: function () {
         props.onUpdateTarget(adaptiveHint.suggestedTarget);
       }
-    }, "Adjust goal to ", adaptiveHint.suggestedTarget, " days / week")), React.createElement("div", {
+    }, "Adjust goal to ", adaptiveHint.suggestedTarget, " days / week")), (intel.stepDowns.length > 0 || intel.reintroductions.length > 0 || intel.needsExposure.length > 0) && React.createElement("div", {
+      className: "card stack-sm",
+      "data-testid": "today-coach-intelligence",
+      style: {
+        padding: "14px 16px",
+        borderColor: "var(--cobalt-border)",
+        background: "var(--cobalt-soft)"
+      }
+    }, React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement(Icons.Sparkle, {
+      size: 17
+    }), React.createElement("span", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "Smart Coach Adaptation")), intel.stepDowns.map(function (sd) {
+      return React.createElement("div", {
+        key: "sd_" + sd.origExId,
+        className: "card stack-sm",
+        "data-testid": "today-stepdown-" + sd.origExId,
+        style: {
+          padding: "11px 12px",
+          boxShadow: "none",
+          gap: "6px"
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("span", {
+        className: "badge badge-accent"
+      }, "Confidence Step-Down \xB7 ", sd.sessionsLeft, " left"), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        "data-testid": "keep-original-" + sd.origExId,
+        style: {
+          fontSize: "12px",
+          padding: "2px 6px",
+          color: "var(--text-2)"
+        },
+        onClick: function () {
+          if (props.onKeepOriginalExercise) props.onKeepOriginalExercise(sd.origExId);
+        }
+      }, "Keep original")), React.createElement("div", {
+        style: {
+          fontSize: "13.5px",
+          color: "var(--text)",
+          lineHeight: 1.4
+        }
+      }, sd.reason));
+    }), intel.reintroductions.map(function (re) {
+      return React.createElement("div", {
+        key: "re_" + re.origExId,
+        className: "card stack-sm",
+        "data-testid": "today-reintro-" + re.origExId,
+        style: {
+          padding: "11px 12px",
+          boxShadow: "none",
+          borderColor: "var(--green-border)",
+          gap: "6px"
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("span", {
+        className: "badge badge-green"
+      }, "Re-Introducing \xB7 ", re.origName), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        style: {
+          fontSize: "12px",
+          padding: "2px 6px",
+          color: "var(--text-2)"
+        },
+        onClick: function () {
+          if (props.onDismissReintro) props.onDismissReintro(re.origExId);
+        }
+      }, "Dismiss")), React.createElement("div", {
+        style: {
+          fontSize: "13.5px",
+          color: "var(--text)",
+          lineHeight: 1.4
+        }
+      }, re.reason));
+    }), intel.needsExposure.slice(0, 1).map(function (ne) {
+      return React.createElement("div", {
+        key: "ne_" + ne.exId,
+        className: "row-between",
+        style: {
+          gap: "8px",
+          paddingTop: "2px"
+        }
+      }, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          color: "var(--text)"
+        }
+      }, React.createElement("strong", null, "Needs Exposure:"), " ", ne.name, " \u2014 ", ne.reason), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        style: {
+          fontSize: "12px",
+          padding: "2px 6px",
+          flexShrink: 0
+        },
+        onClick: function () {
+          if (props.onDismissExposure) props.onDismissExposure(ne.exId);
+        }
+      }, "Dismiss"));
+    })), React.createElement("div", {
       className: "hero-workout-card",
       "data-testid": "today-briefing"
     }, React.createElement("div", {
@@ -5415,14 +7880,28 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }
       }, ex.name), React.createElement("div", {
         className: "body-xs"
-      }, item.patternLabel, item.painSwappedFrom ? " · Joint-friendly swap" : item.coachSwappedReason ? " · " + item.coachSwappedReason : ""))), React.createElement("div", {
+      }, item.patternLabel, item.stepDownInfo ? " · Step-Down (" + item.stepDownInfo.sessionsLeft + " left)" : item.reintroInfo ? " · Re-Introducing" : item.painSwappedFrom ? " · Joint-friendly swap" : item.coachSwappedReason ? " · " + item.coachSwappedReason : ""))), React.createElement("div", {
+        className: "row gap-8",
+        style: {
+          flexShrink: 0
+        }
+      }, React.createElement("div", {
         className: "body-xs tabular",
         style: {
           fontWeight: 700,
-          color: "var(--text)",
-          flexShrink: 0
+          color: "var(--text)"
         }
-      }, targetStr)), expanded && React.createElement("div", {
+      }, targetStr), props.onInspectExercise && React.createElement("span", {
+        role: "button",
+        tabIndex: 0,
+        className: "ex-info-btn ex-info-btn-sm",
+        "data-testid": "today-ex-info-" + idx,
+        "aria-label": "Exercise details for " + ex.name,
+        onClick: function (e) {
+          e.stopPropagation();
+          props.onInspectExercise(ex.id, "summary");
+        }
+      }, "i"))), expanded && React.createElement("div", {
         className: "stack-sm",
         style: {
           padding: "10px 13px 14px",
@@ -5947,6 +8426,34 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       });
       setEditIdx(null);
     }
+    function handleAddExercise(newEx) {
+      if (!newEx) return;
+      var newItem = {
+        slotIndex: items.length,
+        pattern: newEx.pattern || "horizontal_push",
+        patternLabel: PT.PATTERNS && PT.PATTERNS[newEx.pattern] ? PT.PATTERNS[newEx.pattern].label : newEx.pattern || "Accessory",
+        main: false,
+        exercise: newEx,
+        sets: 3,
+        targetWeight: newEx.isBodyweight ? 0 : newEx.startWeight || 25,
+        targetReps: newEx.repRange && newEx.repRange[0] || 10,
+        repRange: newEx.repRange || [8, 12],
+        restSec: newEx.restSec || 75,
+        rirText: "Leave ~2–3 reps in the tank",
+        isCalibration: false,
+        painSwappedFrom: null,
+        coachSwappedReason: null,
+        stepDownInfo: null,
+        reintroInfo: null,
+        loggedSets: []
+      };
+      setItems(function (prev) {
+        return prev.concat([newItem]);
+      });
+      setExIdx(items.length);
+      setOpenSheet(null);
+      setLiveNote("Added " + newEx.name + " to today's session.");
+    }
     function applySwap(newEx, noteText) {
       setItems(function (prev) {
         return prev.map(function (it, i) {
@@ -6259,7 +8766,20 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           fontSize: "24px"
         },
         "data-testid": "active-exercise-name"
-      }, curEx.name)), React.createElement("button", {
+      }, curEx.name)), React.createElement("div", {
+        className: "row gap-6",
+        style: {
+          flexShrink: 0
+        }
+      }, props.onInspectExercise && React.createElement("button", {
+        type: "button",
+        className: "ex-info-btn",
+        "data-testid": "active-exercise-info-btn",
+        "aria-label": "Exercise details for " + curEx.name,
+        onClick: function () {
+          props.onInspectExercise(curEx.id, "summary");
+        }
+      }, "i"), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
         style: {
@@ -6273,7 +8793,51 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
             return !v;
           });
         }
-      }, showAnat ? "Hide Body" : "Muscles")), showAnat && React.createElement("div", {
+      }, showAnat ? "Hide Body" : "Muscles"))), curItem.stepDownInfo && React.createElement("div", {
+        className: "coach-note",
+        "data-testid": "active-stepdown-note",
+        style: {
+          fontSize: "13px"
+        }
+      }, React.createElement("strong", null, "Confidence Step-Down (", curItem.stepDownInfo.sessionsLeft, " left):"), " ", curItem.stepDownInfo.reason), curItem.reintroInfo && React.createElement("div", {
+        className: "coach-note coach-note-green",
+        "data-testid": "active-reintro-note",
+        style: {
+          fontSize: "13px"
+        }
+      }, React.createElement("strong", null, "Re-Introducing ", curEx.name, ":"), " ", curItem.reintroInfo.reason), props.state && props.state.exerciseNotes && props.state.exerciseNotes[curEx.id] && React.createElement("div", {
+        className: "pinned-note-card",
+        "data-testid": "active-pinned-note"
+      }, React.createElement("div", {
+        className: "row-between",
+        style: {
+          marginBottom: "2px"
+        }
+      }, React.createElement("span", {
+        className: "eyebrow",
+        style: {
+          color: "var(--cobalt)",
+          fontSize: "10.5px"
+        }
+      }, "Pinned Note"), props.onInspectExercise && React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        style: {
+          fontSize: "11.5px",
+          padding: "0 4px",
+          color: "var(--cobalt)"
+        },
+        onClick: function () {
+          props.onInspectExercise(curEx.id, "howto");
+        }
+      }, "Edit")), React.createElement("div", {
+        style: {
+          fontSize: "13.5px",
+          color: "var(--text)",
+          lineHeight: 1.4,
+          fontWeight: 500
+        }
+      }, props.state.exerciseNotes[curEx.id])), showAnat && React.createElement("div", {
         className: "card",
         style: {
           padding: "12px 14px"
@@ -6729,7 +9293,18 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }
       }, React.createElement(Icons.Alert, {
         size: 16
-      }), " Something Hurts")), React.createElement("div", {
+      }), " Something Hurts")), React.createElement("button", {
+        type: "button",
+        className: "btn-subtle",
+        "data-testid": "add-exercise-btn",
+        style: {
+          minHeight: "42px",
+          fontSize: "13.5px"
+        },
+        onClick: function () {
+          setOpenSheet("add_lib");
+        }
+      }, "+ Add Exercise from Library"), React.createElement("div", {
         className: "row gap-10"
       }, exIdx > 0 && React.createElement("button", {
         type: "button",
@@ -6887,7 +9462,38 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
             }
           }, MUSCLE_GROUPS[mId] ? MUSCLE_GROUPS[mId].label : mId);
         })));
-      })))), openSheet === "hurt" && React.createElement("div", {
+      })), React.createElement("button", {
+        type: "button",
+        className: "btn-secondary",
+        "data-testid": "swap-open-full-library",
+        style: {
+          minHeight: "44px",
+          fontSize: "13.5px"
+        },
+        onClick: function () {
+          setOpenSheet("swap_lib");
+        }
+      }, "Search All Exercises & Custom Moves"))), (openSheet === "swap_lib" || openSheet === "add_lib") && PT.ExerciseLibraryModal && React.createElement(PT.ExerciseLibraryModal, {
+        state: props.state,
+        mode: openSheet === "swap_lib" ? "swap" : "add",
+        title: openSheet === "swap_lib" ? "Swap " + curEx.name : "Add Exercise",
+        onInspect: function (id) {
+          if (props.onInspectExercise) props.onInspectExercise(id, "summary");
+        },
+        onCreateCustom: function (inp) {
+          return props.onCreateCustomExercise ? props.onCreateCustomExercise(inp) : null;
+        },
+        onSelect: function (chosen) {
+          if (openSheet === "swap_lib") {
+            applySwap(chosen, "Swapped to " + chosen.name + ". Target adjusted automatically.");
+          } else {
+            handleAddExercise(chosen);
+          }
+        },
+        onClose: function () {
+          setOpenSheet(null);
+        }
+      }), openSheet === "hurt" && React.createElement("div", {
         className: "sheet-backdrop",
         onClick: function () {
           setOpenSheet(null);
@@ -7567,20 +10173,32 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           className: "row-between",
           style: {
             fontSize: "14px",
-            color: "var(--text-2)"
+            color: "var(--text-2)",
+            gap: "8px"
           }
         }, React.createElement("span", {
           style: {
             fontWeight: 500,
-            color: "var(--text)"
+            color: "var(--text)",
+            flex: 1,
+            minWidth: 0
           }
         }, ex.name), React.createElement("span", {
           className: "tabular body-xs",
           style: {
             fontWeight: 700,
-            color: "var(--text-2)"
+            color: "var(--text-2)",
+            flexShrink: 0
           }
-        }, ex.timedMinutes ? ex.repRange[0] + "–" + ex.repRange[1] + " min" : item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (!ex.isBodyweight ? " · " + item.targetWeight + " lb" : "")));
+        }, ex.timedMinutes ? ex.repRange[0] + "–" + ex.repRange[1] + " min" : item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (!ex.isBodyweight ? " · " + item.targetWeight + " lb" : "")), props.onInspectExercise && React.createElement("button", {
+          type: "button",
+          className: "ex-info-btn ex-info-btn-sm",
+          "data-testid": "plan-ex-info-" + k + "-" + idx,
+          "aria-label": "Details for " + ex.name,
+          onClick: function () {
+            props.onInspectExercise(ex.id, "summary");
+          }
+        }, "i"));
       })), React.createElement("button", {
         type: "button",
         className: isUpNext ? "btn-primary" : "btn-secondary",
@@ -7596,6 +10214,68 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         size: 15
       }), " Start ", dayPlan.dayDef.shortTitle, " (", previewLoc === "gym" ? "Gym" : "Home", ")")));
     })), React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "quick-routines-section"
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "eyebrow"
+    }, "On-Demand Sessions"), React.createElement("h2", {
+      className: "h2",
+      style: {
+        marginTop: "2px",
+        fontSize: "19px"
+      }
+    }, "Quick Routines")), React.createElement("button", {
+      type: "button",
+      className: "pill active",
+      "data-testid": "browse-library-btn",
+      style: {
+        minHeight: "34px",
+        padding: "5px 12px",
+        fontSize: "12.5px"
+      },
+      onClick: function () {
+        if (props.onOpenLibrary) props.onOpenLibrary();
+      }
+    }, "Exercise Library")), React.createElement("div", {
+      className: "body-xs"
+    }, "Launch a focused routine anytime without changing your 6-week block order."), React.createElement("div", {
+      className: "quick-routines-grid",
+      "data-testid": "quick-routines-grid"
+    }, (PT.QUICK_ROUTINES || []).map(function (r) {
+      return React.createElement("button", {
+        key: r.id,
+        type: "button",
+        className: "quick-routine-card qr-" + r.color,
+        "data-testid": "quick-routine-" + r.id,
+        onClick: function () {
+          if (props.onStartQuickRoutine) props.onStartQuickRoutine(r.id);
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("span", {
+        className: "qr-time tabular"
+      }, r.estMin, "m"), React.createElement(Icons.Play, {
+        size: 14
+      })), React.createElement("div", {
+        style: {
+          marginTop: "10px",
+          textAlign: "left"
+        }
+      }, React.createElement("div", {
+        style: {
+          fontSize: "15px",
+          fontWeight: 800,
+          color: "var(--text)"
+        }
+      }, r.title), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          marginTop: "2px"
+        }
+      }, r.subtitle)));
+    }))), React.createElement("div", {
       className: "card row-between"
     }, React.createElement("div", null, React.createElement("div", {
       style: {
@@ -8364,6 +11044,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var Icons = PT.Icons;
     var state = props.state;
     var review = PT.generateWeeklyReview(state);
+    var intel = PT.getCoachingIntelligence ? PT.getCoachingIntelligence(state) : {
+      stepDowns: [],
+      reintroductions: [],
+      needsExposure: []
+    };
     var activeFlags = (state.painFlags || []).filter(function (f) {
       return f.active;
     });
@@ -8519,6 +11204,151 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         });
       }
     }, "Adjust target to ", review.adaptiveHint.suggestedTarget, " days/week")))), React.createElement("div", {
+      className: "card-elevated stack-md",
+      "data-testid": "coach-intelligence-card"
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", null, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "Adaptive PT Memory"), React.createElement("h2", {
+      className: "h2",
+      style: {
+        fontSize: "18px",
+        marginTop: "2px"
+      }
+    }, "Struggle & Exposure Intelligence")), React.createElement("span", {
+      className: "badge badge-cobalt tabular"
+    }, intel.stepDowns.length + intel.reintroductions.length + intel.needsExposure.length, " active")), intel.stepDowns.length === 0 && intel.reintroductions.length === 0 && intel.needsExposure.length === 0 ? React.createElement("div", {
+      className: "coach-note coach-note-green"
+    }, "Every core movement is progressing cleanly right now\u2014no struggle streaks or neglected patterns detected. If any lift feels like a grind two sessions in a row, I'll step you to a smoother alternative and re-introduce it automatically.") : React.createElement("div", {
+      className: "stack-sm"
+    }, intel.stepDowns.map(function (sd) {
+      return React.createElement("div", {
+        key: "csd_" + sd.origExId,
+        className: "card stack-sm",
+        "data-testid": "coach-stepdown-" + sd.origExId,
+        style: {
+          padding: "13px",
+          borderColor: "var(--accent-border)",
+          background: "var(--accent-soft)",
+          boxShadow: "none",
+          gap: "6px"
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("span", {
+        className: "badge badge-accent"
+      }, "Step-Down \xB7 ", sd.sessionsLeft, " session", sd.sessionsLeft === 1 ? "" : "s", " left"), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        "data-testid": "coach-keep-orig-" + sd.origExId,
+        style: {
+          fontSize: "12.5px",
+          padding: "3px 8px",
+          fontWeight: 700
+        },
+        onClick: function () {
+          if (props.onKeepOriginalExercise) props.onKeepOriginalExercise(sd.origExId);
+        }
+      }, "Keep original")), React.createElement("div", {
+        style: {
+          fontSize: "14px",
+          fontWeight: 700
+        }
+      }, sd.origName, " \u2192 ", sd.altName), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          color: "var(--text)"
+        }
+      }, sd.reason));
+    }), intel.reintroductions.map(function (re) {
+      return React.createElement("div", {
+        key: "cre_" + re.origExId,
+        className: "card stack-sm",
+        "data-testid": "coach-reintro-" + re.origExId,
+        style: {
+          padding: "13px",
+          borderColor: "var(--green-border)",
+          background: "var(--green-soft)",
+          boxShadow: "none",
+          gap: "6px"
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("span", {
+        className: "badge badge-green"
+      }, "Re-Introducing"), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        style: {
+          fontSize: "12.5px",
+          padding: "3px 8px"
+        },
+        onClick: function () {
+          if (props.onDismissReintro) props.onDismissReintro(re.origExId);
+        }
+      }, "Dismiss")), React.createElement("div", {
+        style: {
+          fontSize: "14px",
+          fontWeight: 700
+        }
+      }, re.origName, re.calibratedWeight > 0 ? " @ " + re.calibratedWeight + " lb" : ""), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          color: "var(--text)"
+        }
+      }, re.reason));
+    }), intel.needsExposure.map(function (ne) {
+      return React.createElement("div", {
+        key: "cne_" + ne.exId,
+        className: "card stack-sm",
+        "data-testid": "coach-exposure-" + ne.exId,
+        style: {
+          padding: "13px",
+          background: "var(--surface-2)",
+          boxShadow: "none",
+          gap: "6px"
+        }
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("span", {
+        className: "badge badge-cobalt"
+      }, "Needs More Exposure"), React.createElement("div", {
+        className: "row gap-6"
+      }, props.onInspectExercise && React.createElement("button", {
+        type: "button",
+        className: "ex-info-btn ex-info-btn-sm",
+        "aria-label": "Details for " + ne.name,
+        onClick: function () {
+          props.onInspectExercise(ne.exId, "summary");
+        }
+      }, "i"), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        style: {
+          fontSize: "12px",
+          padding: "2px 6px"
+        },
+        onClick: function () {
+          if (props.onDismissExposure) props.onDismissExposure(ne.exId);
+        }
+      }, "Dismiss"))), React.createElement("div", {
+        style: {
+          fontSize: "14px",
+          fontWeight: 700
+        }
+      }, ne.name, " ", React.createElement("span", {
+        className: "body-xs"
+      }, "(", ne.patternLabel, ")")), React.createElement("div", {
+        className: "body-xs",
+        style: {
+          color: "var(--text-2)"
+        }
+      }, ne.reason));
+    }))), React.createElement("div", {
       className: "card-elevated stack-md",
       "data-testid": "ask-coach-card"
     }, React.createElement("div", null, React.createElement("div", {
@@ -8909,6 +11739,12 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     });
     var savedWorkout = savedWktTuple[0],
       setSavedWorkout = savedWktTuple[1];
+    var detailExTuple = React.useState(null);
+    var detailEx = detailExTuple[0],
+      setDetailEx = detailExTuple[1];
+    var browseLibTuple = React.useState(false);
+    var browseLibOpen = browseLibTuple[0],
+      setBrowseLibOpen = browseLibTuple[1];
     var theme = state.profile && state.profile.theme || "light";
     React.useEffect(function () {
       document.documentElement.setAttribute("data-theme", theme);
@@ -9009,6 +11845,48 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       });
       if (patch.defaultLocation) setLocation(patch.defaultLocation);
     }
+    function handleSaveExerciseNote(exerciseId, text) {
+      updateState(function (prev) {
+        return PT.saveExerciseNote(prev, exerciseId, text);
+      });
+    }
+    function handleCreateCustomExercise(input) {
+      var created = null;
+      updateState(function (prev) {
+        var res = PT.addCustomExercise(prev, input);
+        created = res.exercise;
+        return res.state;
+      });
+      return created;
+    }
+    function handleKeepOriginalExercise(origExId) {
+      updateState(function (prev) {
+        return PT.keepOriginalExercise(prev, origExId);
+      });
+    }
+    function handleDismissReintro(origExId) {
+      updateState(function (prev) {
+        return PT.dismissReintroduction(prev, origExId);
+      });
+    }
+    function handleDismissExposure(exId) {
+      updateState(function (prev) {
+        return PT.dismissExposureHint(prev, exId);
+      });
+    }
+    function handleStartQuickRoutine(routineId) {
+      var p = PT.buildQuickRoutinePlan(state, routineId);
+      PT.clearActiveWorkout();
+      setSavedWorkout(null);
+      setResumeSnap(null);
+      setActivePlan(p);
+    }
+    function openExerciseDetail(exerciseId, initialTab) {
+      setDetailEx({
+        id: exerciseId,
+        initialTab: initialTab || "summary"
+      });
+    }
     function handleStartNewBlock() {
       updateState(function (prev) {
         var next = JSON.parse(JSON.stringify(prev));
@@ -9028,7 +11906,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       });
     }
     if (activePlan) {
-      return React.createElement(PT.ActiveWorkout, {
+      return React.createElement(React.Fragment, null, React.createElement(PT.ActiveWorkout, {
         plan: activePlan,
         resumeSnapshot: resumeSnap,
         state: state,
@@ -9038,6 +11916,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
             soundEnabled: state.profile && state.profile.soundEnabled === false
           });
         },
+        onInspectExercise: openExerciseDetail,
+        onCreateCustomExercise: handleCreateCustomExercise,
         onCancel: function () {
           setActivePlan(null);
           setResumeSnap(null);
@@ -9053,7 +11933,15 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           setActivePlan(null);
           setTab("today");
         }
-      });
+      }), detailEx && React.createElement(PT.ExerciseDetailModal, {
+        state: state,
+        exerciseId: detailEx.id,
+        initialTab: detailEx.initialTab,
+        onSaveNote: handleSaveExerciseNote,
+        onClose: function () {
+          setDetailEx(null);
+        }
+      }));
     }
     var TABS = [{
       id: "today",
@@ -9104,7 +11992,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         setResumeSnap(null);
         setActivePlan(plan);
       },
-      onLogCardio: handleLogCardio
+      onLogCardio: handleLogCardio,
+      onInspectExercise: openExerciseDetail,
+      onKeepOriginalExercise: handleKeepOriginalExercise,
+      onDismissReintro: handleDismissReintro,
+      onDismissExposure: handleDismissExposure
     }), tab === "plan" && React.createElement(PT.PlanTab, {
       state: state,
       location: location,
@@ -9117,7 +12009,12 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         });
         setActivePlan(p);
       },
-      onStartNewBlock: handleStartNewBlock
+      onStartNewBlock: handleStartNewBlock,
+      onInspectExercise: openExerciseDetail,
+      onOpenLibrary: function () {
+        setBrowseLibOpen(true);
+      },
+      onStartQuickRoutine: handleStartQuickRoutine
     }), tab === "progress" && React.createElement(PT.ProgressTab, {
       state: state,
       onLogBodyMetric: handleLogBodyMetric
@@ -9130,7 +12027,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       },
       onQuickReadinessLow: function () {
         setReadiness("low_energy");
-      }
+      },
+      onInspectExercise: openExerciseDetail,
+      onKeepOriginalExercise: handleKeepOriginalExercise,
+      onDismissReintro: handleDismissReintro,
+      onDismissExposure: handleDismissExposure
     }), React.createElement("nav", {
       className: "tab-bar",
       "aria-label": "Primary Navigation"
@@ -9148,7 +12049,26 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       }, React.createElement(TabIcon, {
         size: 21
       }), React.createElement("span", null, t.label));
-    })));
+    })), browseLibOpen && React.createElement(PT.ExerciseLibraryModal, {
+      state: state,
+      mode: "browse",
+      title: "Exercise Library",
+      onInspect: function (id) {
+        openExerciseDetail(id, "summary");
+      },
+      onCreateCustom: handleCreateCustomExercise,
+      onClose: function () {
+        setBrowseLibOpen(false);
+      }
+    }), detailEx && React.createElement(PT.ExerciseDetailModal, {
+      state: state,
+      exerciseId: detailEx.id,
+      initialTab: detailEx.initialTab,
+      onSaveNote: handleSaveExerciseNote,
+      onClose: function () {
+        setDetailEx(null);
+      }
+    }));
   }
   ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
 })(typeof window !== "undefined" ? window : globalThis);

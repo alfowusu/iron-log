@@ -18,6 +18,8 @@ const files = [
   'components/Icons.jsx',
   'components/AnatomyMap.jsx',
   'components/ConfettiBurst.jsx',
+  'components/ExerciseDetailModal.jsx',
+  'components/ExerciseLibraryModal.jsx',
   'components/Onboarding.jsx',
   'components/TodayTab.jsx',
   'components/ActiveWorkout.jsx',

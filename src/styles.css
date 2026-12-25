@@ -901,3 +901,192 @@ html[data-theme="dark"] {
   height: 6px;
   border-radius: 99px;
 }
+
+
+/* ── Exercise Info Button ("i"), Library Rows, Detail Modal, Quick Routines & How-To Animations ── */
+.ex-info-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  border: 1.5px solid var(--cobalt-border);
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.ex-info-btn:active { transform: scale(0.92); }
+.ex-info-btn-sm { width: 25px; height: 25px; font-size: 11.5px; }
+
+.ex-lib-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ex-lib-row.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ex-lib-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--cobalt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ex-lib-row.is-selected .ex-lib-avatar {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+.lib-sticky-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 4px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.pinned-note-card {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
+  border-left: 3.5px solid var(--cobalt);
+}
+
+.step-num-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Quick Routines 2-Column Grid */
+.quick-routines-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.quick-routine-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  min-height: 104px;
+  position: relative;
+  overflow: hidden;
+}
+.quick-routine-card:active { transform: scale(0.97); }
+.quick-routine-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+}
+.qr-accent::before { background: var(--accent-grad); }
+.qr-cobalt::before { background: var(--cobalt-grad); }
+.qr-indigo::before { background: var(--indigo-grad); }
+.qr-green::before  { background: var(--green-grad); }
+.qr-time {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+/* Looping CSS-Animated Athletic Movement SVG (How To Tab) */
+.howto-anim-stage {
+  position: relative;
+  height: 152px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--accent-soft) 0%, var(--cobalt-soft) 100%);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.anim-demo-svg .anim-move-squat .anim-body-part {
+  animation: ptMoveSquat 2.2s ease-in-out infinite;
+  transform-origin: 90px 108px;
+}
+.anim-demo-svg .anim-move-hinge .anim-body-part {
+  animation: ptMoveHinge 2.4s ease-in-out infinite;
+  transform-origin: 78px 66px;
+}
+.anim-demo-svg .anim-press-arms {
+  animation: ptMovePress 2.0s ease-in-out infinite;
+}
+.anim-demo-svg .anim-row-arm {
+  animation: ptMoveRow 2.0s ease-in-out infinite;
+}
+.anim-demo-svg .anim-move-core .anim-body-part {
+  animation: ptMoveCore 2.4s ease-in-out infinite;
+}
+.anim-demo-svg .anim-glow-pulse {
+  animation: ptGlowPulse 2.0s ease-in-out infinite;
+}
+.anim-demo-svg.is-paused * {
+  animation-play-state: paused !important;
+}
+@keyframes ptMoveSquat {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50%      { transform: translateY(11px) scaleY(0.92); }
+}
+@keyframes ptMoveHinge {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(12deg); }
+}
+@keyframes ptMovePress {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-10px); }
+}
+@keyframes ptMoveRow {
+  0%, 100% { transform: translate(0px, 0px); }
+  50%      { transform: translate(5px, -8px); }
+}
+@keyframes ptMoveCore {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes ptGlowPulse {
+  0%, 100% { opacity: 0.72; }
+  50%      { opacity: 1; }
+}

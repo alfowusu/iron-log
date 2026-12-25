@@ -31,6 +31,12 @@
     var savedWktTuple = React.useState(function () { return PT.loadActiveWorkout(); });
     var savedWorkout = savedWktTuple[0], setSavedWorkout = savedWktTuple[1];
 
+    var detailExTuple = React.useState(null); // { id, initialTab }
+    var detailEx = detailExTuple[0], setDetailEx = detailExTuple[1];
+
+    var browseLibTuple = React.useState(false);
+    var browseLibOpen = browseLibTuple[0], setBrowseLibOpen = browseLibTuple[1];
+
     // Sync Light Athletic (default) vs Dark theme to <html> and iOS status bar color
     var theme = (state.profile && state.profile.theme) || "light";
     React.useEffect(function () {
@@ -136,6 +142,44 @@
       if (patch.defaultLocation) setLocation(patch.defaultLocation);
     }
 
+    function handleSaveExerciseNote(exerciseId, text) {
+      updateState(function (prev) { return PT.saveExerciseNote(prev, exerciseId, text); });
+    }
+
+    function handleCreateCustomExercise(input) {
+      var created = null;
+      updateState(function (prev) {
+        var res = PT.addCustomExercise(prev, input);
+        created = res.exercise;
+        return res.state;
+      });
+      return created;
+    }
+
+    function handleKeepOriginalExercise(origExId) {
+      updateState(function (prev) { return PT.keepOriginalExercise(prev, origExId); });
+    }
+
+    function handleDismissReintro(origExId) {
+      updateState(function (prev) { return PT.dismissReintroduction(prev, origExId); });
+    }
+
+    function handleDismissExposure(exId) {
+      updateState(function (prev) { return PT.dismissExposureHint(prev, exId); });
+    }
+
+    function handleStartQuickRoutine(routineId) {
+      var p = PT.buildQuickRoutinePlan(state, routineId);
+      PT.clearActiveWorkout();
+      setSavedWorkout(null);
+      setResumeSnap(null);
+      setActivePlan(p);
+    }
+
+    function openExerciseDetail(exerciseId, initialTab) {
+      setDetailEx({ id: exerciseId, initialTab: initialTab || "summary" });
+    }
+
     function handleStartNewBlock() {
       updateState(function (prev) {
         var next = JSON.parse(JSON.stringify(prev));
@@ -156,28 +200,41 @@
 
     if (activePlan) {
       return (
-        <PT.ActiveWorkout
-          plan={activePlan}
-          resumeSnapshot={resumeSnap}
-          state={state}
-          soundEnabled={!(state.profile && state.profile.soundEnabled === false)}
-          onToggleSound={function () { handleUpdateProfile({ soundEnabled: state.profile && state.profile.soundEnabled === false }); }}
-          onCancel={function () {
-            setActivePlan(null);
-            setResumeSnap(null);
-            setSavedWorkout(PT.loadActiveWorkout());
-          }}
-          onRecordSwap={handleRecordSwap}
-          onFlagPain={handleFlagPain}
-          onComplete={handleCompleteWorkout}
-          onDone={function () {
-            PT.clearActiveWorkout();
-            setSavedWorkout(null);
-            setResumeSnap(null);
-            setActivePlan(null);
-            setTab("today");
-          }}
-        />
+        <React.Fragment>
+          <PT.ActiveWorkout
+            plan={activePlan}
+            resumeSnapshot={resumeSnap}
+            state={state}
+            soundEnabled={!(state.profile && state.profile.soundEnabled === false)}
+            onToggleSound={function () { handleUpdateProfile({ soundEnabled: state.profile && state.profile.soundEnabled === false }); }}
+            onInspectExercise={openExerciseDetail}
+            onCreateCustomExercise={handleCreateCustomExercise}
+            onCancel={function () {
+              setActivePlan(null);
+              setResumeSnap(null);
+              setSavedWorkout(PT.loadActiveWorkout());
+            }}
+            onRecordSwap={handleRecordSwap}
+            onFlagPain={handleFlagPain}
+            onComplete={handleCompleteWorkout}
+            onDone={function () {
+              PT.clearActiveWorkout();
+              setSavedWorkout(null);
+              setResumeSnap(null);
+              setActivePlan(null);
+              setTab("today");
+            }}
+          />
+          {detailEx && (
+            <PT.ExerciseDetailModal
+              state={state}
+              exerciseId={detailEx.id}
+              initialTab={detailEx.initialTab}
+              onSaveNote={handleSaveExerciseNote}
+              onClose={function () { setDetailEx(null); }}
+            />
+          )}
+        </React.Fragment>
       );
     }
 
@@ -207,6 +264,10 @@
             onDiscardSavedWorkout={function () { PT.clearActiveWorkout(); setSavedWorkout(null); }}
             onStartWorkout={function (plan) { PT.clearActiveWorkout(); setSavedWorkout(null); setResumeSnap(null); setActivePlan(plan); }}
             onLogCardio={handleLogCardio}
+            onInspectExercise={openExerciseDetail}
+            onKeepOriginalExercise={handleKeepOriginalExercise}
+            onDismissReintro={handleDismissReintro}
+            onDismissExposure={handleDismissExposure}
           />
         )}
 
@@ -220,6 +281,9 @@
               setActivePlan(p);
             }}
             onStartNewBlock={handleStartNewBlock}
+            onInspectExercise={openExerciseDetail}
+            onOpenLibrary={function () { setBrowseLibOpen(true); }}
+            onStartQuickRoutine={handleStartQuickRoutine}
           />
         )}
 
@@ -237,6 +301,10 @@
             onClearPainFlag={handleClearPainFlag}
             onImportState={function (imported) { updateState(imported); }}
             onQuickReadinessLow={function () { setReadiness("low_energy"); }}
+            onInspectExercise={openExerciseDetail}
+            onKeepOriginalExercise={handleKeepOriginalExercise}
+            onDismissReintro={handleDismissReintro}
+            onDismissExposure={handleDismissExposure}
           />
         )}
 
@@ -258,6 +326,27 @@
             );
           })}
         </nav>
+
+        {browseLibOpen && (
+          <PT.ExerciseLibraryModal
+            state={state}
+            mode="browse"
+            title="Exercise Library"
+            onInspect={function (id) { openExerciseDetail(id, "summary"); }}
+            onCreateCustom={handleCreateCustomExercise}
+            onClose={function () { setBrowseLibOpen(false); }}
+          />
+        )}
+
+        {detailEx && (
+          <PT.ExerciseDetailModal
+            state={state}
+            exerciseId={detailEx.id}
+            initialTab={detailEx.initialTab}
+            onSaveNote={handleSaveExerciseNote}
+            onClose={function () { setDetailEx(null); }}
+          />
+        )}
       </div>
     );
   }

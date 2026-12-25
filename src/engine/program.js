@@ -152,7 +152,15 @@
       cardio: [],              // [{ id, date, type, minutes, distance, effort, note }]
       bodyMetrics: [],         // [{ date, weight, waist, chest, hips, arms, thighs }]
       prs: [],                 // [{ date, pattern, exerciseName, weight, reps }]
-      dismissedCoachHints: {}  // { [hintKey]: isoDate }
+      dismissedCoachHints: {}, // { [hintKey]: isoDate }
+      customExercises: {},     // { [customId]: exerciseObj }
+      exerciseNotes: {},       // { [exerciseId]: "pinned user note" }
+      coachingAdaptations: {   // Multi-session struggle step-downs, re-introductions & exposure dismissals
+        stepDowns: {},         // { [origExId]: { origExId, origName, altExId, altName, pattern, sessionsLeft, struggleWeight, createdAt, reason, active } }
+        reintroductions: {},   // { [origExId]: { origExId, origName, pattern, calibratedWeight, prevStruggleWeight, createdAt, reason, active } }
+        dismissedExposure: {}, // { [exId]: isoDate }
+        dismissedStepDowns: {} // { [origExId]: lastWorkoutIdOrCount }
+      }
     };
   }
 
@@ -479,11 +487,27 @@
     }
 
     var exercises = slots.map(function (slot, idx) {
+      var allExs = getAllExercises(state);
       var swapKey = location + ":" + dayKey + ":" + idx;
       var prog = (state.patternProgress && state.patternProgress[slot.pattern]) || {};
       var exId = (state.exerciseSwaps && state.exerciseSwaps[swapKey]) ||
         (location === "home" ? (prog.homeExId || slot.homeId) : slot.gymId);
-      var ex = EXERCISES[exId] || EXERCISES[location === "home" ? slot.homeId : slot.gymId];
+      var ex = allExs[exId] || allExs[location === "home" ? slot.homeId : slot.gymId];
+
+      // Apply multi-session Confidence Step-Down or Smart Re-Introduction
+      var adapt = (state && state.coachingAdaptations) || {};
+      var stepDownInfo = null;
+      var reintroInfo = null;
+      if (adapt.stepDowns && adapt.stepDowns[ex.id] && adapt.stepDowns[ex.id].active) {
+        var sd = adapt.stepDowns[ex.id];
+        var sdAlt = allExs[sd.altExId];
+        if (sdAlt) {
+          stepDownInfo = sd;
+          ex = sdAlt;
+        }
+      } else if (adapt.reintroductions && adapt.reintroductions[ex.id] && adapt.reintroductions[ex.id].active) {
+        reintroInfo = adapt.reintroductions[ex.id];
+      }
 
       // Apply "Tell Coach / Adjust Today" exercise swaps (no jumping / no floor)
       var coachSwappedReason = null;
@@ -536,6 +560,9 @@
         if (isReEntry) mult = Math.min(mult, 0.85);
         if (isGentle) mult = Math.min(mult, 0.9);
         targetWeight = roundWeight(baseW * mult);
+        if (reintroInfo && reintroInfo.calibratedWeight > 0) {
+          targetWeight = reintroInfo.calibratedWeight;
+        }
       }
 
       var targetReps = ex.repRange[0];
@@ -568,6 +595,8 @@
         isCalibration: isCalibration,
         painSwappedFrom: painSwappedFrom,
         coachSwappedReason: coachSwappedReason,
+        stepDownInfo: stepDownInfo,
+        reintroInfo: reintroInfo,
         lastSummary: prog.lastDate
           ? (ex.isBodyweight
               ? ("Last: " + (prog.homeReps || ex.repRange[0]) + (ex.timed ? "s" : " reps"))
@@ -775,7 +804,9 @@
     // 4. Session-driven block progression (NOT calendar autopilot!)
     // Core days (A/B/C) advance the A->B->C sequence and count toward the current block week.
     // Re-entry sessions hold block.week (gentle ease-in) while advancing the day rotation.
-    if (dayKey !== "D") {
+    updateCoachingAdaptationsAfterWorkout(next, record, today, wins);
+
+    if (CORE_ORDER.indexOf(dayKey) !== -1) {
       var curIdx = CORE_ORDER.indexOf(dayKey);
       next.block.nextDayKey = CORE_ORDER[(curIdx + 1) % CORE_ORDER.length];
 
@@ -896,7 +927,7 @@
 
     filtered.forEach(function (w) {
       (w.exercises || []).forEach(function (exRec) {
-        var ex = lib.EXERCISES[exRec.exerciseId];
+        var ex = getAllExercises(state)[exRec.exId || exRec.exerciseId];
         if (!ex) return;
         var setCount = (exRec.sets || []).length;
         if (!setCount) return;
@@ -1020,7 +1051,8 @@
     { id: "legs",      label: "Legs",      muscles: ["quads", "hamstrings", "glutes", "calves"] }
   ];
 
-  function scoreAxesFromWorkouts(wkts) {
+  function scoreAxesFromWorkouts(wkts, allExs) {
+    allExs = allExs || EXERCISES;
     var raw = { chest: 0, back: 0, shoulders: 0, arms: 0, core: 0, legs: 0 };
     var muscleToAxis = {};
     RADAR_AXES.forEach(function (a) {
@@ -1028,7 +1060,7 @@
     });
     wkts.forEach(function (w) {
       (w.exercises || []).forEach(function (exRec) {
-        var ex = lib.EXERCISES[exRec.exerciseId];
+        var ex = allExs[exRec.exId || exRec.exerciseId];
         if (!ex) return;
         var sc = (exRec.sets || []).length;
         if (!sc) return;
@@ -1123,7 +1155,8 @@
     var bestWeight = 0;
     var bestReps = 0;
     var bestE1RM = 0;
-    var ex = lib.EXERCISES[exerciseId];
+    var allExs = getAllExercises(state);
+    var ex = allExs[exerciseId];
     var isBW = ex ? ex.isBodyweight : false;
 
     for (var i = 0; i < workouts.length; i++) {
@@ -1131,7 +1164,8 @@
       var exs = w.exercises || [];
       for (var j = 0; j < exs.length; j++) {
         var rec = exs[j];
-        if (rec.exerciseId === exerciseId || (!lastMatch && pattern && rec.pattern === pattern && !lib.EXERCISES[rec.exerciseId])) {
+        var recId = rec.exId || rec.exerciseId;
+        if (recId === exerciseId || (!lastMatch && pattern && rec.pattern === pattern && !allExs[recId])) {
           var sets = rec.sets || [];
           if (!sets.length) continue;
           if (!lastMatch || w.date >= lastMatch.date) {
@@ -1206,7 +1240,7 @@
       totalLogged += sets.length;
       totalTarget += exRec.targetSets || sets.length;
       var hist = getExerciseHistory(stateBefore, exRec.exerciseId, exRec.pattern);
-      var exObj = lib.EXERCISES[exRec.exerciseId];
+      var exObj = getAllExercises(stateBefore)[exRec.exId || exRec.exerciseId];
       var isBW = exObj ? exObj.isBodyweight : false;
       var beatBest = false;
       var topSetLabel = "";
@@ -1326,6 +1360,567 @@
     return { title: "Coach Tip", body: "Show up, control every rep, and let the progression engine do the math." };
   }
 
+
+  // ── CUSTOM EXERCISES & PINNED NOTES ───────────────────────────────────────
+  function getAllExercises(state) {
+    var merged = {};
+    Object.keys(EXERCISES).forEach(function (k) { merged[k] = EXERCISES[k]; });
+    var custom = (state && state.customExercises) || {};
+    Object.keys(custom).forEach(function (k) { merged[k] = custom[k]; });
+    return merged;
+  }
+
+  function addCustomExercise(state, input) {
+    var next = JSON.parse(JSON.stringify(state));
+    next.customExercises = next.customExercises || {};
+    var name = String((input && input.name) || "").trim();
+    if (!name) throw new Error("Exercise name is required");
+    var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 28);
+    var id = "custom_" + slug + "_" + (Date.now().toString(36).slice(-4));
+    var pattern = (input.pattern && PATTERNS[input.pattern]) ? input.pattern : "horizontal_push";
+    var isBW = !!input.isBodyweight || input.equipment === "Bodyweight";
+    var primary = Array.isArray(input.primaryMuscles) && input.primaryMuscles.length ? input.primaryMuscles : ["chest"];
+    var secondary = Array.isArray(input.secondaryMuscles) ? input.secondaryMuscles : [];
+    var diagramMap = {
+      squat: "squat", hinge: "hinge", horizontal_push: "push", vertical_push: "press",
+      horizontal_pull: "row", vertical_pull: "pull", lunge: "lunge", core: "core", conditioning: "cardio"
+    };
+    var exObj = {
+      id: id,
+      name: name,
+      pattern: pattern,
+      loc: isBW ? "home" : (input.loc || "gym"),
+      equipment: input.equipment || (isBW ? "Bodyweight" : "Dumbbell"),
+      cues: [
+        (input.cue && String(input.cue).trim()) || "Control the lowering phase and move through a smooth, pain-free range.",
+        "Brace your core, breathe steadily, and finish every rep with crisp posture."
+      ],
+      diagram: diagramMap[pattern] || "push",
+      repRange: Array.isArray(input.repRange) && input.repRange.length === 2 ? input.repRange : [8, 12],
+      restSec: Number(input.restSec) || 75,
+      isBodyweight: isBW,
+      startWeight: isBW ? 0 : (Number(input.startWeight) || 25),
+      step: 5,
+      jointLoad: [],
+      compound: true,
+      primaryMuscles: primary,
+      secondaryMuscles: secondary,
+      custom: true
+    };
+    next.customExercises[id] = exObj;
+    return { state: next, exercise: exObj };
+  }
+
+  function saveExerciseNote(state, exerciseId, noteText) {
+    var next = JSON.parse(JSON.stringify(state));
+    next.exerciseNotes = next.exerciseNotes || {};
+    var clean = String(noteText || "").trim();
+    if (clean) next.exerciseNotes[exerciseId] = clean;
+    else delete next.exerciseNotes[exerciseId];
+    return next;
+  }
+
+  // ── MULTI-SESSION STRUGGLE DETECTION, STEP-DOWN & SMART RE-INTRODUCTION ──
+  function ensureAdaptations(st) {
+    st.coachingAdaptations = st.coachingAdaptations || {};
+    st.coachingAdaptations.stepDowns = st.coachingAdaptations.stepDowns || {};
+    st.coachingAdaptations.reintroductions = st.coachingAdaptations.reintroductions || {};
+    st.coachingAdaptations.dismissedExposure = st.coachingAdaptations.dismissedExposure || {};
+    st.coachingAdaptations.dismissedStepDowns = st.coachingAdaptations.dismissedStepDowns || {};
+    return st.coachingAdaptations;
+  }
+
+  function isStruggleSession(rec, ex) {
+    var sets = (rec && rec.sets ? rec.sets : []).filter(function (s) { return s.done !== false; });
+    if (!sets.length) return false;
+    var minRep = (ex && ex.repRange && ex.repRange[0]) ? ex.repRange[0] : 8;
+    var anyMissed = sets.some(function (s) { return s.effort === "missed"; });
+    if (anyMissed) return true;
+    var hardCount = sets.filter(function (s) { return s.effort === "hard" || s.effort === "missed"; }).length;
+    var missedRepTarget = sets.some(function (s) { return s.effort === "hard" && (Number(s.reps) || 0) < minRep; });
+    return missedRepTarget || hardCount >= Math.ceil(sets.length / 2);
+  }
+
+  function findStepDownAlternative(origEx, location, allExs) {
+    if (!origEx) return null;
+    allExs = allExs || EXERCISES;
+    var loc = location || origEx.loc || "gym";
+    var candidates = Object.keys(allExs).map(function (k) { return allExs[k]; }).filter(function (e) {
+      return e.id !== origEx.id && e.pattern === origEx.pattern && !e.timedMinutes;
+    });
+    if (!candidates.length) return null;
+    // Prefer same location, machine/supported/accessible equipment, or lower startWeight
+    candidates.sort(function (a, b) {
+      var locA = a.loc === loc ? 0 : 1;
+      var locB = b.loc === loc ? 0 : 1;
+      if (locA !== locB) return locA - locB;
+      var accA = (a.equipment === "Machine" || a.equipment === "Cable" || a.equipment === "Dumbbell + Bench" || a.isBodyweight) ? 0 : 1;
+      var accB = (b.equipment === "Machine" || b.equipment === "Cable" || b.equipment === "Dumbbell + Bench" || b.isBodyweight) ? 0 : 1;
+      if (accA !== accB) return accA - accB;
+      return (a.startWeight || 0) - (b.startWeight || 0);
+    });
+    return candidates[0];
+  }
+
+  function getExerciseSessionsChronological(state, exerciseId) {
+    var workouts = (state && state.workouts) ? state.workouts : [];
+    var out = [];
+    for (var i = 0; i < workouts.length; i++) {
+      var w = workouts[i];
+      var exs = w.exercises || [];
+      for (var j = 0; j < exs.length; j++) {
+        var rec = exs[j];
+        var recId = rec.exId || rec.exerciseId;
+        if (recId === exerciseId) {
+          out.push({ workout: w, rec: rec });
+        }
+      }
+    }
+    out.sort(function (a, b) { return String(a.workout.date || "").localeCompare(String(b.workout.date || "")); });
+    return out;
+  }
+
+  function updateCoachingAdaptationsAfterWorkout(next, record, today, wins) {
+    var adapt = ensureAdaptations(next);
+    var allExs = getAllExercises(next);
+    var loggedIds = {};
+    (record.exercises || []).forEach(function (rec) {
+      var id = rec.exId || rec.exerciseId;
+      if (id) loggedIds[id] = rec;
+    });
+
+    // 1. Advance active step-downs if the user completed a solid session on the alternative
+    Object.keys(adapt.stepDowns).forEach(function (origId) {
+      var sd = adapt.stepDowns[origId];
+      if (!sd || !sd.active) return;
+      var altRec = loggedIds[sd.altExId];
+      if (!altRec) return;
+      var altEx = allExs[sd.altExId];
+      if (!isStruggleSession(altRec, altEx)) {
+        sd.sessionsLeft = Math.max(0, (sd.sessionsLeft || 2) - 1);
+        sd.lastProgressDate = today;
+        if (sd.sessionsLeft <= 0) {
+          delete adapt.stepDowns[origId];
+          var origEx = allExs[origId];
+          var calW = sd.struggleWeight > 0 ? roundWeight(sd.struggleWeight * 0.9) : 0;
+          adapt.reintroductions[origId] = {
+            origExId: origId,
+            origName: (origEx && origEx.name) || sd.origName,
+            pattern: sd.pattern,
+            calibratedWeight: calW,
+            prevStruggleWeight: sd.struggleWeight || 0,
+            createdAt: today,
+            active: true,
+            reason: "You nailed 2 smooth sessions on " + sd.altName + "—re-introducing " + ((origEx && origEx.name) || sd.origName) + (calW > 0 ? (" at " + calW + " lb (~10% lighter)") : " at a comfortable pace") + " to lock in clean reps."
+          };
+          if (wins) wins.push("Ready to re-introduce " + ((origEx && origEx.name) || sd.origName) + " next session!");
+        }
+      }
+    });
+
+    // 2. Complete active re-introductions if the user performed the original exercise solidly
+    Object.keys(adapt.reintroductions).forEach(function (origId) {
+      var re = adapt.reintroductions[origId];
+      if (!re || !re.active) return;
+      var origRec = loggedIds[origId];
+      if (!origRec) return;
+      var origEx = allExs[origId];
+      if (!isStruggleSession(origRec, origEx)) {
+        delete adapt.reintroductions[origId];
+        if (wins) wins.push("Smooth comeback on " + ((origEx && origEx.name) || re.origName) + "!");
+      }
+    });
+
+    // 3. Detect new 2-session struggle streaks on exercises logged in this workout
+    Object.keys(loggedIds).forEach(function (exId) {
+      if (adapt.stepDowns[exId] && adapt.stepDowns[exId].active) return;
+      var origEx = allExs[exId];
+      if (!origEx || origEx.timedMinutes) return;
+
+      var history = getExerciseSessionsChronological(next, exId);
+      if (history.length < 2) return;
+      // Don't re-trigger if user explicitly kept original for this exact history length
+      if (adapt.dismissedStepDowns[exId] && adapt.dismissedStepDowns[exId] >= history.length) return;
+
+      var lastTwo = history.slice(-2);
+      if (isStruggleSession(lastTwo[0].rec, origEx) && isStruggleSession(lastTwo[1].rec, origEx)) {
+        var alt = findStepDownAlternative(origEx, record.location || origEx.loc, allExs);
+        if (!alt) return;
+        // Calculate struggle weight from the most recent struggle session
+        var recentSets = (lastTwo[1].rec.sets || []).filter(function (s) { return s.done !== false; });
+        var struggleW = recentSets.reduce(function (m, s) { return Math.max(m, Number(s.weight) || 0); }, 0);
+        if (!struggleW && !origEx.isBodyweight) struggleW = origEx.startWeight || 25;
+
+        // If this was a re-introduction that struggled again, clear re-intro and step back down
+        if (adapt.reintroductions[exId]) delete adapt.reintroductions[exId];
+
+        adapt.stepDowns[exId] = {
+          origExId: exId,
+          origName: origEx.name,
+          altExId: alt.id,
+          altName: alt.name,
+          pattern: origEx.pattern,
+          sessionsLeft: 2,
+          struggleWeight: struggleW,
+          createdAt: today,
+          active: true,
+          reason: "You've had to grind on " + origEx.name + " two sessions in a row—stepping to " + alt.name + " for 2 sessions to build smooth reps, then we'll bring it back at a comfortable weight."
+        };
+      }
+    });
+  }
+
+  function getCoachingIntelligence(state, todayISO) {
+    var today = todayISO || localISO();
+    var adapt = (state && state.coachingAdaptations) || {};
+    var allExs = getAllExercises(state);
+    var loc = (state && state.profile && state.profile.defaultLocation) || "gym";
+
+    var stepDowns = Object.keys(adapt.stepDowns || {}).map(function (k) { return adapt.stepDowns[k]; })
+      .filter(function (sd) { return sd && sd.active; });
+
+    var reintroductions = Object.keys(adapt.reintroductions || {}).map(function (k) { return adapt.reintroductions[k]; })
+      .filter(function (r) { return r && r.active; });
+
+    // Detect core exercises/patterns needing more exposure (14+ days unperformed or swapped away)
+    var needsExposure = [];
+    var workouts = (state && state.workouts) || [];
+    if (workouts.length > 0) {
+      // Build last-performed map by exId and by pattern
+      var lastExDate = {};
+      var lastPatDate = {};
+      workouts.forEach(function (w) {
+        (w.exercises || []).forEach(function (rec) {
+          var id = rec.exId || rec.exerciseId;
+          if (id && (!lastExDate[id] || w.date > lastExDate[id])) lastExDate[id] = w.date;
+          if (rec.pattern && (!lastPatDate[rec.pattern] || w.date > lastPatDate[rec.pattern])) lastPatDate[rec.pattern] = w.date;
+        });
+      });
+
+      // Check core slots from Days A, B, C for user's default location
+      var seenCore = {};
+      var swaps = (state && state.exerciseSwaps) || {};
+      var dismissed = adapt.dismissedExposure || {};
+      ["A", "B", "C"].forEach(function (dk) {
+        var day = PROGRAM_DAYS[dk];
+        (day.slots || []).forEach(function (slot, idx) {
+          if (slot.pattern === "conditioning") return;
+          var coreId = loc === "home" ? slot.homeId : slot.gymId;
+          if (seenCore[coreId]) return;
+          seenCore[coreId] = true;
+          if (dismissed[coreId]) return;
+          if (adapt.stepDowns && adapt.stepDowns[coreId] && adapt.stepDowns[coreId].active) return;
+
+          var ex = allExs[coreId];
+          if (!ex) return;
+          var swapKey = loc + ":" + dk + ":" + idx;
+          var wasSwappedAway = !!(swaps[swapKey] && swaps[swapKey] !== coreId);
+          var lastDate = lastExDate[coreId] || null;
+          var daysAgo = lastDate ? daysBetween(lastDate, today) : null;
+
+          // Also check earliest workout date so we don't nag brand-new users on day 1
+          var earliest = workouts.reduce(function (m, w) { return (!m || w.date < m) ? w.date : m; }, null);
+          var accountSpanDays = earliest ? daysBetween(earliest, today) : 0;
+
+          if (wasSwappedAway && (!lastDate || daysAgo >= 14)) {
+            needsExposure.push({
+              exId: coreId,
+              name: ex.name,
+              pattern: slot.pattern,
+              patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+              daysSince: daysAgo,
+              reason: "Swapped away from your " + day.shortTitle + " plan — consider bringing " + ex.name + " back for a light exposure set soon."
+            });
+          } else if (lastDate && daysAgo >= 14) {
+            needsExposure.push({
+              exId: coreId,
+              name: ex.name,
+              pattern: slot.pattern,
+              patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+              daysSince: daysAgo,
+              reason: "Not trained in " + daysAgo + " days — next " + day.shortTitle + " is a great chance to get fresh exposure on " + ex.name + "."
+            });
+          } else if (!lastDate && accountSpanDays >= 14) {
+            needsExposure.push({
+              exId: coreId,
+              name: ex.name,
+              pattern: slot.pattern,
+              patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+              daysSince: accountSpanDays,
+              reason: "Hasn't been logged yet across your last " + accountSpanDays + " days — worth rotating in for balanced " + (PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].short.toLowerCase() : "pattern") + " development."
+            });
+          }
+        });
+      });
+    }
+
+    return {
+      stepDowns: stepDowns,
+      reintroductions: reintroductions,
+      needsExposure: needsExposure.slice(0, 4)
+    };
+  }
+
+  function keepOriginalExercise(state, origExId) {
+    var next = JSON.parse(JSON.stringify(state));
+    var adapt = ensureAdaptations(next);
+    var hist = getExerciseSessionsChronological(next, origExId);
+    delete adapt.stepDowns[origExId];
+    adapt.dismissedStepDowns[origExId] = hist.length;
+    return next;
+  }
+
+  function dismissReintroduction(state, origExId) {
+    var next = JSON.parse(JSON.stringify(state));
+    var adapt = ensureAdaptations(next);
+    delete adapt.reintroductions[origExId];
+    return next;
+  }
+
+  function dismissExposureHint(state, exId, todayISO) {
+    var next = JSON.parse(JSON.stringify(state));
+    var adapt = ensureAdaptations(next);
+    adapt.dismissedExposure[exId] = todayISO || localISO();
+    return next;
+  }
+
+  // ── EXERCISE DETAIL METRICS & HISTORY (HEVY-STYLE DEEP DIVE) ─────────────
+  function getExerciseDetailData(state, exerciseId) {
+    var allExs = getAllExercises(state);
+    var ex = allExs[exerciseId] || null;
+    var isBW = ex ? !!ex.isBodyweight : false;
+    var sessions = getExerciseSessionsChronological(state, exerciseId);
+
+    var points = [];
+    var historyFeed = [];
+    var prs = {
+      heaviestWeight: { value: 0, date: null },
+      bestE1RM: { value: 0, date: null },
+      bestSetVolume: { value: 0, date: null },
+      maxReps: { value: 0, date: null },
+      totalRepsBest: { value: 0, date: null }
+    };
+
+    sessions.forEach(function (entry) {
+      var w = entry.workout;
+      var rec = entry.rec;
+      var sets = (rec.sets || []).filter(function (s) { return s.done !== false; });
+      if (!sets.length) return;
+
+      var heaviest = 0;
+      var est1RM = 0;
+      var bestSetVol = 0;
+      var maxReps = 0;
+      var totalReps = 0;
+      var totalVol = 0;
+
+      sets.forEach(function (s) {
+        var wt = Number(s.weight) || 0;
+        var rp = Number(s.reps) || 0;
+        var e1 = wt > 0 ? Math.round(wt * (1 + rp / 30)) : 0;
+        var vol = wt * rp;
+        if (wt > heaviest) heaviest = wt;
+        if (e1 > est1RM) est1RM = e1;
+        if (vol > bestSetVol) bestSetVol = vol;
+        if (rp > maxReps) maxReps = rp;
+        totalReps += rp;
+        totalVol += vol;
+      });
+
+      if (heaviest > prs.heaviestWeight.value) prs.heaviestWeight = { value: heaviest, date: w.date };
+      if (est1RM > prs.bestE1RM.value) prs.bestE1RM = { value: est1RM, date: w.date };
+      if (bestSetVol > prs.bestSetVolume.value) prs.bestSetVolume = { value: bestSetVol, date: w.date };
+      if (maxReps > prs.maxReps.value) prs.maxReps = { value: maxReps, date: w.date };
+      if (totalReps > prs.totalRepsBest.value) prs.totalRepsBest = { value: totalReps, date: w.date };
+
+      var dayTitle = (w.dayKey && PROGRAM_DAYS[w.dayKey]) ? PROGRAM_DAYS[w.dayKey].title : (w.routineTitle || "Quick Routine");
+
+      points.push({
+        date: w.date,
+        heaviestWeight: heaviest,
+        est1RM: est1RM,
+        bestSetVolume: bestSetVol,
+        maxReps: maxReps,
+        totalReps: totalReps,
+        totalVolume: totalVol,
+        setsCount: sets.length
+      });
+
+      historyFeed.push({
+        workoutId: w.id,
+        date: w.date,
+        dayKey: w.dayKey,
+        title: dayTitle,
+        location: w.location || "gym",
+        sets: sets
+      });
+    });
+
+    historyFeed.reverse(); // newest first for History tab
+
+    return {
+      exercise: ex,
+      isBodyweight: isBW,
+      totalSessions: points.length,
+      points: points,
+      history: historyFeed,
+      prs: prs
+    };
+  }
+
+  // ── QUICK ROUTINES (ON-DEMAND FOCUSED SESSIONS WITHOUT DISTURBING BLOCK) ──
+  var QUICK_ROUTINES = [
+    {
+      id: "at_home",
+      title: "At Home",
+      subtitle: "No-equipment full body",
+      estMin: 28,
+      location: "home",
+      color: "accent",
+      slots: [
+        { pattern: "squat",           exId: "home_bw_squat",       sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "home_pushup",         sets: 3, main: true },
+        { pattern: "hinge",           exId: "home_glute_bridge",   sets: 3, main: true },
+        { pattern: "core",            exId: "home_dead_bug",       sets: 2, main: false }
+      ]
+    },
+    {
+      id: "gym",
+      title: "Gym",
+      subtitle: "Classic 4-move strength",
+      estMin: 38,
+      location: "gym",
+      color: "cobalt",
+      slots: [
+        { pattern: "squat",           exId: "gym_goblet_squat",    sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "gym_db_bench",        sets: 3, main: true },
+        { pattern: "vertical_pull",   exId: "gym_lat_pulldown",    sets: 3, main: true },
+        { pattern: "core",            exId: "gym_pallof_press",    sets: 2, main: false }
+      ]
+    },
+    {
+      id: "dumbbells",
+      title: "Dumbbells Only",
+      subtitle: "Full-body DB flow",
+      estMin: 32,
+      location: "gym",
+      color: "indigo",
+      slots: [
+        { pattern: "squat",           exId: "gym_goblet_squat",    sets: 3, main: true },
+        { pattern: "hinge",           exId: "gym_db_rdl",          sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "gym_incline_db_press",sets: 3, main: true },
+        { pattern: "horizontal_pull", exId: "gym_db_row",          sets: 3, main: true }
+      ]
+    },
+    {
+      id: "bodyweight",
+      title: "Bodyweight",
+      subtitle: "Calisthenics & core",
+      estMin: 25,
+      location: "home",
+      color: "green",
+      slots: [
+        { pattern: "lunge",           exId: "home_reverse_lunge",  sets: 3, main: true },
+        { pattern: "horizontal_push", exId: "home_pushup",         sets: 3, main: true },
+        { pattern: "vertical_push",   exId: "home_pike_pushup",    sets: 2, main: true },
+        { pattern: "core",            exId: "home_plank",          sets: 2, main: false }
+      ]
+    },
+    {
+      id: "cardio_hiit",
+      title: "Cardio & HIIT",
+      subtitle: "Conditioning & sweat",
+      estMin: 22,
+      location: "home",
+      color: "accent",
+      slots: [
+        { pattern: "conditioning",    exId: "home_emom_cardio",    sets: 1, main: true },
+        { pattern: "lunge",           exId: "home_march_hold",     sets: 2, main: false },
+        { pattern: "core",            exId: "home_side_plank",     sets: 2, main: false }
+      ]
+    },
+    {
+      id: "travel_express",
+      title: "Travel / Express",
+      subtitle: "Fast 20m hotel session",
+      estMin: 20,
+      location: "home",
+      color: "cobalt",
+      slots: [
+        { pattern: "squat",           exId: "home_bw_squat",       sets: 2, main: true },
+        { pattern: "horizontal_push", exId: "home_incline_pushup", sets: 2, main: true },
+        { pattern: "horizontal_pull", exId: "home_prone_ytw",      sets: 2, main: true }
+      ]
+    }
+  ];
+
+  function buildQuickRoutinePlan(state, routineId, opts) {
+    opts = opts || {};
+    var routine = QUICK_ROUTINES.find(function (r) { return r.id === routineId; }) || QUICK_ROUTINES[0];
+    var allExs = getAllExercises(state);
+    var block = (state && state.block) || { number: 1, week: 1 };
+    var weekMeta = MESOCYCLE_WEEKS[Math.max(0, Math.min(5, (block.week || 1) - 1))];
+    var loc = opts.location || routine.location;
+
+    var exercises = routine.slots.map(function (slot, idx) {
+      var ex = allExs[slot.exId] || EXERCISES.home_bw_squat;
+      var prog = (state && state.patternProgress && state.patternProgress[slot.pattern]) || {};
+      var targetWeight = ex.isBodyweight ? 0 : roundWeight(prog.gymWeight || ex.startWeight || 25);
+      var targetReps = ex.isBodyweight ? (prog.homeReps || ex.repRange[0]) : (prog.gymReps || ex.repRange[0]);
+      targetReps = Math.max(ex.repRange[0], Math.min(ex.repRange[1], targetReps));
+
+      return {
+        slotIndex: idx,
+        pattern: slot.pattern,
+        patternLabel: PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern,
+        main: !!slot.main,
+        exercise: ex,
+        sets: slot.sets,
+        targetWeight: targetWeight,
+        targetReps: targetReps,
+        repRange: ex.repRange,
+        restSec: ex.restSec,
+        rirText: "Leave ~2–3 reps in the tank",
+        isCalibration: !prog.calibrated && !ex.timedMinutes,
+        painSwappedFrom: null,
+        coachSwappedReason: null,
+        stepDownInfo: null,
+        reintroInfo: null,
+        lastSummary: prog.lastDate
+          ? (ex.isBodyweight ? ("Last: " + targetReps + " reps") : ("Last: " + targetWeight + " lb × " + targetReps))
+          : "Quick routine — smooth, controlled reps"
+      };
+    });
+
+    return {
+      dayKey: "Q",
+      routineId: routine.id,
+      isQuickRoutine: true,
+      dayDef: {
+        key: "Q",
+        shortTitle: routine.title,
+        title: routine.title + " Routine",
+        subtitle: routine.subtitle,
+        estMin: routine.estMin,
+        coreSession: false,
+        why: "On-demand focused routine—counts toward your muscle heatmap, volume, and consistency without changing your 6-week block order."
+      },
+      location: loc,
+      readiness: "normal",
+      blockNumber: block.number,
+      blockWeek: block.week,
+      weekMeta: weekMeta,
+      isReEntry: false,
+      daysSinceLast: null,
+      estMin: routine.estMin,
+      briefingNote: "Quick Routine (" + routine.title + "): focused, standalone session that keeps your 6-week block right where you left it.",
+      coachAdjustmentSummary: null,
+      warmups: (WARMUPS.A || []).slice(0, 2),
+      exercises: exercises,
+      cooldowns: (COOLDOWNS.A || []).slice(0, 2)
+    };
+  }
+
   PT.MESOCYCLE_WEEKS = MESOCYCLE_WEEKS;
   PT.PROGRAM_DAYS = PROGRAM_DAYS;
   PT.localISO = localISO;
@@ -1352,6 +1947,18 @@
   PT.parseCoachNote = parseCoachNote;
   PT.computeMuscleRadar = computeMuscleRadar;
   PT.getLast7DaysActivity = getLast7DaysActivity;
+  PT.getAllExercises = getAllExercises;
+  PT.addCustomExercise = addCustomExercise;
+  PT.saveExerciseNote = saveExerciseNote;
+  PT.isStruggleSession = isStruggleSession;
+  PT.findStepDownAlternative = findStepDownAlternative;
+  PT.getCoachingIntelligence = getCoachingIntelligence;
+  PT.keepOriginalExercise = keepOriginalExercise;
+  PT.dismissReintroduction = dismissReintroduction;
+  PT.dismissExposureHint = dismissExposureHint;
+  PT.getExerciseDetailData = getExerciseDetailData;
+  PT.QUICK_ROUTINES = QUICK_ROUTINES;
+  PT.buildQuickRoutinePlan = buildQuickRoutinePlan;
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
@@ -1380,7 +1987,19 @@
       answerCoachQuestion: answerCoachQuestion,
       parseCoachNote: parseCoachNote,
       computeMuscleRadar: computeMuscleRadar,
-      getLast7DaysActivity: getLast7DaysActivity
+      getLast7DaysActivity: getLast7DaysActivity,
+      getAllExercises: getAllExercises,
+      addCustomExercise: addCustomExercise,
+      saveExerciseNote: saveExerciseNote,
+      isStruggleSession: isStruggleSession,
+      findStepDownAlternative: findStepDownAlternative,
+      getCoachingIntelligence: getCoachingIntelligence,
+      keepOriginalExercise: keepOriginalExercise,
+      dismissReintroduction: dismissReintroduction,
+      dismissExposureHint: dismissExposureHint,
+      getExerciseDetailData: getExerciseDetailData,
+      QUICK_ROUTINES: QUICK_ROUTINES,
+      buildQuickRoutinePlan: buildQuickRoutinePlan
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);

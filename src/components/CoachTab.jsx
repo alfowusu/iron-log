@@ -6,6 +6,7 @@
     var Icons = PT.Icons;
     var state = props.state;
     var review = PT.generateWeeklyReview(state);
+    var intel = PT.getCoachingIntelligence ? PT.getCoachingIntelligence(state) : { stepDowns: [], reintroductions: [], needsExposure: [] };
     var activeFlags = (state.painFlags || []).filter(function (f) { return f.active; });
     var theme = (state.profile && state.profile.theme) || "light";
     var soundEnabled = !(state.profile && state.profile.soundEnabled === false);
@@ -108,6 +109,102 @@
           </div>
         </div>
 
+
+        {/* Multi-Session Coaching Intelligence: Step-Downs, Re-Introductions & Exposure */}
+        <div className="card-elevated stack-md" data-testid="coach-intelligence-card">
+          <div className="row-between">
+            <div>
+              <div className="eyebrow" style={{ color: "var(--cobalt)" }}>Adaptive PT Memory</div>
+              <h2 className="h2" style={{ fontSize: "18px", marginTop: "2px" }}>Struggle &amp; Exposure Intelligence</h2>
+            </div>
+            <span className="badge badge-cobalt tabular">
+              {intel.stepDowns.length + intel.reintroductions.length + intel.needsExposure.length} active
+            </span>
+          </div>
+
+          {intel.stepDowns.length === 0 && intel.reintroductions.length === 0 && intel.needsExposure.length === 0 ? (
+            <div className="coach-note coach-note-green">
+              Every core movement is progressing cleanly right now—no struggle streaks or neglected patterns detected. If any lift feels like a grind two sessions in a row, I'll step you to a smoother alternative and re-introduce it automatically.
+            </div>
+          ) : (
+            <div className="stack-sm">
+              {intel.stepDowns.map(function (sd) {
+                return (
+                  <div key={"csd_" + sd.origExId} className="card stack-sm" data-testid={"coach-stepdown-" + sd.origExId} style={{ padding: "13px", borderColor: "var(--accent-border)", background: "var(--accent-soft)", boxShadow: "none", gap: "6px" }}>
+                    <div className="row-between">
+                      <span className="badge badge-accent">Step-Down · {sd.sessionsLeft} session{sd.sessionsLeft === 1 ? "" : "s"} left</span>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        data-testid={"coach-keep-orig-" + sd.origExId}
+                        style={{ fontSize: "12.5px", padding: "3px 8px", fontWeight: 700 }}
+                        onClick={function () { if (props.onKeepOriginalExercise) props.onKeepOriginalExercise(sd.origExId); }}
+                      >
+                        Keep original
+                      </button>
+                    </div>
+                    <div style={{ fontSize: "14px", fontWeight: 700 }}>{sd.origName} → {sd.altName}</div>
+                    <div className="body-xs" style={{ color: "var(--text)" }}>{sd.reason}</div>
+                  </div>
+                );
+              })}
+
+              {intel.reintroductions.map(function (re) {
+                return (
+                  <div key={"cre_" + re.origExId} className="card stack-sm" data-testid={"coach-reintro-" + re.origExId} style={{ padding: "13px", borderColor: "var(--green-border)", background: "var(--green-soft)", boxShadow: "none", gap: "6px" }}>
+                    <div className="row-between">
+                      <span className="badge badge-green">Re-Introducing</span>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        style={{ fontSize: "12.5px", padding: "3px 8px" }}
+                        onClick={function () { if (props.onDismissReintro) props.onDismissReintro(re.origExId); }}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                    <div style={{ fontSize: "14px", fontWeight: 700 }}>
+                      {re.origName}{re.calibratedWeight > 0 ? (" @ " + re.calibratedWeight + " lb") : ""}
+                    </div>
+                    <div className="body-xs" style={{ color: "var(--text)" }}>{re.reason}</div>
+                  </div>
+                );
+              })}
+
+              {intel.needsExposure.map(function (ne) {
+                return (
+                  <div key={"cne_" + ne.exId} className="card stack-sm" data-testid={"coach-exposure-" + ne.exId} style={{ padding: "13px", background: "var(--surface-2)", boxShadow: "none", gap: "6px" }}>
+                    <div className="row-between">
+                      <span className="badge badge-cobalt">Needs More Exposure</span>
+                      <div className="row gap-6">
+                        {props.onInspectExercise && (
+                          <button
+                            type="button"
+                            className="ex-info-btn ex-info-btn-sm"
+                            aria-label={"Details for " + ne.name}
+                            onClick={function () { props.onInspectExercise(ne.exId, "summary"); }}
+                          >
+                            i
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{ fontSize: "12px", padding: "2px 6px" }}
+                          onClick={function () { if (props.onDismissExposure) props.onDismissExposure(ne.exId); }}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: "14px", fontWeight: 700 }}>{ne.name} <span className="body-xs">({ne.patternLabel})</span></div>
+                    <div className="body-xs" style={{ color: "var(--text-2)" }}>{ne.reason}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Interactive Smart Coach Q&A / Quick Adjust */}
         <div className="card-elevated stack-md" data-testid="ask-coach-card">

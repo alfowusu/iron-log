@@ -129,13 +129,24 @@
                     {dayPlan.exercises.map(function (item, idx) {
                       var ex = item.exercise;
                       return (
-                        <div key={idx} className="row-between" style={{ fontSize: "14px", color: "var(--text-2)" }}>
-                          <span style={{ fontWeight: 500, color: "var(--text)" }}>{ex.name}</span>
-                          <span className="tabular body-xs" style={{ fontWeight: 700, color: "var(--text-2)" }}>
+                        <div key={idx} className="row-between" style={{ fontSize: "14px", color: "var(--text-2)", gap: "8px" }}>
+                          <span style={{ fontWeight: 500, color: "var(--text)", flex: 1, minWidth: 0 }}>{ex.name}</span>
+                          <span className="tabular body-xs" style={{ fontWeight: 700, color: "var(--text-2)", flexShrink: 0 }}>
                             {ex.timedMinutes
                               ? (ex.repRange[0] + "–" + ex.repRange[1] + " min")
                               : (item.sets + " × " + item.repRange[0] + "–" + item.repRange[1] + (!ex.isBodyweight ? (" · " + item.targetWeight + " lb") : ""))}
                           </span>
+                          {props.onInspectExercise && (
+                            <button
+                              type="button"
+                              className="ex-info-btn ex-info-btn-sm"
+                              data-testid={"plan-ex-info-" + k + "-" + idx}
+                              aria-label={"Details for " + ex.name}
+                              onClick={function () { props.onInspectExercise(ex.id, "summary"); }}
+                            >
+                              i
+                            </button>
+                          )}
                         </div>
                       );
                     })}
@@ -153,6 +164,48 @@
               </div>
             );
           })}
+        </div>
+
+        {/* Quick Routines 2-Column Grid */}
+        <div className="stack-sm" data-testid="quick-routines-section">
+          <div className="row-between">
+            <div>
+              <div className="eyebrow">On-Demand Sessions</div>
+              <h2 className="h2" style={{ marginTop: "2px", fontSize: "19px" }}>Quick Routines</h2>
+            </div>
+            <button
+              type="button"
+              className="pill active"
+              data-testid="browse-library-btn"
+              style={{ minHeight: "34px", padding: "5px 12px", fontSize: "12.5px" }}
+              onClick={function () { if (props.onOpenLibrary) props.onOpenLibrary(); }}
+            >
+              Exercise Library
+            </button>
+          </div>
+          <div className="body-xs">Launch a focused routine anytime without changing your 6-week block order.</div>
+          <div className="quick-routines-grid" data-testid="quick-routines-grid">
+            {(PT.QUICK_ROUTINES || []).map(function (r) {
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={"quick-routine-card qr-" + r.color}
+                  data-testid={"quick-routine-" + r.id}
+                  onClick={function () { if (props.onStartQuickRoutine) props.onStartQuickRoutine(r.id); }}
+                >
+                  <div className="row-between">
+                    <span className="qr-time tabular">{r.estMin}m</span>
+                    <Icons.Play size={14} />
+                  </div>
+                  <div style={{ marginTop: "10px", textAlign: "left" }}>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "var(--text)" }}>{r.title}</div>
+                    <div className="body-xs" style={{ marginTop: "2px" }}>{r.subtitle}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Block Management */}
