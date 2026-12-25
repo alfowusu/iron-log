@@ -1090,3 +1090,143 @@ html[data-theme="dark"] {
   0%, 100% { opacity: 0.72; }
   50%      { opacity: 1; }
 }
+
+/* pt-v14: session clock, hold timer, exit options, delete controls */
+.session-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+.hold-timer {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.hold-timer-running { border-color: var(--cobalt); }
+.hold-timer-done {
+  background: var(--green-soft);
+  border-color: var(--green-bright);
+  animation: holdFlash 0.9s ease-in-out 2;
+}
+@keyframes holdFlash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.28); }
+}
+.hold-timer-value {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-top: 2px;
+}
+.hold-timer-done .hold-timer-value { color: var(--green); }
+.hold-timer-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(37, 99, 235, 0.14);
+  overflow: hidden;
+}
+.hold-timer-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s linear;
+}
+.exit-option {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.exit-option:active { background: var(--surface-2); }
+.exit-option-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.exit-option-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.exit-option-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.icon-delete-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.icon-delete-btn:active { color: var(--red); }
+
+/* Fix: set logger steppers render as a clean horizontal − value + row */
+.stepper-box {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 8px 8px;
+}
+.stepper-label {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.stepper-val {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 800;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+.stepper-val::-webkit-outer-spin-button,
+.stepper-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

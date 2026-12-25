@@ -27,6 +27,8 @@
 
     var ghStatus = PT.getGitHubStatus();
     var fileRef = React.useRef(null);
+    var resetConfirmState = React.useState(null); // null | "block" | "setup" | "clear"
+    var resetConfirm = resetConfirmState[0], setResetConfirm = resetConfirmState[1];
 
     function handleImportFile(e) {
       var file = e.target.files && e.target.files[0];
@@ -424,6 +426,65 @@
                 )}
               </div>
               {ghMsg && <div className="body-xs">{ghMsg}</div>}
+            </div>
+          )}
+        </div>
+
+        {/* Reset & Setup */}
+        <div className="card stack-sm" data-testid="reset-setup-section">
+          <div>
+            <h2 className="h3">Reset &amp; Setup</h2>
+            <div className="body-xs" style={{ marginTop: "3px" }}>Every reset asks you to confirm first, so nothing gets wiped by accident.</div>
+          </div>
+
+          <button type="button" className="exit-option" data-testid="restart-block-btn" onClick={function () { setResetConfirm(resetConfirm === "block" ? null : "block"); }}>
+            <span className="exit-option-icon" style={{ background: "var(--cobalt-soft)", color: "var(--cobalt)" }}><Icons.Plan size={18} /></span>
+            <span>
+              <span className="exit-option-title">Restart 6-Week Block</span>
+              <span className="exit-option-sub">Go back to Week 1 · Day A. Keeps all workout history and PRs.</span>
+            </span>
+          </button>
+          {resetConfirm === "block" && (
+            <div className="stack-sm" data-testid="restart-block-confirm" style={{ padding: "10px 12px", borderRadius: "12px", background: "var(--cobalt-soft)" }}>
+              <div className="body-xs" style={{ color: "var(--text)" }}>Restart your block at Week 1, Day A? Your {(state.workouts || []).length} logged {(state.workouts || []).length === 1 ? "session stays" : "sessions stay"} saved, along with your PRs.</div>
+              <div className="row gap-8">
+                <button type="button" className="btn-primary" data-testid="restart-block-confirm-btn" style={{ flex: 1, minHeight: "40px", fontSize: "13px" }} onClick={function () { setResetConfirm(null); props.onRestartBlock(); }}>Yes, Restart Block</button>
+                <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: "40px", fontSize: "13px" }} onClick={function () { setResetConfirm(null); }}>Cancel</button>
+              </div>
+            </div>
+          )}
+
+          <button type="button" className="exit-option" data-testid="rerun-setup-btn" onClick={function () { setResetConfirm(resetConfirm === "setup" ? null : "setup"); }}>
+            <span className="exit-option-icon" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}><Icons.Sparkle size={18} /></span>
+            <span>
+              <span className="exit-option-title">Re-run Initial Setup</span>
+              <span className="exit-option-sub">Redo the 4-step intake, prefilled with your current goals and preferences.</span>
+            </span>
+          </button>
+          {resetConfirm === "setup" && (
+            <div className="stack-sm" data-testid="rerun-setup-confirm" style={{ padding: "10px 12px", borderRadius: "12px", background: "var(--accent-soft)" }}>
+              <div className="body-xs" style={{ color: "var(--text)" }}>Open the setup questions again? Your workout history stays exactly as it is.</div>
+              <div className="row gap-8">
+                <button type="button" className="btn-primary" data-testid="rerun-setup-confirm-btn" style={{ flex: 1, minHeight: "40px", fontSize: "13px" }} onClick={function () { setResetConfirm(null); props.onRerunSetup(); }}>Yes, Open Setup</button>
+                <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: "40px", fontSize: "13px" }} onClick={function () { setResetConfirm(null); }}>Cancel</button>
+              </div>
+            </div>
+          )}
+
+          <button type="button" className="exit-option" data-testid="clear-all-data-btn" onClick={function () { setResetConfirm(resetConfirm === "clear" ? null : "clear"); }}>
+            <span className="exit-option-icon" style={{ background: "var(--red-soft)", color: "var(--red)" }}><Icons.Close size={18} /></span>
+            <span>
+              <span className="exit-option-title" style={{ color: "var(--red)" }}>Clear All Data</span>
+              <span className="exit-option-sub">Factory reset: removes every workout, PR, and setting. Handy for wiping test runs.</span>
+            </span>
+          </button>
+          {resetConfirm === "clear" && (
+            <div className="stack-sm" data-testid="clear-all-confirm" style={{ padding: "10px 12px", borderRadius: "12px", background: "var(--red-soft)" }}>
+              <div className="body-xs" style={{ color: "var(--text)", fontWeight: 600 }}>This permanently deletes all {(state.workouts || []).length} logged sessions, PRs, body metrics, and preferences, and starts fresh from setup. Export a JSON backup first if you might want it back.</div>
+              <div className="row gap-8">
+                <button type="button" className="btn-danger" data-testid="clear-all-confirm-btn" style={{ flex: 1, minHeight: "40px", fontSize: "13px" }} onClick={function () { setResetConfirm(null); props.onClearAllData(); }}>Delete Everything</button>
+                <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: "40px", fontSize: "13px" }} onClick={function () { setResetConfirm(null); }}>Cancel</button>
+              </div>
             </div>
           )}
         </div>

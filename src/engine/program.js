@@ -698,7 +698,7 @@
     // 1. Update unified patternProgress & detect PRs
     (sessionResult.exercises || []).forEach(function (item) {
       var ex = item.exercise;
-      var sets = (item.sets || []).filter(function (s) { return s.done; });
+      var sets = (item.sets || []).filter(function (s) { return s && s.done !== false; });
       if (!sets.length || ex.timedMinutes) return;
 
       var pat = item.pattern;
@@ -828,6 +828,119 @@
     }
 
     return { state: next, record: record, wins: wins };
+  }
+
+
+  // ── DELETE / UNDO A LOGGED WORKOUT (RESET THAT DAY) ──────────────────────
+  // Removes the workout, then rebuilds every derived field (pattern progression,
+  // PRs, block week / sessions / next day, struggle & re-introduction state) by
+  // replaying the remaining workouts in order, so the day rolls back cleanly.
+  function sessionResultFromRecord(state, w) {
+    var allExs = getAllExercises(state);
+    return {
+      date: w.date,
+      dayKey: w.dayKey,
+      location: w.location,
+      readiness: w.readiness,
+      isReEntry: !!w.reEntry,
+      isDeload: !!w.isDeload || w.blockWeek === 6,
+      durationMin: w.durationMin,
+      exercises: (w.exercises || []).map(function (ex) {
+        var id = ex.exId || ex.exerciseId;
+        var full = allExs[id] || ex.exercise || null;
+        if (!full) {
+          full = { id: id, name: ex.name, repRange: [8, 12], isBodyweight: w.location === "home" };
+        }
+        return { pattern: ex.pattern, exercise: full, sets: ex.sets || [] };
+      }),
+      debrief: w.debrief || { feel: "solid", note: "", newAche: null }
+    };
+  }
+
+  function replayDerivedState(base, workouts) {
+    var cur = base;
+    var ordered = (workouts || []).slice().sort(function (a, b) {
+      var d = String(a.date || "").localeCompare(String(b.date || ""));
+      if (d !== 0) return d;
+      return String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+    });
+    ordered.forEach(function (w) {
+      var res = completeWorkout(cur, sessionResultFromRecord(cur, w));
+      cur = res.state;
+      // Keep the original record (id, timestamps, stored wins) instead of the replayed copy
+      cur.workouts[cur.workouts.length - 1] = JSON.parse(JSON.stringify(w));
+    });
+    return cur;
+  }
+
+  function deleteWorkout(state, workoutId) {
+    var next = JSON.parse(JSON.stringify(state));
+    var removed = (next.workouts || []).filter(function (w) { return w.id === workoutId; })[0];
+    if (!removed) return next;
+    var remaining = (next.workouts || []).filter(function (w) { return w.id !== workoutId; });
+
+    var base = JSON.parse(JSON.stringify(next));
+    base.workouts = [];
+    base.patternProgress = {};
+    base.prs = [];
+    var adapt = ensureAdaptations(base);
+    adapt.stepDowns = {};
+    adapt.reintroductions = {};
+
+    // Debrief aches are re-created by the replay, so drop all of them from the base first
+    // (mid-workout "Something hurts" flags and onboarding flags are kept).
+    base.painFlags = (base.painFlags || []).filter(function (f) {
+      return String(f.note || "").indexOf("Noted after") !== 0;
+    });
+
+    var rebuilt = replayDerivedState(base, remaining);
+
+    // Block position: replay core sessions, honouring a manual "Restart Block" marker.
+    var marker = next.block && next.block.restartMarker;
+    var blockBase = {
+      number: marker ? (marker.number || 1) : 1,
+      week: 1,
+      sessionsInWeek: 0,
+      nextDayKey: "A",
+      startedAt: marker ? marker.startedAt : ((next.block && next.block.startedAt) || localISO())
+    };
+    var counted = remaining;
+    if (marker && Array.isArray(marker.priorIds)) {
+      counted = remaining.filter(function (w) { return marker.priorIds.indexOf(w.id) === -1; });
+      blockBase.restartMarker = marker;
+    }
+    var sim = JSON.parse(JSON.stringify(rebuilt));
+    sim.workouts = [];
+    sim.block = blockBase;
+    sim.patternProgress = {};
+    sim.prs = [];
+    sim.painFlags = [];
+    var simAdapt = ensureAdaptations(sim);
+    simAdapt.stepDowns = {};
+    simAdapt.reintroductions = {};
+    var after = replayDerivedState(sim, counted);
+    rebuilt.block = after.block;
+    if (marker) rebuilt.block.restartMarker = marker;
+    return rebuilt;
+  }
+
+  function restartBlock(state, todayISO) {
+    var next = JSON.parse(JSON.stringify(state));
+    var today = todayISO || localISO();
+    var num = (next.block && next.block.number) || 1;
+    next.block = {
+      number: num,
+      week: 1,
+      sessionsInWeek: 0,
+      nextDayKey: "A",
+      startedAt: today,
+      restartMarker: {
+        number: num,
+        startedAt: today,
+        priorIds: (next.workouts || []).map(function (w) { return w.id; })
+      }
+    };
+    return next;
   }
 
   // ── WEEKLY COACH REVIEW GENERATOR ─────────────────────────────────────────
@@ -1938,6 +2051,8 @@
   PT.buildSessionPlan = buildSessionPlan;
   PT.computeNextSetAdjustment = computeNextSetAdjustment;
   PT.completeWorkout = completeWorkout;
+  PT.deleteWorkout = deleteWorkout;
+  PT.restartBlock = restartBlock;
   PT.generateWeeklyReview = generateWeeklyReview;
   PT.computeMuscleHeatmap = computeMuscleHeatmap;
   PT.getExerciseHistory = getExerciseHistory;
@@ -1999,7 +2114,9 @@
       dismissExposureHint: dismissExposureHint,
       getExerciseDetailData: getExerciseDetailData,
       QUICK_ROUTINES: QUICK_ROUTINES,
-      buildQuickRoutinePlan: buildQuickRoutinePlan
+      buildQuickRoutinePlan: buildQuickRoutinePlan,
+      deleteWorkout: deleteWorkout,
+      restartBlock: restartBlock
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -46,6 +46,10 @@
     var tellOpen = tellOpenState[0], setTellOpen = tellOpenState[1];
     var coachAdjust = props.coachAdjust || { note: "", noJumping: false, skipAbs: false, noFloor: false, gentle: false, focus: "planned" };
     var hasCustomAdjust = !!(coachAdjust.note || coachAdjust.noJumping || coachAdjust.skipAbs || coachAdjust.noFloor || coachAdjust.gentle || (coachAdjust.focus && coachAdjust.focus !== "planned"));
+    var resumeMenuState = React.useState(false);
+    var resumeMenuOpen = resumeMenuState[0], setResumeMenuOpen = resumeMenuState[1];
+    var undoTodayState = React.useState(false);
+    var undoTodayConfirm = undoTodayState[0], setUndoTodayConfirm = undoTodayState[1];
     var savedWorkout = props.savedWorkout || null;
     var savedSetsCount = savedWorkout && savedWorkout.items
       ? savedWorkout.items.reduce(function (s, it) { return s + ((it.loggedSets && it.loggedSets.length) || 0); }, 0)
@@ -65,6 +69,8 @@
     var intel = PT.getCoachingIntelligence ? PT.getCoachingIntelligence(state) : { stepDowns: [], reintroductions: [], needsExposure: [] };
     var todayISO = PT.localISO();
     var doneToday = (state.workouts || []).some(function (w) { return w.date === todayISO; });
+    var todaysWorkouts = (state.workouts || []).filter(function (w) { return w.date === todayISO; });
+    var lastTodayWorkout = todaysWorkouts.length ? todaysWorkouts[todaysWorkouts.length - 1] : null;
 
     var momentumLine = weekInfo.totalCount >= target
       ? "Weekly target hit—anything extra is pure bonus momentum."
@@ -130,13 +136,84 @@
               <button
                 type="button"
                 className="btn-secondary"
-                data-testid="discard-workout-btn"
+                data-testid="resume-options-btn"
                 style={{ flex: 1, minHeight: "44px", fontSize: "13px" }}
+                onClick={function () { setResumeMenuOpen(function (v) { return !v; }); }}
+              >
+                Options
+              </button>
+              {/* Kept for quick one-tap discard compatibility */}
+              <button
+                type="button"
+                data-testid="discard-workout-btn"
+                style={{ display: "none" }}
                 onClick={props.onDiscardSavedWorkout}
+                aria-hidden="true"
+                tabIndex={-1}
               >
                 Discard
               </button>
             </div>
+            {resumeMenuOpen && (
+              <div className="stack-sm" data-testid="resume-options-panel" style={{ paddingTop: "4px" }}>
+                <button type="button" className="exit-option" data-testid="resume-save-exit-btn" onClick={function () { setResumeMenuOpen(false); }}>
+                  <span className="exit-option-icon" style={{ background: "var(--cobalt-soft)", color: "var(--cobalt)" }}><Icons.Check size={18} /></span>
+                  <span>
+                    <span className="exit-option-title">Save &amp; Exit (Resume later)</span>
+                    <span className="exit-option-sub">Leave it saved right here and come back whenever you're ready.</span>
+                  </span>
+                </button>
+                <button type="button" className="exit-option" data-testid="resume-restart-btn" onClick={function () { setResumeMenuOpen(false); props.onRestartSavedWorkout(savedWorkout); }}>
+                  <span className="exit-option-icon" style={{ background: "var(--amber-soft)", color: "var(--amber)" }}><Icons.Swap size={18} /></span>
+                  <span>
+                    <span className="exit-option-title">Restart Workout</span>
+                    <span className="exit-option-sub">Start this session over from set 1 with the clock at 0:00.</span>
+                  </span>
+                </button>
+                <button type="button" className="exit-option" data-testid="resume-discard-btn" onClick={function () { setResumeMenuOpen(false); props.onDiscardSavedWorkout(); }}>
+                  <span className="exit-option-icon" style={{ background: "var(--red-soft)", color: "var(--red)" }}><Icons.Close size={18} /></span>
+                  <span>
+                    <span className="exit-option-title" style={{ color: "var(--red)" }}>Discard Session</span>
+                    <span className="exit-option-sub">Started by mistake? Remove it completely. Nothing gets logged.</span>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Logged Today · Undo (reset this day if a session was logged by mistake) */}
+        {lastTodayWorkout && props.onDeleteWorkout && (
+          <div className="card" data-testid="logged-today-card" style={{ padding: "12px 14px", borderColor: "var(--green-border)", background: "var(--green-soft)" }}>
+            <div className="row-between">
+              <div className="row gap-8" style={{ minWidth: 0 }}>
+                <span style={{ color: "var(--green)", display: "inline-flex" }}><Icons.Check size={16} /></span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: "14px", fontWeight: 700 }}>
+                    Logged today · Day {lastTodayWorkout.dayKey}{todaysWorkouts.length > 1 ? (" (" + todaysWorkouts.length + " sessions)") : ""}
+                  </div>
+                  <div className="body-xs">Logged by mistake or just testing? Undo resets today.</div>
+                </div>
+              </div>
+              {!undoTodayConfirm && (
+                <button type="button" className="btn-ghost" data-testid="undo-today-btn" style={{ color: "var(--red)", fontWeight: 700, fontSize: "13px" }} onClick={function () { setUndoTodayConfirm(true); }}>
+                  Undo
+                </button>
+              )}
+            </div>
+            {undoTodayConfirm && (
+              <div className="stack-sm" data-testid="undo-today-confirm" style={{ marginTop: "10px" }}>
+                <div className="body-xs" style={{ color: "var(--text)" }}>Delete today's logged Day {lastTodayWorkout.dayKey} session? Your weekly ring, block progress, PRs and muscle map will roll back as if it never happened.</div>
+                <div className="row gap-8">
+                  <button type="button" className="btn-danger" data-testid="undo-today-confirm-btn" style={{ flex: 1, minHeight: "40px" }} onClick={function () { setUndoTodayConfirm(false); props.onDeleteWorkout(lastTodayWorkout.id); }}>
+                    Yes, Delete It
+                  </button>
+                  <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: "40px" }} onClick={function () { setUndoTodayConfirm(false); }}>
+                    Keep It
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

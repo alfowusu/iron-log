@@ -22,16 +22,17 @@
     var stepState = React.useState(0);
     var step = stepState[0], setStep = stepState[1];
 
-    var goalsState = React.useState(["fat_loss", "strength", "endurance", "consistency"]);
+    var init = props.initialProfile || {};
+    var goalsState = React.useState(init.goals && init.goals.length ? init.goals.slice() : ["fat_loss", "strength", "endurance", "consistency"]);
     var goals = goalsState[0], setGoals = goalsState[1];
 
-    var targetState = React.useState(3);
+    var targetState = React.useState(init.weeklyTarget || 3);
     var weeklyTarget = targetState[0], setWeeklyTarget = targetState[1];
 
-    var locState = React.useState("gym");
+    var locState = React.useState(init.defaultLocation || "gym");
     var defaultLocation = locState[0], setDefaultLocation = locState[1];
 
-    var expState = React.useState("returning");
+    var expState = React.useState(init.experience || "returning");
     var experience = expState[0], setExperience = expState[1];
 
     var achesState = React.useState([]);
@@ -68,6 +69,9 @@
             <div className="stack-sm">
               <div className="row-between">
                 <span className="eyebrow">Personal Trainer · Intake</span>
+                {props.onCancel && (
+                  <button type="button" className="btn-ghost" data-testid="onboarding-cancel-btn" style={{ fontSize: "13px" }} onClick={props.onCancel}>Cancel</button>
+                )}
                 <span className="body-xs tabular">Step {step + 1} of 4</span>
               </div>
               <div className="prog-track">

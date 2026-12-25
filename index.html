@@ -1106,6 +1106,146 @@ html[data-theme="dark"] {
   50%      { opacity: 1; }
 }
 
+/* pt-v14: session clock, hold timer, exit options, delete controls */
+.session-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+.hold-timer {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.hold-timer-running { border-color: var(--cobalt); }
+.hold-timer-done {
+  background: var(--green-soft);
+  border-color: var(--green-bright);
+  animation: holdFlash 0.9s ease-in-out 2;
+}
+@keyframes holdFlash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.28); }
+}
+.hold-timer-value {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-top: 2px;
+}
+.hold-timer-done .hold-timer-value { color: var(--green); }
+.hold-timer-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(37, 99, 235, 0.14);
+  overflow: hidden;
+}
+.hold-timer-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s linear;
+}
+.exit-option {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.exit-option:active { background: var(--surface-2); }
+.exit-option-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.exit-option-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.exit-option-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.icon-delete-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.icon-delete-btn:active { color: var(--red); }
+
+/* Fix: set logger steppers render as a clean horizontal − value + row */
+.stepper-box {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 8px 8px;
+}
+.stepper-label {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.stepper-val {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 800;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+.stepper-val::-webkit-outer-spin-button,
+.stepper-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
   </style>
 </head>
 <body>
@@ -2353,7 +2493,7 @@ html[data-theme="dark"] {
     // 1. Update unified patternProgress & detect PRs
     (sessionResult.exercises || []).forEach(function (item) {
       var ex = item.exercise;
-      var sets = (item.sets || []).filter(function (s) { return s.done; });
+      var sets = (item.sets || []).filter(function (s) { return s && s.done !== false; });
       if (!sets.length || ex.timedMinutes) return;
 
       var pat = item.pattern;
@@ -2483,6 +2623,119 @@ html[data-theme="dark"] {
     }
 
     return { state: next, record: record, wins: wins };
+  }
+
+
+  // ── DELETE / UNDO A LOGGED WORKOUT (RESET THAT DAY) ──────────────────────
+  // Removes the workout, then rebuilds every derived field (pattern progression,
+  // PRs, block week / sessions / next day, struggle & re-introduction state) by
+  // replaying the remaining workouts in order, so the day rolls back cleanly.
+  function sessionResultFromRecord(state, w) {
+    var allExs = getAllExercises(state);
+    return {
+      date: w.date,
+      dayKey: w.dayKey,
+      location: w.location,
+      readiness: w.readiness,
+      isReEntry: !!w.reEntry,
+      isDeload: !!w.isDeload || w.blockWeek === 6,
+      durationMin: w.durationMin,
+      exercises: (w.exercises || []).map(function (ex) {
+        var id = ex.exId || ex.exerciseId;
+        var full = allExs[id] || ex.exercise || null;
+        if (!full) {
+          full = { id: id, name: ex.name, repRange: [8, 12], isBodyweight: w.location === "home" };
+        }
+        return { pattern: ex.pattern, exercise: full, sets: ex.sets || [] };
+      }),
+      debrief: w.debrief || { feel: "solid", note: "", newAche: null }
+    };
+  }
+
+  function replayDerivedState(base, workouts) {
+    var cur = base;
+    var ordered = (workouts || []).slice().sort(function (a, b) {
+      var d = String(a.date || "").localeCompare(String(b.date || ""));
+      if (d !== 0) return d;
+      return String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+    });
+    ordered.forEach(function (w) {
+      var res = completeWorkout(cur, sessionResultFromRecord(cur, w));
+      cur = res.state;
+      // Keep the original record (id, timestamps, stored wins) instead of the replayed copy
+      cur.workouts[cur.workouts.length - 1] = JSON.parse(JSON.stringify(w));
+    });
+    return cur;
+  }
+
+  function deleteWorkout(state, workoutId) {
+    var next = JSON.parse(JSON.stringify(state));
+    var removed = (next.workouts || []).filter(function (w) { return w.id === workoutId; })[0];
+    if (!removed) return next;
+    var remaining = (next.workouts || []).filter(function (w) { return w.id !== workoutId; });
+
+    var base = JSON.parse(JSON.stringify(next));
+    base.workouts = [];
+    base.patternProgress = {};
+    base.prs = [];
+    var adapt = ensureAdaptations(base);
+    adapt.stepDowns = {};
+    adapt.reintroductions = {};
+
+    // Debrief aches are re-created by the replay, so drop all of them from the base first
+    // (mid-workout "Something hurts" flags and onboarding flags are kept).
+    base.painFlags = (base.painFlags || []).filter(function (f) {
+      return String(f.note || "").indexOf("Noted after") !== 0;
+    });
+
+    var rebuilt = replayDerivedState(base, remaining);
+
+    // Block position: replay core sessions, honouring a manual "Restart Block" marker.
+    var marker = next.block && next.block.restartMarker;
+    var blockBase = {
+      number: marker ? (marker.number || 1) : 1,
+      week: 1,
+      sessionsInWeek: 0,
+      nextDayKey: "A",
+      startedAt: marker ? marker.startedAt : ((next.block && next.block.startedAt) || localISO())
+    };
+    var counted = remaining;
+    if (marker && Array.isArray(marker.priorIds)) {
+      counted = remaining.filter(function (w) { return marker.priorIds.indexOf(w.id) === -1; });
+      blockBase.restartMarker = marker;
+    }
+    var sim = JSON.parse(JSON.stringify(rebuilt));
+    sim.workouts = [];
+    sim.block = blockBase;
+    sim.patternProgress = {};
+    sim.prs = [];
+    sim.painFlags = [];
+    var simAdapt = ensureAdaptations(sim);
+    simAdapt.stepDowns = {};
+    simAdapt.reintroductions = {};
+    var after = replayDerivedState(sim, counted);
+    rebuilt.block = after.block;
+    if (marker) rebuilt.block.restartMarker = marker;
+    return rebuilt;
+  }
+
+  function restartBlock(state, todayISO) {
+    var next = JSON.parse(JSON.stringify(state));
+    var today = todayISO || localISO();
+    var num = (next.block && next.block.number) || 1;
+    next.block = {
+      number: num,
+      week: 1,
+      sessionsInWeek: 0,
+      nextDayKey: "A",
+      startedAt: today,
+      restartMarker: {
+        number: num,
+        startedAt: today,
+        priorIds: (next.workouts || []).map(function (w) { return w.id; })
+      }
+    };
+    return next;
   }
 
   // ── WEEKLY COACH REVIEW GENERATOR ─────────────────────────────────────────
@@ -3593,6 +3846,8 @@ html[data-theme="dark"] {
   PT.buildSessionPlan = buildSessionPlan;
   PT.computeNextSetAdjustment = computeNextSetAdjustment;
   PT.completeWorkout = completeWorkout;
+  PT.deleteWorkout = deleteWorkout;
+  PT.restartBlock = restartBlock;
   PT.generateWeeklyReview = generateWeeklyReview;
   PT.computeMuscleHeatmap = computeMuscleHeatmap;
   PT.getExerciseHistory = getExerciseHistory;
@@ -3654,7 +3909,9 @@ html[data-theme="dark"] {
       dismissExposureHint: dismissExposureHint,
       getExerciseDetailData: getExerciseDetailData,
       QUICK_ROUTINES: QUICK_ROUTINES,
-      buildQuickRoutinePlan: buildQuickRoutinePlan
+      buildQuickRoutinePlan: buildQuickRoutinePlan,
+      deleteWorkout: deleteWorkout,
+      restartBlock: restartBlock
     };
   }
 })(typeof window !== "undefined" ? window : globalThis);
@@ -6847,16 +7104,17 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var stepState = React.useState(0);
     var step = stepState[0],
       setStep = stepState[1];
-    var goalsState = React.useState(["fat_loss", "strength", "endurance", "consistency"]);
+    var init = props.initialProfile || {};
+    var goalsState = React.useState(init.goals && init.goals.length ? init.goals.slice() : ["fat_loss", "strength", "endurance", "consistency"]);
     var goals = goalsState[0],
       setGoals = goalsState[1];
-    var targetState = React.useState(3);
+    var targetState = React.useState(init.weeklyTarget || 3);
     var weeklyTarget = targetState[0],
       setWeeklyTarget = targetState[1];
-    var locState = React.useState("gym");
+    var locState = React.useState(init.defaultLocation || "gym");
     var defaultLocation = locState[0],
       setDefaultLocation = locState[1];
-    var expState = React.useState("returning");
+    var expState = React.useState(init.experience || "returning");
     var experience = expState[0],
       setExperience = expState[1];
     var achesState = React.useState([]);
@@ -6905,7 +7163,15 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "row-between"
     }, React.createElement("span", {
       className: "eyebrow"
-    }, "Personal Trainer \xB7 Intake"), React.createElement("span", {
+    }, "Personal Trainer \xB7 Intake"), props.onCancel && React.createElement("button", {
+      type: "button",
+      className: "btn-ghost",
+      "data-testid": "onboarding-cancel-btn",
+      style: {
+        fontSize: "13px"
+      },
+      onClick: props.onCancel
+    }, "Cancel"), React.createElement("span", {
       className: "body-xs tabular"
     }, "Step ", step + 1, " of 4")), React.createElement("div", {
       className: "prog-track"
@@ -7251,6 +7517,12 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       focus: "planned"
     };
     var hasCustomAdjust = !!(coachAdjust.note || coachAdjust.noJumping || coachAdjust.skipAbs || coachAdjust.noFloor || coachAdjust.gentle || coachAdjust.focus && coachAdjust.focus !== "planned");
+    var resumeMenuState = React.useState(false);
+    var resumeMenuOpen = resumeMenuState[0],
+      setResumeMenuOpen = resumeMenuState[1];
+    var undoTodayState = React.useState(false);
+    var undoTodayConfirm = undoTodayState[0],
+      setUndoTodayConfirm = undoTodayState[1];
     var savedWorkout = props.savedWorkout || null;
     var savedSetsCount = savedWorkout && savedWorkout.items ? savedWorkout.items.reduce(function (s, it) {
       return s + (it.loggedSets && it.loggedSets.length || 0);
@@ -7274,6 +7546,10 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var doneToday = (state.workouts || []).some(function (w) {
       return w.date === todayISO;
     });
+    var todaysWorkouts = (state.workouts || []).filter(function (w) {
+      return w.date === todayISO;
+    });
+    var lastTodayWorkout = todaysWorkouts.length ? todaysWorkouts[todaysWorkouts.length - 1] : null;
     var momentumLine = weekInfo.totalCount >= target ? "Weekly target hit—anything extra is pure bonus momentum." : weekInfo.totalCount === 0 ? "Fresh week. One focused session sets the tone." : target - weekInfo.totalCount + " more session" + (target - weekInfo.totalCount > 1 ? "s" : "") + " to close your weekly ring.";
     function submitCardio() {
       var mins = parseInt(cMin, 10);
@@ -7348,14 +7624,175 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }), " Resume Workout"), React.createElement("button", {
       type: "button",
       className: "btn-secondary",
-      "data-testid": "discard-workout-btn",
+      "data-testid": "resume-options-btn",
       style: {
         flex: 1,
         minHeight: "44px",
         fontSize: "13px"
       },
-      onClick: props.onDiscardSavedWorkout
-    }, "Discard"))), React.createElement("div", {
+      onClick: function () {
+        setResumeMenuOpen(function (v) {
+          return !v;
+        });
+      }
+    }, "Options"), React.createElement("button", {
+      type: "button",
+      "data-testid": "discard-workout-btn",
+      style: {
+        display: "none"
+      },
+      onClick: props.onDiscardSavedWorkout,
+      "aria-hidden": "true",
+      tabIndex: -1
+    }, "Discard")), resumeMenuOpen && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "resume-options-panel",
+      style: {
+        paddingTop: "4px"
+      }
+    }, React.createElement("button", {
+      type: "button",
+      className: "exit-option",
+      "data-testid": "resume-save-exit-btn",
+      onClick: function () {
+        setResumeMenuOpen(false);
+      }
+    }, React.createElement("span", {
+      className: "exit-option-icon",
+      style: {
+        background: "var(--cobalt-soft)",
+        color: "var(--cobalt)"
+      }
+    }, React.createElement(Icons.Check, {
+      size: 18
+    })), React.createElement("span", null, React.createElement("span", {
+      className: "exit-option-title"
+    }, "Save & Exit (Resume later)"), React.createElement("span", {
+      className: "exit-option-sub"
+    }, "Leave it saved right here and come back whenever you're ready."))), React.createElement("button", {
+      type: "button",
+      className: "exit-option",
+      "data-testid": "resume-restart-btn",
+      onClick: function () {
+        setResumeMenuOpen(false);
+        props.onRestartSavedWorkout(savedWorkout);
+      }
+    }, React.createElement("span", {
+      className: "exit-option-icon",
+      style: {
+        background: "var(--amber-soft)",
+        color: "var(--amber)"
+      }
+    }, React.createElement(Icons.Swap, {
+      size: 18
+    })), React.createElement("span", null, React.createElement("span", {
+      className: "exit-option-title"
+    }, "Restart Workout"), React.createElement("span", {
+      className: "exit-option-sub"
+    }, "Start this session over from set 1 with the clock at 0:00."))), React.createElement("button", {
+      type: "button",
+      className: "exit-option",
+      "data-testid": "resume-discard-btn",
+      onClick: function () {
+        setResumeMenuOpen(false);
+        props.onDiscardSavedWorkout();
+      }
+    }, React.createElement("span", {
+      className: "exit-option-icon",
+      style: {
+        background: "var(--red-soft)",
+        color: "var(--red)"
+      }
+    }, React.createElement(Icons.Close, {
+      size: 18
+    })), React.createElement("span", null, React.createElement("span", {
+      className: "exit-option-title",
+      style: {
+        color: "var(--red)"
+      }
+    }, "Discard Session"), React.createElement("span", {
+      className: "exit-option-sub"
+    }, "Started by mistake? Remove it completely. Nothing gets logged."))))), lastTodayWorkout && props.onDeleteWorkout && React.createElement("div", {
+      className: "card",
+      "data-testid": "logged-today-card",
+      style: {
+        padding: "12px 14px",
+        borderColor: "var(--green-border)",
+        background: "var(--green-soft)"
+      }
+    }, React.createElement("div", {
+      className: "row-between"
+    }, React.createElement("div", {
+      className: "row gap-8",
+      style: {
+        minWidth: 0
+      }
+    }, React.createElement("span", {
+      style: {
+        color: "var(--green)",
+        display: "inline-flex"
+      }
+    }, React.createElement(Icons.Check, {
+      size: 16
+    })), React.createElement("div", {
+      style: {
+        minWidth: 0
+      }
+    }, React.createElement("div", {
+      style: {
+        fontSize: "14px",
+        fontWeight: 700
+      }
+    }, "Logged today \xB7 Day ", lastTodayWorkout.dayKey, todaysWorkouts.length > 1 ? " (" + todaysWorkouts.length + " sessions)" : ""), React.createElement("div", {
+      className: "body-xs"
+    }, "Logged by mistake or just testing? Undo resets today."))), !undoTodayConfirm && React.createElement("button", {
+      type: "button",
+      className: "btn-ghost",
+      "data-testid": "undo-today-btn",
+      style: {
+        color: "var(--red)",
+        fontWeight: 700,
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setUndoTodayConfirm(true);
+      }
+    }, "Undo")), undoTodayConfirm && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "undo-today-confirm",
+      style: {
+        marginTop: "10px"
+      }
+    }, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        color: "var(--text)"
+      }
+    }, "Delete today's logged Day ", lastTodayWorkout.dayKey, " session? Your weekly ring, block progress, PRs and muscle map will roll back as if it never happened."), React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-danger",
+      "data-testid": "undo-today-confirm-btn",
+      style: {
+        flex: 1,
+        minHeight: "40px"
+      },
+      onClick: function () {
+        setUndoTodayConfirm(false);
+        props.onDeleteWorkout(lastTodayWorkout.id);
+      }
+    }, "Yes, Delete It"), React.createElement("button", {
+      type: "button",
+      className: "btn-secondary",
+      style: {
+        flex: 1,
+        minHeight: "40px"
+      },
+      onClick: function () {
+        setUndoTodayConfirm(false);
+      }
+    }, "Keep It")))), React.createElement("div", {
       className: "card",
       style: {
         padding: "16px 18px"
@@ -8092,6 +8529,19 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var rem = s % 60;
     return m + ":" + (rem < 10 ? "0" : "") + rem;
   }
+  function fmtClock(totalSec) {
+    var t = Math.max(0, Math.floor(totalSec || 0));
+    var h = Math.floor(t / 3600);
+    var m = Math.floor(t % 3600 / 60);
+    var s = t % 60;
+    var mm = (h > 0 && m < 10 ? "0" : "") + m;
+    var ss = (s < 10 ? "0" : "") + s;
+    return (h > 0 ? h + ":" : "") + mm + ":" + ss;
+  }
+  function holdTargetSeconds(ex, targetReps) {
+    var base = Number(targetReps) || ex.repRange && ex.repRange[0] || 30;
+    return ex.timedMinutes ? Math.max(60, Math.round(base * 60)) : Math.max(5, Math.round(base));
+  }
   function RestRing(props) {
     var left = props.left || 0;
     var total = Math.max(1, props.total || 90);
@@ -8160,6 +8610,33 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var phase = phaseState[0],
       setPhase = phaseState[1];
     var startTsRef = React.useRef(resume && resume.startTs || Date.now());
+    var elapsedState = React.useState(function () {
+      return Math.max(0, Math.floor((Date.now() - startTsRef.current) / 1000));
+    });
+    var elapsedSec = elapsedState[0],
+      setElapsedSec = elapsedState[1];
+    var exitOpenState = React.useState(false);
+    var exitOpen = exitOpenState[0],
+      setExitOpen = exitOpenState[1];
+    var restartKeyState = React.useState(0);
+    var restartKey = restartKeyState[0],
+      setRestartKey = restartKeyState[1];
+    var holdTotalState = React.useState(0);
+    var holdTotal = holdTotalState[0],
+      setHoldTotal = holdTotalState[1];
+    var holdLeftState = React.useState(0);
+    var holdLeft = holdLeftState[0],
+      setHoldLeft = holdLeftState[1];
+    var holdRunState = React.useState(false);
+    var holdRunning = holdRunState[0],
+      setHoldRunning = holdRunState[1];
+    var holdDoneState = React.useState(false);
+    var holdDone = holdDoneState[0],
+      setHoldDone = holdDoneState[1];
+    var holdPausedState = React.useState(null);
+    var holdPausedElapsed = holdPausedState[0],
+      setHoldPausedElapsed = holdPausedState[1];
+    var holdEndRef = React.useRef(0);
     var wuDoneState = React.useState(function () {
       return resume && resume.wuDone || {};
     });
@@ -8278,6 +8755,210 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       });
     }, [phase, wuDone, cdDone, items, exIdx]);
     React.useEffect(function () {
+      function tick() {
+        setElapsedSec(Math.max(0, Math.floor((Date.now() - startTsRef.current) / 1000)));
+      }
+      tick();
+      var iv = setInterval(tick, 1000);
+      return function () {
+        clearInterval(iv);
+      };
+    }, [restartKey]);
+    React.useEffect(function () {
+      var ex = curItem && curItem.exercise;
+      var isTimed = !!(ex && (ex.timed || ex.timedMinutes));
+      var tgt = isTimed ? holdTargetSeconds(ex, curItem.targetReps) : 0;
+      setHoldTotal(tgt);
+      setHoldLeft(tgt);
+      setHoldRunning(false);
+      setHoldDone(false);
+      setHoldPausedElapsed(null);
+    }, [exIdx, curEx.id, restartKey]);
+    function applyHoldElapsed(elapsedSecVal) {
+      var ex = curEx;
+      if (ex.timedMinutes) {
+        var mins = Math.round(elapsedSecVal / 60 * 10) / 10;
+        setReps(mins > 0 ? mins : 0);
+      } else {
+        setReps(Math.max(0, Math.round(elapsedSecVal)));
+      }
+    }
+    React.useEffect(function () {
+      if (!holdRunning) return;
+      var iv = setInterval(function () {
+        var left = Math.max(0, Math.ceil((holdEndRef.current - Date.now()) / 1000));
+        if (left <= 0) {
+          setHoldLeft(0);
+          setHoldRunning(false);
+          setHoldDone(true);
+          setHoldPausedElapsed(null);
+          applyHoldElapsed(holdTotal);
+          if (soundEnabled && PT.playRestChime) PT.playRestChime();
+        } else {
+          setHoldLeft(left);
+        }
+      }, 250);
+      return function () {
+        clearInterval(iv);
+      };
+    }, [holdRunning, holdTotal, soundEnabled, curEx.id]);
+    function startHold() {
+      var from = holdLeft > 0 && !holdDone ? holdLeft : holdTotal;
+      if (holdDone || holdLeft <= 0) {
+        setHoldLeft(holdTotal);
+        from = holdTotal;
+      }
+      setHoldDone(false);
+      setHoldPausedElapsed(null);
+      holdEndRef.current = Date.now() + from * 1000;
+      setHoldRunning(true);
+      setRestRunning(false);
+      setRestLeft(0);
+    }
+    function pauseHold() {
+      var left = Math.max(0, Math.ceil((holdEndRef.current - Date.now()) / 1000));
+      setHoldRunning(false);
+      setHoldLeft(left);
+      var elapsed = Math.max(0, holdTotal - left);
+      if (elapsed > 0 && left > 0) {
+        setHoldPausedElapsed(elapsed);
+        applyHoldElapsed(elapsed);
+      }
+    }
+    function resetHold() {
+      setHoldRunning(false);
+      setHoldDone(false);
+      setHoldPausedElapsed(null);
+      setHoldLeft(holdTotal);
+    }
+    function restartWorkout() {
+      startTsRef.current = Date.now();
+      setElapsedSec(0);
+      setItems(plan.exercises.map(function (item) {
+        return Object.assign({}, item, {
+          loggedSets: [],
+          nextWeight: item.targetWeight,
+          nextReps: item.targetReps,
+          coachFeedback: null,
+          warmupDone: false
+        });
+      }));
+      setExIdx(0);
+      setWuDone({});
+      setCdDone({});
+      setRestRunning(false);
+      setRestLeft(0);
+      setEditIdx(null);
+      setToast(null);
+      setPhase("warmup");
+      setRestartKey(function (k) {
+        return k + 1;
+      });
+      setExitOpen(false);
+    }
+    function renderExitSheet() {
+      if (!exitOpen) return null;
+      return React.createElement("div", {
+        className: "sheet-backdrop",
+        "data-testid": "exit-sheet",
+        onClick: function () {
+          setExitOpen(false);
+        }
+      }, React.createElement("div", {
+        className: "sheet-panel stack-sm",
+        onClick: function (e) {
+          e.stopPropagation();
+        }
+      }, React.createElement("div", {
+        className: "row-between",
+        style: {
+          marginBottom: "4px"
+        }
+      }, React.createElement("div", null, React.createElement("div", {
+        className: "eyebrow"
+      }, "Workout In Progress \xB7 ", React.createElement("span", {
+        className: "tabular"
+      }, fmtClock(elapsedSec))), React.createElement("div", {
+        className: "h2"
+      }, "Leave this workout?")), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        "aria-label": "Close",
+        onClick: function () {
+          setExitOpen(false);
+        }
+      }, React.createElement(Icons.Close, {
+        size: 20
+      }))), React.createElement("button", {
+        type: "button",
+        className: "exit-option",
+        "data-testid": "exit-save-btn",
+        onClick: function () {
+          setExitOpen(false);
+          props.onCancel();
+        }
+      }, React.createElement("span", {
+        className: "exit-option-icon",
+        style: {
+          background: "var(--cobalt-soft)",
+          color: "var(--cobalt)"
+        }
+      }, React.createElement(Icons.Play, {
+        size: 18
+      })), React.createElement("span", null, React.createElement("span", {
+        className: "exit-option-title"
+      }, "Save & Exit (Resume later)"), React.createElement("span", {
+        className: "exit-option-sub"
+      }, "Keeps every logged set. Pick up right where you left off from Today."))), React.createElement("button", {
+        type: "button",
+        className: "exit-option",
+        "data-testid": "exit-restart-btn",
+        onClick: restartWorkout
+      }, React.createElement("span", {
+        className: "exit-option-icon",
+        style: {
+          background: "var(--amber-soft)",
+          color: "var(--amber)"
+        }
+      }, React.createElement(Icons.Swap, {
+        size: 18
+      })), React.createElement("span", null, React.createElement("span", {
+        className: "exit-option-title"
+      }, "Restart Workout"), React.createElement("span", {
+        className: "exit-option-sub"
+      }, "Clears logged sets and resets the clock to 0:00, starting again from the warm-up."))), React.createElement("button", {
+        type: "button",
+        className: "exit-option",
+        "data-testid": "exit-discard-btn",
+        onClick: function () {
+          setExitOpen(false);
+          if (props.onDiscard) props.onDiscard();else props.onCancel();
+        }
+      }, React.createElement("span", {
+        className: "exit-option-icon",
+        style: {
+          background: "var(--red-soft)",
+          color: "var(--red)"
+        }
+      }, React.createElement(Icons.Close, {
+        size: 18
+      })), React.createElement("span", null, React.createElement("span", {
+        className: "exit-option-title",
+        style: {
+          color: "var(--red)"
+        }
+      }, "Discard Session"), React.createElement("span", {
+        className: "exit-option-sub"
+      }, "Started by mistake? Cancels this session completely. Nothing is logged and Today stays fresh."))), React.createElement("button", {
+        type: "button",
+        className: "btn-subtle",
+        "data-testid": "exit-keep-going-btn",
+        onClick: function () {
+          setExitOpen(false);
+        }
+      }, "Keep Going")));
+    }
+    React.useEffect(function () {
       if (!restRunning || restLeft <= 0) return;
       var t = setTimeout(function () {
         setRestLeft(function (s) {
@@ -8336,7 +9017,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         weight: loggedWeight,
         reps: loggedReps,
         effort: effort,
-        isPR: isPR
+        isPR: isPR,
+        done: true
       };
       var adj = PT.computeNextSetAdjustment(setEntry, curEx);
       var newCount = curItem.loggedSets.length + 1;
@@ -8358,6 +9040,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       setReps(adj.reps);
       setEffort("target");
       setEditIdx(null);
+      if (curEx.timed || curEx.timedMinutes) resetHold();
       if (isPR) {
         setToast({
           tone: "coral",
@@ -8571,12 +9254,22 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         type: "button",
         className: "btn-ghost",
         "data-testid": "pause-exit-btn",
-        onClick: props.onCancel
+        "aria-label": "Exit options",
+        onClick: function () {
+          setExitOpen(true);
+        }
       }, React.createElement(Icons.Close, {
         size: 20
-      }), " Pause"), React.createElement("span", {
+      })), React.createElement("div", {
+        className: "row gap-8"
+      }, React.createElement("span", {
         className: "badge badge-cobalt"
-      }, "Step 1 \xB7 Dynamic Warm-Up"), React.createElement("button", {
+      }, "Step 1 \xB7 Dynamic Warm-Up"), React.createElement("span", {
+        className: "session-clock tabular",
+        "data-testid": "session-clock"
+      }, React.createElement(Icons.Clock, {
+        size: 13
+      }), " ", fmtClock(elapsedSec))), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
         "data-testid": "skip-warmup-btn",
@@ -8650,7 +9343,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }, checked && React.createElement(Icons.Check, {
           size: 15
         })))));
-      }))), React.createElement("div", {
+      }))), renderExitSheet(), React.createElement("div", {
         className: "rest-bar"
       }, React.createElement("button", {
         type: "button",
@@ -8686,8 +9379,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         style: {
           paddingLeft: 0
         },
-        onClick: props.onCancel,
-        title: "Pause & save progress"
+        onClick: function () {
+          setExitOpen(true);
+        },
+        title: "Exit options",
+        "aria-label": "Exit options"
       }, React.createElement(Icons.Close, {
         size: 20
       })), React.createElement("div", {
@@ -8700,12 +9396,25 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           color: "var(--accent)"
         }
       }, "Exercise ", exIdx + 1, " of ", items.length), React.createElement("div", {
+        className: "row",
+        style: {
+          justifyContent: "center",
+          gap: "8px",
+          marginTop: "1px"
+        }
+      }, React.createElement("span", {
         style: {
           fontSize: "13px",
           fontWeight: 600,
           color: "var(--text-2)"
         }
-      }, plan.dayDef.shortTitle, " \xB7 ", plan.location === "gym" ? "Gym" : "Home")), React.createElement("button", {
+      }, plan.dayDef.shortTitle, " \xB7 ", plan.location === "gym" ? "Gym" : "Home"), React.createElement("span", {
+        className: "session-clock tabular",
+        "data-testid": "session-clock",
+        "aria-label": "Session time"
+      }, React.createElement(Icons.Clock, {
+        size: 12
+      }), " ", fmtClock(elapsedSec)))), React.createElement("button", {
         type: "button",
         className: "btn-ghost",
         "data-testid": "workout-overview-btn",
@@ -9221,7 +9930,67 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
             return (Number(r) || 0) + 1;
           });
         }
-      }, "+")))), React.createElement("div", null, React.createElement("div", {
+      }, "+")))), (curEx.timed || curEx.timedMinutes) && React.createElement("div", {
+        className: "hold-timer" + (holdDone ? " hold-timer-done" : holdRunning ? " hold-timer-running" : ""),
+        "data-testid": "hold-timer"
+      }, React.createElement("div", {
+        className: "row-between"
+      }, React.createElement("div", null, React.createElement("div", {
+        className: "eyebrow",
+        style: {
+          color: holdDone ? "var(--green)" : "var(--cobalt)"
+        }
+      }, curEx.timedMinutes ? "Interval Timer" : "Hold Timer", " \xB7 Set ", setsCompleted + 1), React.createElement("div", {
+        className: "tabular hold-timer-value",
+        "data-testid": "hold-timer-display"
+      }, fmtClock(holdLeft)), React.createElement("div", {
+        className: "body-xs",
+        "data-testid": "hold-timer-status"
+      }, holdDone ? "Time's Up! Logged " + (curEx.timedMinutes ? Math.round(holdTotal / 60 * 10) / 10 + " min" : holdTotal + "s") + " — tap Log Set." : holdRunning ? "Counting down… stay strong!" : holdPausedElapsed !== null ? "Paused at " + fmtClock(holdPausedElapsed) + " — your " + (curEx.timedMinutes ? "minutes" : "seconds") + " were filled in above." : "Target " + fmtClock(holdTotal) + " · tap Start when you begin")), holdDone && React.createElement("span", {
+        className: "badge badge-green",
+        "data-testid": "hold-times-up"
+      }, "Time's Up!")), React.createElement("div", {
+        className: "hold-timer-track"
+      }, React.createElement("div", {
+        className: "hold-timer-fill",
+        style: {
+          width: (holdTotal > 0 ? Math.min(100, (holdTotal - holdLeft) / holdTotal * 100) : 0) + "%",
+          background: holdDone ? "var(--green-grad)" : "var(--cobalt-grad)"
+        }
+      })), React.createElement("div", {
+        className: "row gap-8"
+      }, React.createElement("button", {
+        type: "button",
+        className: holdRunning ? "btn-secondary" : "btn-primary",
+        "data-testid": "hold-start-pause-btn",
+        style: {
+          flex: 2,
+          minHeight: "42px",
+          fontSize: "14px"
+        },
+        onClick: holdRunning ? pauseHold : startHold
+      }, holdRunning ? "Pause" : holdDone ? "Start Again" : holdLeft < holdTotal && holdLeft > 0 ? "Resume" : "Start"), React.createElement("button", {
+        type: "button",
+        className: "btn-subtle",
+        "data-testid": "hold-reset-btn",
+        style: {
+          flex: 1,
+          minHeight: "42px",
+          fontSize: "14px"
+        },
+        onClick: resetHold
+      }, "Reset")), holdPausedElapsed !== null && !holdRunning && React.createElement("button", {
+        type: "button",
+        className: "btn-secondary",
+        "data-testid": "hold-use-elapsed-btn",
+        style: {
+          minHeight: "38px",
+          fontSize: "13px"
+        },
+        onClick: function () {
+          applyHoldElapsed(holdPausedElapsed);
+        }
+      }, "Use ", curEx.timedMinutes ? Math.round(holdPausedElapsed / 60 * 10) / 10 + " min" : holdPausedElapsed + "s")), React.createElement("div", null, React.createElement("div", {
         className: "body-xs",
         style: {
           marginBottom: "8px",
@@ -9393,7 +10162,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           setRestRunning(false);
           setRestLeft(0);
         }
-      }, "Skip")))), openSheet === "swap" && React.createElement("div", {
+      }, "Skip")))), renderExitSheet(), openSheet === "swap" && React.createElement("div", {
         className: "sheet-backdrop",
         onClick: function () {
           setOpenSheet(null);
@@ -10486,6 +11255,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }));
   }
   function ProgressTab(props) {
+    var confirmDelState = React.useState(null);
+    var confirmDeleteId = confirmDelState[0],
+      setConfirmDeleteId = confirmDelState[1];
     var Icons = PT.Icons;
     var state = props.state;
     var patKeys = ["squat", "hinge", "horizontal_push", "horizontal_pull", "vertical_pull", "lunge"];
@@ -11009,8 +11781,10 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, "Recent Sessions"), recentWorkouts.length === 0 ? React.createElement("div", {
       className: "body-sm"
     }, "Your completed sessions will appear here.") : recentWorkouts.map(function (w) {
+      var confirming = confirmDeleteId === w.id;
       return React.createElement("div", {
         key: w.id,
+        "data-testid": "recent-session-" + w.id,
         style: {
           padding: "10px 0",
           borderTop: "1px solid var(--border)"
@@ -11022,16 +11796,85 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           fontSize: "15px",
           fontWeight: 700
         }
-      }, "Day ", w.dayKey, " \xB7 ", w.location === "gym" ? "Gym" : "Home"), React.createElement("span", {
+      }, "Day ", w.dayKey, " \xB7 ", w.location === "gym" ? "Gym" : "Home"), React.createElement("div", {
+        className: "row gap-8"
+      }, React.createElement("span", {
         className: "body-xs tabular"
-      }, w.date, " \xB7 ", w.durationMin, "m")), React.createElement("div", {
+      }, w.date, " \xB7 ", w.durationMin, "m"), props.onDeleteWorkout && React.createElement("button", {
+        type: "button",
+        className: "icon-delete-btn",
+        "data-testid": "delete-session-" + w.id,
+        "aria-label": "Delete Day " + w.dayKey + " session on " + w.date,
+        onClick: function () {
+          setConfirmDeleteId(confirming ? null : w.id);
+        }
+      }, React.createElement("svg", {
+        width: "16",
+        height: "16",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }, React.createElement("path", {
+        d: "M3 6h18"
+      }), React.createElement("path", {
+        d: "M8 6V4h8v2"
+      }), React.createElement("path", {
+        d: "M19 6l-1 14H6L5 6"
+      }), React.createElement("path", {
+        d: "M10 11v6"
+      }), React.createElement("path", {
+        d: "M14 11v6"
+      }))))), React.createElement("div", {
         className: "body-xs",
         style: {
           marginTop: "3px"
         }
       }, (w.exercises || []).map(function (e) {
         return e.name;
-      }).join(" · ")));
+      }).join(" · ")), confirming && React.createElement("div", {
+        className: "stack-sm",
+        "data-testid": "delete-session-confirm",
+        style: {
+          marginTop: "8px",
+          padding: "10px 12px",
+          borderRadius: "12px",
+          background: "var(--red-soft)"
+        }
+      }, React.createElement("div", {
+        className: "body-xs",
+        style: {
+          color: "var(--text)"
+        }
+      }, "Delete this session? Weekly progress, block position, PRs and the muscle map will be recalculated without it."), React.createElement("div", {
+        className: "row gap-8"
+      }, React.createElement("button", {
+        type: "button",
+        className: "btn-danger",
+        "data-testid": "confirm-delete-session-btn",
+        style: {
+          flex: 1,
+          minHeight: "38px",
+          fontSize: "13px"
+        },
+        onClick: function () {
+          setConfirmDeleteId(null);
+          props.onDeleteWorkout(w.id);
+        }
+      }, "Delete Session"), React.createElement("button", {
+        type: "button",
+        className: "btn-secondary",
+        style: {
+          flex: 1,
+          minHeight: "38px",
+          fontSize: "13px"
+        },
+        onClick: function () {
+          setConfirmDeleteId(null);
+        }
+      }, "Cancel"))));
     })));
   }
   PT.ProgressTab = ProgressTab;
@@ -11075,6 +11918,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       setImportMsg = importMsgState[1];
     var ghStatus = PT.getGitHubStatus();
     var fileRef = React.useRef(null);
+    var resetConfirmState = React.useState(null);
+    var resetConfirm = resetConfirmState[0],
+      setResetConfirm = resetConfirmState[1];
     function handleImportFile(e) {
       var file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -11689,7 +12535,195 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       }
     }, "Disconnect")), ghMsg && React.createElement("div", {
       className: "body-xs"
-    }, ghMsg))));
+    }, ghMsg))), React.createElement("div", {
+      className: "card stack-sm",
+      "data-testid": "reset-setup-section"
+    }, React.createElement("div", null, React.createElement("h2", {
+      className: "h3"
+    }, "Reset & Setup"), React.createElement("div", {
+      className: "body-xs",
+      style: {
+        marginTop: "3px"
+      }
+    }, "Every reset asks you to confirm first, so nothing gets wiped by accident.")), React.createElement("button", {
+      type: "button",
+      className: "exit-option",
+      "data-testid": "restart-block-btn",
+      onClick: function () {
+        setResetConfirm(resetConfirm === "block" ? null : "block");
+      }
+    }, React.createElement("span", {
+      className: "exit-option-icon",
+      style: {
+        background: "var(--cobalt-soft)",
+        color: "var(--cobalt)"
+      }
+    }, React.createElement(Icons.Plan, {
+      size: 18
+    })), React.createElement("span", null, React.createElement("span", {
+      className: "exit-option-title"
+    }, "Restart 6-Week Block"), React.createElement("span", {
+      className: "exit-option-sub"
+    }, "Go back to Week 1 \xB7 Day A. Keeps all workout history and PRs."))), resetConfirm === "block" && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "restart-block-confirm",
+      style: {
+        padding: "10px 12px",
+        borderRadius: "12px",
+        background: "var(--cobalt-soft)"
+      }
+    }, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        color: "var(--text)"
+      }
+    }, "Restart your block at Week 1, Day A? Your ", (state.workouts || []).length, " logged ", (state.workouts || []).length === 1 ? "session stays" : "sessions stay", " saved, along with your PRs."), React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-primary",
+      "data-testid": "restart-block-confirm-btn",
+      style: {
+        flex: 1,
+        minHeight: "40px",
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setResetConfirm(null);
+        props.onRestartBlock();
+      }
+    }, "Yes, Restart Block"), React.createElement("button", {
+      type: "button",
+      className: "btn-secondary",
+      style: {
+        flex: 1,
+        minHeight: "40px",
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setResetConfirm(null);
+      }
+    }, "Cancel"))), React.createElement("button", {
+      type: "button",
+      className: "exit-option",
+      "data-testid": "rerun-setup-btn",
+      onClick: function () {
+        setResetConfirm(resetConfirm === "setup" ? null : "setup");
+      }
+    }, React.createElement("span", {
+      className: "exit-option-icon",
+      style: {
+        background: "var(--accent-soft)",
+        color: "var(--accent)"
+      }
+    }, React.createElement(Icons.Sparkle, {
+      size: 18
+    })), React.createElement("span", null, React.createElement("span", {
+      className: "exit-option-title"
+    }, "Re-run Initial Setup"), React.createElement("span", {
+      className: "exit-option-sub"
+    }, "Redo the 4-step intake, prefilled with your current goals and preferences."))), resetConfirm === "setup" && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "rerun-setup-confirm",
+      style: {
+        padding: "10px 12px",
+        borderRadius: "12px",
+        background: "var(--accent-soft)"
+      }
+    }, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        color: "var(--text)"
+      }
+    }, "Open the setup questions again? Your workout history stays exactly as it is."), React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-primary",
+      "data-testid": "rerun-setup-confirm-btn",
+      style: {
+        flex: 1,
+        minHeight: "40px",
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setResetConfirm(null);
+        props.onRerunSetup();
+      }
+    }, "Yes, Open Setup"), React.createElement("button", {
+      type: "button",
+      className: "btn-secondary",
+      style: {
+        flex: 1,
+        minHeight: "40px",
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setResetConfirm(null);
+      }
+    }, "Cancel"))), React.createElement("button", {
+      type: "button",
+      className: "exit-option",
+      "data-testid": "clear-all-data-btn",
+      onClick: function () {
+        setResetConfirm(resetConfirm === "clear" ? null : "clear");
+      }
+    }, React.createElement("span", {
+      className: "exit-option-icon",
+      style: {
+        background: "var(--red-soft)",
+        color: "var(--red)"
+      }
+    }, React.createElement(Icons.Close, {
+      size: 18
+    })), React.createElement("span", null, React.createElement("span", {
+      className: "exit-option-title",
+      style: {
+        color: "var(--red)"
+      }
+    }, "Clear All Data"), React.createElement("span", {
+      className: "exit-option-sub"
+    }, "Factory reset: removes every workout, PR, and setting. Handy for wiping test runs."))), resetConfirm === "clear" && React.createElement("div", {
+      className: "stack-sm",
+      "data-testid": "clear-all-confirm",
+      style: {
+        padding: "10px 12px",
+        borderRadius: "12px",
+        background: "var(--red-soft)"
+      }
+    }, React.createElement("div", {
+      className: "body-xs",
+      style: {
+        color: "var(--text)",
+        fontWeight: 600
+      }
+    }, "This permanently deletes all ", (state.workouts || []).length, " logged sessions, PRs, body metrics, and preferences, and starts fresh from setup. Export a JSON backup first if you might want it back."), React.createElement("div", {
+      className: "row gap-8"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn-danger",
+      "data-testid": "clear-all-confirm-btn",
+      style: {
+        flex: 1,
+        minHeight: "40px",
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setResetConfirm(null);
+        props.onClearAllData();
+      }
+    }, "Delete Everything"), React.createElement("button", {
+      type: "button",
+      className: "btn-secondary",
+      style: {
+        flex: 1,
+        minHeight: "40px",
+        fontSize: "13px"
+      },
+      onClick: function () {
+        setResetConfirm(null);
+      }
+    }, "Cancel")))));
   }
   PT.CoachTab = CoachTab;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -11742,6 +12776,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var detailExTuple = React.useState(null);
     var detailEx = detailExTuple[0],
       setDetailEx = detailExTuple[1];
+    var rerunTuple = React.useState(false);
+    var rerunSetup = rerunTuple[0],
+      setRerunSetup = rerunTuple[1];
     var browseLibTuple = React.useState(false);
     var browseLibOpen = browseLibTuple[0],
       setBrowseLibOpen = browseLibTuple[1];
@@ -11759,6 +12796,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       });
     }
     function handleOnboardingComplete(intake) {
+      setRerunSetup(false);
       updateState(function (prev) {
         var next = JSON.parse(JSON.stringify(prev));
         next.onboarded = true;
@@ -11890,18 +12928,80 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     function handleStartNewBlock() {
       updateState(function (prev) {
         var next = JSON.parse(JSON.stringify(prev));
+        var num = (next.block && next.block.number || 1) + 1;
+        var today = PT.localISO();
         next.block = {
-          number: (next.block && next.block.number || 1) + 1,
+          number: num,
           week: 1,
           sessionsInWeek: 0,
           nextDayKey: "A",
-          startedAt: PT.localISO()
+          startedAt: today,
+          restartMarker: {
+            number: num,
+            startedAt: today,
+            priorIds: (next.workouts || []).map(function (w) {
+              return w.id;
+            })
+          }
         };
         return next;
       });
     }
-    if (!state.onboarded) {
+    function handleDeleteWorkout(workoutId) {
+      updateState(function (prev) {
+        return PT.deleteWorkout(prev, workoutId);
+      });
+    }
+    function handleRestartBlock() {
+      updateState(function (prev) {
+        return PT.restartBlock(prev);
+      });
+    }
+    function handleClearAllData() {
+      PT.clearActiveWorkout();
+      setSavedWorkout(null);
+      setResumeSnap(null);
+      setActivePlan(null);
+      setRerunSetup(false);
+      setOverrideDayKey(null);
+      var fresh = PT.createDefaultState();
+      updateState(fresh);
+      setLocation(fresh.profile.defaultLocation || "gym");
+      setTab("today");
+    }
+    function freshItemsFromPlan(plan) {
+      return plan.exercises.map(function (item) {
+        return Object.assign({}, item, {
+          loggedSets: [],
+          nextWeight: item.targetWeight,
+          nextReps: item.targetReps,
+          coachFeedback: null,
+          warmupDone: false
+        });
+      });
+    }
+    function handleRestartSavedWorkout(snap) {
+      if (!snap || !snap.plan) return;
+      var reset = {
+        plan: snap.plan,
+        phase: "warmup",
+        wuDone: {},
+        cdDone: {},
+        items: freshItemsFromPlan(snap.plan),
+        exIdx: 0,
+        startTs: Date.now(),
+        savedAt: Date.now()
+      };
+      PT.saveActiveWorkout(reset);
+      setResumeSnap(reset);
+      setActivePlan(snap.plan);
+    }
+    if (!state.onboarded || rerunSetup) {
       return React.createElement(PT.Onboarding, {
+        initialProfile: state.onboarded ? state.profile : null,
+        onCancel: state.onboarded ? function () {
+          setRerunSetup(false);
+        } : null,
         onComplete: handleOnboardingComplete
       });
     }
@@ -11922,6 +13022,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           setActivePlan(null);
           setResumeSnap(null);
           setSavedWorkout(PT.loadActiveWorkout());
+        },
+        onDiscard: function () {
+          PT.clearActiveWorkout();
+          setActivePlan(null);
+          setResumeSnap(null);
+          setSavedWorkout(null);
+          setTab("today");
         },
         onRecordSwap: handleRecordSwap,
         onFlagPain: handleFlagPain,
@@ -11986,6 +13093,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         PT.clearActiveWorkout();
         setSavedWorkout(null);
       },
+      onRestartSavedWorkout: handleRestartSavedWorkout,
+      onDeleteWorkout: handleDeleteWorkout,
       onStartWorkout: function (plan) {
         PT.clearActiveWorkout();
         setSavedWorkout(null);
@@ -12017,7 +13126,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onStartQuickRoutine: handleStartQuickRoutine
     }), tab === "progress" && React.createElement(PT.ProgressTab, {
       state: state,
-      onLogBodyMetric: handleLogBodyMetric
+      onLogBodyMetric: handleLogBodyMetric,
+      onDeleteWorkout: handleDeleteWorkout
     }), tab === "coach" && React.createElement(PT.CoachTab, {
       state: state,
       onUpdateProfile: handleUpdateProfile,
@@ -12031,7 +13141,12 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onInspectExercise: openExerciseDetail,
       onKeepOriginalExercise: handleKeepOriginalExercise,
       onDismissReintro: handleDismissReintro,
-      onDismissExposure: handleDismissExposure
+      onDismissExposure: handleDismissExposure,
+      onRestartBlock: handleRestartBlock,
+      onRerunSetup: function () {
+        setRerunSetup(true);
+      },
+      onClearAllData: handleClearAllData
     }), React.createElement("nav", {
       className: "tab-bar",
       "aria-label": "Primary Navigation"

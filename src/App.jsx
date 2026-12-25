@@ -34,6 +34,9 @@
     var detailExTuple = React.useState(null); // { id, initialTab }
     var detailEx = detailExTuple[0], setDetailEx = detailExTuple[1];
 
+    var rerunTuple = React.useState(false);
+    var rerunSetup = rerunTuple[0], setRerunSetup = rerunTuple[1];
+
     var browseLibTuple = React.useState(false);
     var browseLibOpen = browseLibTuple[0], setBrowseLibOpen = browseLibTuple[1];
 
@@ -54,6 +57,7 @@
     }
 
     function handleOnboardingComplete(intake) {
+      setRerunSetup(false);
       updateState(function (prev) {
         var next = JSON.parse(JSON.stringify(prev));
         next.onboarded = true;
@@ -183,19 +187,78 @@
     function handleStartNewBlock() {
       updateState(function (prev) {
         var next = JSON.parse(JSON.stringify(prev));
+        var num = ((next.block && next.block.number) || 1) + 1;
+        var today = PT.localISO();
         next.block = {
-          number: ((next.block && next.block.number) || 1) + 1,
+          number: num,
           week: 1,
           sessionsInWeek: 0,
           nextDayKey: "A",
-          startedAt: PT.localISO()
+          startedAt: today,
+          restartMarker: { number: num, startedAt: today, priorIds: (next.workouts || []).map(function (w) { return w.id; }) }
         };
         return next;
       });
     }
 
-    if (!state.onboarded) {
-      return <PT.Onboarding onComplete={handleOnboardingComplete} />;
+    function handleDeleteWorkout(workoutId) {
+      updateState(function (prev) { return PT.deleteWorkout(prev, workoutId); });
+    }
+
+    function handleRestartBlock() {
+      updateState(function (prev) { return PT.restartBlock(prev); });
+    }
+
+    function handleClearAllData() {
+      PT.clearActiveWorkout();
+      setSavedWorkout(null);
+      setResumeSnap(null);
+      setActivePlan(null);
+      setRerunSetup(false);
+      setOverrideDayKey(null);
+      var fresh = PT.createDefaultState();
+      updateState(fresh);
+      setLocation(fresh.profile.defaultLocation || "gym");
+      setTab("today");
+    }
+
+    function freshItemsFromPlan(plan) {
+      return plan.exercises.map(function (item) {
+        return Object.assign({}, item, {
+          loggedSets: [],
+          nextWeight: item.targetWeight,
+          nextReps: item.targetReps,
+          coachFeedback: null,
+          warmupDone: false
+        });
+      });
+    }
+
+    function handleRestartSavedWorkout(snap) {
+      if (!snap || !snap.plan) return;
+      var reset = {
+        plan: snap.plan,
+        phase: "warmup",
+        wuDone: {},
+        cdDone: {},
+        items: freshItemsFromPlan(snap.plan),
+        exIdx: 0,
+        startTs: Date.now(),
+        savedAt: Date.now()
+      };
+      PT.saveActiveWorkout(reset);
+      setResumeSnap(reset);
+      setActivePlan(snap.plan);
+    }
+
+    if (!state.onboarded || rerunSetup) {
+      return (
+        <PT.Onboarding
+          initialProfile={state.onboarded ? state.profile : null}
+          onCancel={state.onboarded ? function () { setRerunSetup(false); } : null}
+          onComplete={handleOnboardingComplete}
+        />
+      );
     }
 
     if (activePlan) {
@@ -213,6 +276,13 @@
               setActivePlan(null);
               setResumeSnap(null);
               setSavedWorkout(PT.loadActiveWorkout());
+            }}
+            onDiscard={function () {
+              PT.clearActiveWorkout();
+              setActivePlan(null);
+              setResumeSnap(null);
+              setSavedWorkout(null);
+              setTab("today");
             }}
             onRecordSwap={handleRecordSwap}
             onFlagPain={handleFlagPain}
@@ -262,6 +332,8 @@
             savedWorkout={savedWorkout}
             onResumeWorkout={function (snap) { setResumeSnap(snap); setActivePlan(snap.plan); }}
             onDiscardSavedWorkout={function () { PT.clearActiveWorkout(); setSavedWorkout(null); }}
+            onRestartSavedWorkout={handleRestartSavedWorkout}
+            onDeleteWorkout={handleDeleteWorkout}
             onStartWorkout={function (plan) { PT.clearActiveWorkout(); setSavedWorkout(null); setResumeSnap(null); setActivePlan(plan); }}
             onLogCardio={handleLogCardio}
             onInspectExercise={openExerciseDetail}
@@ -291,6 +363,7 @@
           <PT.ProgressTab
             state={state}
             onLogBodyMetric={handleLogBodyMetric}
+            onDeleteWorkout={handleDeleteWorkout}
           />
         )}
 
@@ -305,6 +378,9 @@
             onKeepOriginalExercise={handleKeepOriginalExercise}
             onDismissReintro={handleDismissReintro}
             onDismissExposure={handleDismissExposure}
+            onRestartBlock={handleRestartBlock}
+            onRerunSetup={function () { setRerunSetup(true); }}
+            onClearAllData={handleClearAllData}
           />
         )}
 

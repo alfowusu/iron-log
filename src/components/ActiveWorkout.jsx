@@ -8,6 +8,21 @@
     return m + ":" + (rem < 10 ? "0" : "") + rem;
   }
 
+  function fmtClock(totalSec) {
+    var t = Math.max(0, Math.floor(totalSec || 0));
+    var h = Math.floor(t / 3600);
+    var m = Math.floor((t % 3600) / 60);
+    var s = t % 60;
+    var mm = (h > 0 && m < 10 ? "0" : "") + m;
+    var ss = (s < 10 ? "0" : "") + s;
+    return (h > 0 ? h + ":" : "") + mm + ":" + ss;
+  }
+
+  function holdTargetSeconds(ex, targetReps) {
+    var base = Number(targetReps) || (ex.repRange && ex.repRange[0]) || 30;
+    return ex.timedMinutes ? Math.max(60, Math.round(base * 60)) : Math.max(5, Math.round(base));
+  }
+
   function RestRing(props) {
     var left = props.left || 0;
     var total = Math.max(1, props.total || 90);
@@ -42,6 +57,29 @@
     var phase = phaseState[0], setPhase = phaseState[1];
 
     var startTsRef = React.useRef((resume && resume.startTs) || Date.now());
+
+    // Live overall session elapsed clock (derived from persisted startTs so resume is accurate)
+    var elapsedState = React.useState(function () { return Math.max(0, Math.floor((Date.now() - startTsRef.current) / 1000)); });
+    var elapsedSec = elapsedState[0], setElapsedSec = elapsedState[1];
+
+    // Exit / reset sheet (Save & Exit · Restart · Discard)
+    var exitOpenState = React.useState(false);
+    var exitOpen = exitOpenState[0], setExitOpen = exitOpenState[1];
+    var restartKeyState = React.useState(0);
+    var restartKey = restartKeyState[0], setRestartKey = restartKeyState[1];
+
+    // Timed-exercise hold / interval countdown
+    var holdTotalState = React.useState(0);
+    var holdTotal = holdTotalState[0], setHoldTotal = holdTotalState[1];
+    var holdLeftState = React.useState(0);
+    var holdLeft = holdLeftState[0], setHoldLeft = holdLeftState[1];
+    var holdRunState = React.useState(false);
+    var holdRunning = holdRunState[0], setHoldRunning = holdRunState[1];
+    var holdDoneState = React.useState(false);
+    var holdDone = holdDoneState[0], setHoldDone = holdDoneState[1];
+    var holdPausedState = React.useState(null); // elapsed seconds when paused early
+    var holdPausedElapsed = holdPausedState[0], setHoldPausedElapsed = holdPausedState[1];
+    var holdEndRef = React.useRef(0);
 
     var wuDoneState = React.useState(function () { return (resume && resume.wuDone) || {}; });
     var wuDone = wuDoneState[0], setWuDone = wuDoneState[1];
@@ -157,6 +195,154 @@
       });
     }, [phase, wuDone, cdDone, items, exIdx]);
 
+    // Session clock tick
+    React.useEffect(function () {
+      function tick() { setElapsedSec(Math.max(0, Math.floor((Date.now() - startTsRef.current) / 1000))); }
+      tick();
+      var iv = setInterval(tick, 1000);
+      return function () { clearInterval(iv); };
+    }, [restartKey]);
+
+    // Reset the hold timer whenever the exercise (or restart) changes
+    React.useEffect(function () {
+      var ex = curItem && curItem.exercise;
+      var isTimed = !!(ex && (ex.timed || ex.timedMinutes));
+      var tgt = isTimed ? holdTargetSeconds(ex, curItem.targetReps) : 0;
+      setHoldTotal(tgt);
+      setHoldLeft(tgt);
+      setHoldRunning(false);
+      setHoldDone(false);
+      setHoldPausedElapsed(null);
+    }, [exIdx, curEx.id, restartKey]);
+
+    function applyHoldElapsed(elapsedSecVal) {
+      var ex = curEx;
+      if (ex.timedMinutes) {
+        var mins = Math.round((elapsedSecVal / 60) * 10) / 10;
+        setReps(mins > 0 ? mins : 0);
+      } else {
+        setReps(Math.max(0, Math.round(elapsedSecVal)));
+      }
+    }
+
+    // Hold timer countdown (timestamp based so it stays accurate)
+    React.useEffect(function () {
+      if (!holdRunning) return;
+      var iv = setInterval(function () {
+        var left = Math.max(0, Math.ceil((holdEndRef.current - Date.now()) / 1000));
+        if (left <= 0) {
+          setHoldLeft(0);
+          setHoldRunning(false);
+          setHoldDone(true);
+          setHoldPausedElapsed(null);
+          applyHoldElapsed(holdTotal);
+          if (soundEnabled && PT.playRestChime) PT.playRestChime();
+        } else {
+          setHoldLeft(left);
+        }
+      }, 250);
+      return function () { clearInterval(iv); };
+    }, [holdRunning, holdTotal, soundEnabled, curEx.id]);
+
+    function startHold() {
+      var from = holdLeft > 0 && !holdDone ? holdLeft : holdTotal;
+      if (holdDone || holdLeft <= 0) {
+        setHoldLeft(holdTotal);
+        from = holdTotal;
+      }
+      setHoldDone(false);
+      setHoldPausedElapsed(null);
+      holdEndRef.current = Date.now() + from * 1000;
+      setHoldRunning(true);
+      setRestRunning(false);
+      setRestLeft(0);
+    }
+
+    function pauseHold() {
+      var left = Math.max(0, Math.ceil((holdEndRef.current - Date.now()) / 1000));
+      setHoldRunning(false);
+      setHoldLeft(left);
+      var elapsed = Math.max(0, holdTotal - left);
+      if (elapsed > 0 && left > 0) {
+        setHoldPausedElapsed(elapsed);
+        applyHoldElapsed(elapsed);
+      }
+    }
+
+    function resetHold() {
+      setHoldRunning(false);
+      setHoldDone(false);
+      setHoldPausedElapsed(null);
+      setHoldLeft(holdTotal);
+    }
+
+    function restartWorkout() {
+      startTsRef.current = Date.now();
+      setElapsedSec(0);
+      setItems(plan.exercises.map(function (item) {
+        return Object.assign({}, item, {
+          loggedSets: [],
+          nextWeight: item.targetWeight,
+          nextReps: item.targetReps,
+          coachFeedback: null,
+          warmupDone: false
+        });
+      }));
+      setExIdx(0);
+      setWuDone({});
+      setCdDone({});
+      setRestRunning(false);
+      setRestLeft(0);
+      setEditIdx(null);
+      setToast(null);
+      setPhase("warmup");
+      setRestartKey(function (k) { return k + 1; });
+      setExitOpen(false);
+    }
+
+    function renderExitSheet() {
+      if (!exitOpen) return null;
+      return (
+        <div className="sheet-backdrop" data-testid="exit-sheet" onClick={function () { setExitOpen(false); }}>
+          <div className="sheet-panel stack-sm" onClick={function (e) { e.stopPropagation(); }}>
+            <div className="row-between" style={{ marginBottom: "4px" }}>
+              <div>
+                <div className="eyebrow">Workout In Progress · <span className="tabular">{fmtClock(elapsedSec)}</span></div>
+                <div className="h2">Leave this workout?</div>
+              </div>
+              <button type="button" className="btn-ghost" aria-label="Close" onClick={function () { setExitOpen(false); }}>
+                <Icons.Close size={20} />
+              </button>
+            </div>
+            <button type="button" className="exit-option" data-testid="exit-save-btn" onClick={function () { setExitOpen(false); props.onCancel(); }}>
+              <span className="exit-option-icon" style={{ background: "var(--cobalt-soft)", color: "var(--cobalt)" }}><Icons.Play size={18} /></span>
+              <span>
+                <span className="exit-option-title">Save &amp; Exit (Resume later)</span>
+                <span className="exit-option-sub">Keeps every logged set. Pick up right where you left off from Today.</span>
+              </span>
+            </button>
+            <button type="button" className="exit-option" data-testid="exit-restart-btn" onClick={restartWorkout}>
+              <span className="exit-option-icon" style={{ background: "var(--amber-soft)", color: "var(--amber)" }}><Icons.Swap size={18} /></span>
+              <span>
+                <span className="exit-option-title">Restart Workout</span>
+                <span className="exit-option-sub">Clears logged sets and resets the clock to 0:00, starting again from the warm-up.</span>
+              </span>
+            </button>
+            <button type="button" className="exit-option" data-testid="exit-discard-btn" onClick={function () { setExitOpen(false); if (props.onDiscard) props.onDiscard(); else props.onCancel(); }}>
+              <span className="exit-option-icon" style={{ background: "var(--red-soft)", color: "var(--red)" }}><Icons.Close size={18} /></span>
+              <span>
+                <span className="exit-option-title" style={{ color: "var(--red)" }}>Discard Session</span>
+                <span className="exit-option-sub">Started by mistake? Cancels this session completely. Nothing is logged and Today stays fresh.</span>
+              </span>
+            </button>
+            <button type="button" className="btn-subtle" data-testid="exit-keep-going-btn" onClick={function () { setExitOpen(false); }}>
+              Keep Going
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     // Rest timer countdown + gentle Web Audio chime at 0:00
     React.useEffect(function () {
       if (!restRunning || restLeft <= 0) return;
@@ -213,7 +399,7 @@
       var e1rm = loggedWeight > 0 ? Math.round(loggedWeight * (1 + loggedReps / 30)) : loggedReps;
       var isPR = !!(exHistory.lastSession && e1rm > exHistory.bestE1RM);
 
-      var setEntry = { weight: loggedWeight, reps: loggedReps, effort: effort, isPR: isPR };
+      var setEntry = { weight: loggedWeight, reps: loggedReps, effort: effort, isPR: isPR, done: true };
       var adj = PT.computeNextSetAdjustment(setEntry, curEx);
 
       var newCount = curItem.loggedSets.length + 1;
@@ -233,6 +419,7 @@
       setReps(adj.reps);
       setEffort("target");
       setEditIdx(null);
+      if (curEx.timed || curEx.timedMinutes) resetHold();
 
       if (isPR) {
         setToast({ tone: "coral", text: "New PR on " + curEx.name + "! " + (loggedWeight > 0 ? (loggedWeight + " lb × " + loggedReps) : ("BW × " + loggedReps)) });
@@ -425,10 +612,13 @@
       return (
         <div className="workout-shell">
           <div style={{ padding: "12px 18px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="row-between">
-            <button type="button" className="btn-ghost" data-testid="pause-exit-btn" onClick={props.onCancel}>
-              <Icons.Close size={20} /> Pause
+            <button type="button" className="btn-ghost" data-testid="pause-exit-btn" aria-label="Exit options" onClick={function () { setExitOpen(true); }}>
+              <Icons.Close size={20} />
             </button>
-            <span className="badge badge-cobalt">Step 1 · Dynamic Warm-Up</span>
+            <div className="row gap-8">
+              <span className="badge badge-cobalt">Step 1 · Dynamic Warm-Up</span>
+              <span className="session-clock tabular" data-testid="session-clock"><Icons.Clock size={13} /> {fmtClock(elapsedSec)}</span>
+            </div>
             <button type="button" className="btn-ghost" data-testid="skip-warmup-btn" onClick={function () { setPhase("working"); }}>
               Skip
             </button>
@@ -480,6 +670,7 @@
             </div>
           </div>
 
+          {renderExitSheet()}
           <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="begin-working-btn" onClick={function () { setPhase("working"); }}>
               Start Working Sets <Icons.ChevronRight size={18} />
@@ -501,12 +692,17 @@
           {/* Sleek Gradient Progress Header */}
           <div style={{ padding: "12px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)" }} className="stack-sm">
             <div className="row-between">
-              <button type="button" className="btn-ghost" data-testid="pause-exit-btn" style={{ paddingLeft: 0 }} onClick={props.onCancel} title="Pause & save progress">
+              <button type="button" className="btn-ghost" data-testid="pause-exit-btn" style={{ paddingLeft: 0 }} onClick={function () { setExitOpen(true); }} title="Exit options" aria-label="Exit options">
                 <Icons.Close size={20} />
               </button>
               <div style={{ textAlign: "center" }}>
                 <div className="eyebrow tabular" style={{ color: "var(--accent)" }}>Exercise {exIdx + 1} of {items.length}</div>
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-2)" }}>{plan.dayDef.shortTitle} · {plan.location === "gym" ? "Gym" : "Home"}</div>
+                <div className="row" style={{ justifyContent: "center", gap: "8px", marginTop: "1px" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-2)" }}>{plan.dayDef.shortTitle} · {plan.location === "gym" ? "Gym" : "Home"}</span>
+                  <span className="session-clock tabular" data-testid="session-clock" aria-label="Session time">
+                    <Icons.Clock size={12} /> {fmtClock(elapsedSec)}
+                  </span>
+                </div>
               </div>
               <button type="button" className="btn-ghost" data-testid="workout-overview-btn" style={{ paddingRight: 0 }} onClick={function () { setOpenSheet("overview"); }}>
                 <Icons.List size={20} />
@@ -806,6 +1002,73 @@
                 </div>
               </div>
 
+              {/* Built-In Hold / Interval Countdown for Timed Exercises */}
+              {(curEx.timed || curEx.timedMinutes) && (
+                <div
+                  className={"hold-timer" + (holdDone ? " hold-timer-done" : holdRunning ? " hold-timer-running" : "")}
+                  data-testid="hold-timer"
+                >
+                  <div className="row-between">
+                    <div>
+                      <div className="eyebrow" style={{ color: holdDone ? "var(--green)" : "var(--cobalt)" }}>
+                        {curEx.timedMinutes ? "Interval Timer" : "Hold Timer"} · Set {setsCompleted + 1}
+                      </div>
+                      <div className="tabular hold-timer-value" data-testid="hold-timer-display">{fmtClock(holdLeft)}</div>
+                      <div className="body-xs" data-testid="hold-timer-status">
+                        {holdDone
+                          ? "Time's Up! Logged " + (curEx.timedMinutes ? (Math.round((holdTotal / 60) * 10) / 10) + " min" : holdTotal + "s") + " — tap Log Set."
+                          : holdRunning
+                            ? "Counting down… stay strong!"
+                            : holdPausedElapsed !== null
+                              ? ("Paused at " + fmtClock(holdPausedElapsed) + " — your " + (curEx.timedMinutes ? "minutes" : "seconds") + " were filled in above.")
+                              : ("Target " + fmtClock(holdTotal) + " · tap Start when you begin")}
+                      </div>
+                    </div>
+                    {holdDone && <span className="badge badge-green" data-testid="hold-times-up">Time's Up!</span>}
+                  </div>
+                  <div className="hold-timer-track">
+                    <div
+                      className="hold-timer-fill"
+                      style={{
+                        width: (holdTotal > 0 ? Math.min(100, ((holdTotal - holdLeft) / holdTotal) * 100) : 0) + "%",
+                        background: holdDone ? "var(--green-grad)" : "var(--cobalt-grad)"
+                      }}
+                    />
+                  </div>
+                  <div className="row gap-8">
+                    <button
+                      type="button"
+                      className={holdRunning ? "btn-secondary" : "btn-primary"}
+                      data-testid="hold-start-pause-btn"
+                      style={{ flex: 2, minHeight: "42px", fontSize: "14px" }}
+                      onClick={holdRunning ? pauseHold : startHold}
+                    >
+                      {holdRunning ? "Pause" : (holdDone ? "Start Again" : (holdLeft < holdTotal && holdLeft > 0 ? "Resume" : "Start"))}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-subtle"
+                      data-testid="hold-reset-btn"
+                      style={{ flex: 1, minHeight: "42px", fontSize: "14px" }}
+                      onClick={resetHold}
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  {holdPausedElapsed !== null && !holdRunning && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      data-testid="hold-use-elapsed-btn"
+                      style={{ minHeight: "38px", fontSize: "13px" }}
+                      onClick={function () { applyHoldElapsed(holdPausedElapsed); }}
+                    >
+                      Use {curEx.timedMinutes ? (Math.round((holdPausedElapsed / 60) * 10) / 10 + " min") : (holdPausedElapsed + "s")}
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* Effort Check */}
               <div>
                 <div className="body-xs" style={{ marginBottom: "8px", fontWeight: 600 }}>How did that feel? (Auto-adjusts your next set)</div>
@@ -907,6 +1170,8 @@
               </div>
             </div>
           )}
+
+          {renderExitSheet()}
 
           {/* ── SWAP EXERCISE SHEET ── */}
           {openSheet === "swap" && (

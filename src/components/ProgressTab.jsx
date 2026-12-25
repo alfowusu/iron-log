@@ -112,6 +112,8 @@
   }
 
   function ProgressTab(props) {
+    var confirmDelState = React.useState(null);
+    var confirmDeleteId = confirmDelState[0], setConfirmDeleteId = confirmDelState[1];
     var Icons = PT.Icons;
     var state = props.state;
     var patKeys = ["squat", "hinge", "horizontal_push", "horizontal_pull", "vertical_pull", "lunge"];
@@ -468,15 +470,42 @@
             <div className="body-sm">Your completed sessions will appear here.</div>
           ) : (
             recentWorkouts.map(function (w) {
+              var confirming = confirmDeleteId === w.id;
               return (
-                <div key={w.id} style={{ padding: "10px 0", borderTop: "1px solid var(--border)" }}>
+                <div key={w.id} data-testid={"recent-session-" + w.id} style={{ padding: "10px 0", borderTop: "1px solid var(--border)" }}>
                   <div className="row-between">
                     <span style={{ fontSize: "15px", fontWeight: 700 }}>Day {w.dayKey} · {w.location === "gym" ? "Gym" : "Home"}</span>
-                    <span className="body-xs tabular">{w.date} · {w.durationMin}m</span>
+                    <div className="row gap-8">
+                      <span className="body-xs tabular">{w.date} · {w.durationMin}m</span>
+                      {props.onDeleteWorkout && (
+                        <button
+                          type="button"
+                          className="icon-delete-btn"
+                          data-testid={"delete-session-" + w.id}
+                          aria-label={"Delete Day " + w.dayKey + " session on " + w.date}
+                          onClick={function () { setConfirmDeleteId(confirming ? null : w.id); }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="body-xs" style={{ marginTop: "3px" }}>
                     {(w.exercises || []).map(function (e) { return e.name; }).join(" · ")}
                   </div>
+                  {confirming && (
+                    <div className="stack-sm" data-testid="delete-session-confirm" style={{ marginTop: "8px", padding: "10px 12px", borderRadius: "12px", background: "var(--red-soft)" }}>
+                      <div className="body-xs" style={{ color: "var(--text)" }}>Delete this session? Weekly progress, block position, PRs and the muscle map will be recalculated without it.</div>
+                      <div className="row gap-8">
+                        <button type="button" className="btn-danger" data-testid="confirm-delete-session-btn" style={{ flex: 1, minHeight: "38px", fontSize: "13px" }} onClick={function () { setConfirmDeleteId(null); props.onDeleteWorkout(w.id); }}>
+                          Delete Session
+                        </button>
+                        <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: "38px", fontSize: "13px" }} onClick={function () { setConfirmDeleteId(null); }}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })
