@@ -1246,6 +1246,148 @@ html[data-theme="dark"] {
 .stepper-val::-webkit-outer-spin-button,
 .stepper-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
+/* ── pt-v15: realistic Start ↔ Peak How-To demo + library photo thumbnails ── */
+.howto-demo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 18px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+.howto-demo-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+}
+.howto-demo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+  user-select: none;
+}
+.howto-demo-img.is-active { opacity: 1; }
+.howto-phase-pill {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.78);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+.howto-phase-pill .is-current { color: #FFFFFF; }
+.howto-phase-sep { opacity: 0.7; font-weight: 600; }
+.howto-phase-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.howto-phase-dot.is-on { background: #FF7A45; }
+.howto-demo-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 12px;
+  background: var(--surface);
+}
+.howto-demo-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  color: var(--text);
+  background: linear-gradient(145deg, var(--accent-soft) 0%, var(--cobalt-soft) 100%);
+}
+.howto-muscle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+}
+.howto-muscle-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+}
+.howto-muscle-chip.is-primary {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border, transparent);
+}
+.howto-muscle-chip.is-secondary {
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+  border-color: var(--cobalt-border);
+}
+.howto-muscle-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted, var(--text));
+  margin-left: 2px;
+}
+.howto-muscle-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+}
+.howto-muscle-legend .dot-primary { background: #FF5A1F; }
+.howto-muscle-legend .dot-secondary { background: #2563EB; margin-left: 4px; }
+.ex-lib-avatar.has-photo {
+  width: 48px;
+  height: 48px;
+  background: #FFFFFF;
+  overflow: hidden;
+  padding: 0;
+}
+.ex-lib-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.ex-lib-row.is-selected .ex-lib-avatar.has-photo {
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .howto-demo-img { transition: none; }
+}
+
   </style>
 </head>
 <body>
@@ -1788,6 +1930,397 @@ html[data-theme="dark"] {
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       MUSCLE_GROUPS: MUSCLE_GROUPS, PATTERNS: PATTERNS, JOINTS: JOINTS, EXERCISES: EXERCISES, WARMUPS: WARMUPS, COOLDOWNS: COOLDOWNS };
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+/* data/howto.js */
+// Personal Trainer — exercise-specific How-To steps & demo media lookup
+(function (root) {
+  var PT = root.PT = root.PT || {};
+
+  // Which exercises ship a realistic Start (0) / Peak (1) photo pair in media/exercises/.
+  var DEMO_MEDIA = {
+    gym_goblet_squat: 1, gym_leg_press: 1, gym_back_squat: 1, gym_box_squat: 1,
+    home_bw_squat: 1, home_tempo_squat: 1, home_bulgarian_squat: 1, home_wall_sit: 1,
+    gym_db_rdl: 1, gym_hip_thrust: 1, gym_leg_curl: 1, gym_kb_swing: 1,
+    home_glute_bridge: 1, home_single_leg_bridge: 1, home_hamstring_walkout: 1,
+    gym_db_bench: 1, gym_incline_db_press: 1, gym_machine_chest_press: 1, gym_cable_flye: 1,
+    home_incline_pushup: 1, home_pushup: 1, home_decline_pushup: 1, home_floor_squeeze: 1,
+    gym_db_ohp: 1, gym_landmine_press: 1, gym_lateral_raise: 1, home_pike_pushup: 1, home_wall_slide: 1,
+    gym_cable_row: 1, gym_db_row: 1, gym_chest_supported_row: 1, gym_face_pull: 1,
+    home_prone_ytw: 1, home_towel_row: 1,
+    gym_lat_pulldown: 1, gym_neutral_pulldown: 1, gym_assisted_pullup: 1,
+    home_floor_pullover: 1, home_superman_pull: 1,
+    gym_reverse_lunge: 1, gym_step_up: 1, gym_farmers_carry: 1,
+    home_reverse_lunge: 1, home_split_squat: 1, home_march_hold: 1,
+    gym_dead_bug: 1, gym_pallof_press: 1, gym_plank: 1,
+    home_dead_bug: 1, home_plank: 1, home_side_plank: 1,
+    gym_incline_walk: 1, gym_bike_intervals: 1, gym_rower_steady: 1,
+    home_emom_cardio: 1, home_brisk_walk: 1
+  };
+
+  function demoImageSrc(exerciseId, frame) {
+    if (!exerciseId || !DEMO_MEDIA[exerciseId]) return null;
+    return "./media/exercises/" + exerciseId + "_" + (frame ? 1 : 0) + ".webp";
+  }
+
+  var squatFinish = "Drive through your whole foot to stand tall, without letting your knees cave in.";
+  var HOWTO_STEPS = {
+    gym_goblet_squat: [
+      "Hold one dumbbell vertically against your chest, elbows tucked in, feet about shoulder-width apart.",
+      "Brace your core, then sit your hips down and back between your heels, keeping your chest tall.",
+      "Lower until your thighs are about parallel to the floor, knees tracking over your mid-foot.",
+      squatFinish
+    ],
+    gym_leg_press: [
+      "Sit back into the pad and place your feet shoulder-width apart on the middle of the platform.",
+      "Release the safeties and lower the platform under control until your knees reach about 90°.",
+      "Keep your lower back and hips pressed flat against the pad the whole time—no rounding.",
+      "Press the platform away through your whole foot, stopping just short of locking your knees."
+    ],
+    gym_back_squat: [
+      "Set the bar on your upper back, grip it firmly, and step back with feet about shoulder-width apart.",
+      "Take a big breath into your belly and brace, then sit down and back with your chest tall.",
+      "Descend until your thighs are about parallel, keeping knees in line with your toes.",
+      "Drive evenly through your whole foot to stand tall and exhale at the top."
+    ],
+    gym_box_squat: [
+      "Stand facing away from a bench, holding a dumbbell at your chest, feet shoulder-width apart.",
+      "Sit your hips back and down under control until you lightly touch the bench—don't plop down.",
+      "Keep your shins fairly vertical and your weight in your heels while you tap the bench.",
+      "Drive through your heels to stand back up tall and squeeze your glutes."
+    ],
+    home_bw_squat: [
+      "Stand with feet shoulder-width apart, toes turned slightly out, arms out in front for balance.",
+      "Reach your hips back and down as if sitting into a chair, keeping your heels planted.",
+      "Lower under control for about 2 seconds until your thighs are near parallel.",
+      "Drive through your whole foot to stand tall and finish with your hips fully extended."
+    ],
+    home_tempo_squat: [
+      "Stand with feet shoulder-width apart, toes slightly out, and brace your core.",
+      "Lower into the squat slowly, counting 3 full seconds on the way down.",
+      "Pause for 1 second at the bottom with your thighs near parallel and knees tracking over toes.",
+      "Stand up crisply without letting your knees cave inward."
+    ],
+    home_bulgarian_squat: [
+      "Stand about two feet in front of a chair or couch and rest the top of one foot on it behind you.",
+      "Keep about 80% of your weight in your front mid-foot, torso tall with a slight forward lean.",
+      "Lower straight down until your back knee hovers just above the floor.",
+      "Push through your front foot to stand back up. Finish all reps, then switch legs."
+    ],
+    home_wall_sit: [
+      "Stand with your back flat against a wall and walk your feet forward about two feet.",
+      "Slide down the wall until your knees are bent about 90° and your thighs are near parallel.",
+      "Press your lower back into the wall, keep your knees over your ankles, and breathe steadily.",
+      "Hold for the target time, then slide back up the wall to stand. Sit higher if your knees prefer."
+    ],
+    gym_db_rdl: [
+      "Stand tall holding dumbbells in front of your thighs, feet hip-width apart, knees softly bent.",
+      "Push your hips straight back and let the dumbbells trace down your thighs, back flat.",
+      "Stop when you feel a strong hamstring stretch, usually just below the knees.",
+      "Drive your hips forward to stand tall and squeeze your glutes at the top."
+    ],
+    gym_hip_thrust: [
+      "Sit on the floor with your upper back against a bench and a barbell or dumbbell across your hips.",
+      "Plant your feet flat, about hip-width apart, tuck your chin, and keep your ribs down.",
+      "Drive through your heels to lift your hips until your thighs are parallel to the floor.",
+      "Squeeze your glutes hard for 1 second at the top, then lower under control."
+    ],
+    gym_leg_curl: [
+      "Adjust the machine so the pad rests just above your heels, and lock your hips into the seat or bench.",
+      "Curl your heels toward your glutes in a smooth arc, keeping your hips down.",
+      "Squeeze your hamstrings briefly at the end of the curl.",
+      "Take 2 full seconds to return to the start without letting the weight stack slam."
+    ],
+    gym_kb_swing: [
+      "Attach a rope to the low cable and stand facing away from the stack, rope between your legs.",
+      "Hinge your hips far back with a flat back and long arms, letting the cable pull your hands back.",
+      "Snap your hips forward to stand tall, keeping your arms long.",
+      "Squeeze your glutes at the top without leaning back, then hinge back again under control."
+    ],
+    home_glute_bridge: [
+      "Lie on your back with knees bent, feet flat and hip-width apart, heels close to your glutes.",
+      "Brace your core gently and drive through your heels to lift your hips toward the ceiling.",
+      "At the top, tilt your pelvis slightly under and squeeze your glutes—don't arch your lower back.",
+      "Pause for 2 seconds at the top, then lower your hips slowly back to the floor."
+    ],
+    home_single_leg_bridge: [
+      "Lie on your back with knees bent and feet flat, then lift one leg so the knee points up.",
+      "Drive through the planted heel to lift your hips until your body is straight from shoulders to knee.",
+      "Keep your hips level from side to side—don't let one side drop.",
+      "Lower slowly for 2 seconds, lightly tap the floor, and repeat. Switch legs after the set."
+    ],
+    home_hamstring_walkout: [
+      "Lie on your back, knees bent, and lift your hips into a high glute bridge.",
+      "Keeping your hips high, take tiny steps with your heels, walking your feet out away from you.",
+      "Walk out as far as you can while keeping your ribs down and glutes braced.",
+      "Take tiny heel steps back in to the start, then lower your hips with control."
+    ],
+    gym_db_bench: [
+      "Lie on a flat bench holding dumbbells at chest level, feet flat, shoulder blades pinched lightly back.",
+      "Keep your elbows about 45° from your torso rather than flared straight out.",
+      "Press the dumbbells up over your chest until your arms are straight.",
+      "Lower slowly until the dumbbells reach chest level, then press smoothly up again."
+    ],
+    gym_incline_db_press: [
+      "Set the bench to about 30° and sit back holding dumbbells at upper-chest level.",
+      "Keep your forearms vertical under the dumbbells and your shoulder blades set back.",
+      "Press the dumbbells up and slightly together without banging them at the top.",
+      "Lower under control to a full stretch at the bottom, then press again."
+    ],
+    gym_machine_chest_press: [
+      "Adjust the seat so the handles line up with your mid-chest.",
+      "Sit tall with your back against the pad and shoulders down, away from your ears.",
+      "Press the handles forward until your arms are straight, without locking hard.",
+      "Bring the handles back slowly until you feel a gentle chest stretch."
+    ],
+    gym_cable_flye: [
+      "Set both pulleys at about shoulder height, take a handle in each hand, and step forward into a split stance.",
+      "Start with arms out to your sides, a soft bend in your elbows that stays fixed.",
+      "Bring your hands together in front of your chest as if hugging a big tree.",
+      "Squeeze your chest, then let your arms open back slowly until your hands line up with your shoulders."
+    ],
+    home_incline_pushup: [
+      "Place your hands on a sturdy counter or bench, slightly wider than your shoulders.",
+      "Walk your feet back so your body forms a straight line from head to heels; squeeze glutes and core.",
+      "Lower your chest to the edge with elbows tucked about 45° from your body.",
+      "Press back up to straight arms. The higher the surface, the easier the push-up."
+    ],
+    home_pushup: [
+      "Start in a high plank with hands just outside shoulder width, body straight from head to heels.",
+      "Brace your core and squeeze your glutes so your body moves as one piece.",
+      "Lower under control until your chest hovers just above the floor, elbows tucked about 45°.",
+      "Press back up to full lockout. Drop to your knees if your hips start to sag."
+    ],
+    home_decline_pushup: [
+      "Place your feet on a sturdy chair or step and your hands on the floor, slightly wider than shoulders.",
+      "Brace your core so your hips don't sag and your body stays in one straight line.",
+      "Lower for about 2 seconds until your chest is just above the floor.",
+      "Press your hands through the floor to return to straight arms."
+    ],
+    home_floor_squeeze: [
+      "Stand or sit tall and press your palms firmly together in front of your chest.",
+      "Keep your shoulders relaxed and down, away from your ears.",
+      "Squeeze your palms together and hold the tension for 20–30 seconds while breathing steadily.",
+      "Relax, shake out your arms, and repeat. This is a joint-friendly option when wrists or shoulders ache."
+    ],
+    gym_db_ohp: [
+      "Sit tall on a bench with back support, dumbbells at shoulder height, palms facing forward.",
+      "Keep your elbows slightly in front of your shoulders and brace your ribs down.",
+      "Press the dumbbells overhead until your arms are straight, without arching your lower back.",
+      "Lower slowly back to shoulder height and repeat."
+    ],
+    gym_landmine_press: [
+      "Kneel on one knee with the other foot forward, holding the end of the landmine bar (or a dumbbell with palms facing in) at shoulder height.",
+      "Brace your core and keep your ribs down.",
+      "Press up and slightly forward along a gentle arc until your arm is straight.",
+      "Lower slowly back to your shoulder. Finish all reps, then switch sides."
+    ],
+    gym_lateral_raise: [
+      "Stand tall with a dumbbell in each hand at your sides, palms facing in.",
+      "Raise the dumbbells out to the sides, leading with your elbows slightly in front of your torso.",
+      "Stop at shoulder height without shrugging your traps.",
+      "Lower slowly for 2 seconds back to your sides."
+    ],
+    home_pike_pushup: [
+      "Start in a push-up position, then walk your feet toward your hands and lift your hips into an inverted V.",
+      "Keep your legs as straight as comfortable and your head between your arms.",
+      "Bend your elbows to lower the crown of your head toward the floor, slightly in front of your hands.",
+      "Press back up through your shoulders to the pike position."
+    ],
+    home_wall_slide: [
+      "Stand with your back against a wall, feet a few inches out, and press your lower back gently toward the wall.",
+      "Raise your arms into a goalpost shape with elbows bent 90°, keeping arms and wrists touching the wall.",
+      "Slide your arms slowly up the wall toward overhead, keeping ribs, elbows, and wrists in contact.",
+      "Slide back down to the goalpost position with control and repeat."
+    ],
+    gym_cable_row: [
+      "Sit tall at the cable row with feet on the platform, knees slightly bent, and grab the handle with arms extended.",
+      "Keep your chest tall and back straight—avoid rocking backward.",
+      "Pull the handle toward your lower ribs, driving your elbows back.",
+      "Pause 1 second with your shoulder blades squeezed, then extend your arms slowly."
+    ],
+    gym_db_row: [
+      "Place one knee and the same-side hand on a bench, with your back flat and a dumbbell in the other hand.",
+      "Let the dumbbell hang straight down with your arm extended.",
+      "Pull your elbow up toward your hip pocket, keeping your torso still.",
+      "Lower the dumbbell under control without twisting. Finish all reps, then switch sides."
+    ],
+    gym_chest_supported_row: [
+      "Adjust the seat so your chest rests firmly against the pad and grab the handles.",
+      "Keep your chest glued to the pad—this takes strain off your lower back.",
+      "Pull the handles back by driving your elbows behind you.",
+      "Squeeze between your shoulder blades, then return slowly to the stretch."
+    ],
+    gym_face_pull: [
+      "Set a rope attachment at about face height and hold it with thumbs pointing back.",
+      "Step back until the cable is taut, arms extended, and stand tall.",
+      "Pull the rope toward your forehead, spreading the ends apart and rotating your thumbs back.",
+      "Keep your shoulders down, squeeze your rear shoulders, then return slowly."
+    ],
+    home_prone_ytw: [
+      "Lie face down on a mat with your forehead resting down and arms bent, hands near your shoulders.",
+      "Lift your chest slightly off the floor, keeping your neck neutral.",
+      "Pull your elbows back and out so your arms form a W, squeezing your shoulder blades together.",
+      "Hold the squeeze for 2 seconds, then lower with control and repeat."
+    ],
+    home_towel_row: [
+      "Lie under a sturdy table and grip the edge with both hands, or loop a towel around a secure anchor.",
+      "Keep your body rigid like a plank, heels on the floor, arms straight.",
+      "Pull your chest up toward your hands, keeping your hips in line.",
+      "Pause at the top, then lower slowly for 2 seconds."
+    ],
+    gym_lat_pulldown: [
+      "Sit at the lat pulldown with your thighs secured under the pads and grip the bar wider than your shoulders.",
+      "Lean back slightly, about 15°, with your chest tall.",
+      "Pull the bar down to your upper chest by driving your elbows down toward your sides.",
+      "Control the bar all the way back up for a full lat stretch."
+    ],
+    gym_neutral_pulldown: [
+      "Attach a neutral-grip (parallel) handle and sit with your thighs secured under the pads.",
+      "Grip the handles with palms facing each other and arms extended overhead.",
+      "Pull the handles down toward your upper chest, driving your elbows toward your ribs.",
+      "Pause 1 second at the bottom, then return slowly to the full stretch."
+    ],
+    gym_assisted_pullup: [
+      "Set the assistance level, then kneel or step onto the pad and grip the bar slightly wider than your shoulders.",
+      "Start from a relaxed hang with arms straight.",
+      "Pull yourself up by driving your elbows down until your chin approaches the bar.",
+      "Lower slowly under control rather than dropping. Less assistance makes it harder."
+    ],
+    home_floor_pullover: [
+      "Lie face down on a mat with arms extended overhead, holding a towel or just reaching long.",
+      "Keep your forehead near the mat and your neck neutral.",
+      "Bend your elbows and pull them down toward your ribs, as if doing a pulldown.",
+      "Squeeze your lats hard for 2 seconds, then slide your arms back overhead."
+    ],
+    home_superman_pull: [
+      "Lie face down with arms extended overhead and legs straight.",
+      "Gently lift your chest off the floor, looking down at the mat to keep your neck neutral.",
+      "Sweep your arms from overhead down toward your ribs, bending your elbows as they come in.",
+      "Squeeze your lats for 2 seconds, then reach your arms back overhead and lower."
+    ],
+    gym_reverse_lunge: [
+      "Stand tall holding dumbbells at your sides, feet hip-width apart.",
+      "Step one foot back smoothly and lower until both knees are bent about 90°.",
+      "Keep your front shin close to vertical and your front knee in line with your toes.",
+      "Drive up through your front foot to return to standing, then switch legs."
+    ],
+    gym_step_up: [
+      "Stand facing a sturdy box or bench, holding dumbbells at your sides.",
+      "Place one whole foot on the box and press through that foot to stand up on it.",
+      "Avoid pushing off with your back toe—make the top leg do the work.",
+      "Lower slowly over 2 seconds, keeping your knee aligned over your toes. Switch legs."
+    ],
+    gym_farmers_carry: [
+      "Stand between two heavy dumbbells, hinge down with a flat back, and pick them up.",
+      "Stand tall with ribs stacked over your pelvis and shoulders packed back and down.",
+      "Walk with short, crisp, controlled steps for 30–40 seconds.",
+      "Set the dumbbells down with a hip hinge. Keep your grip firm and torso steady throughout."
+    ],
+    home_reverse_lunge: [
+      "Stand tall with feet hip-width apart and hands on your hips or out for balance.",
+      "Step one foot back softly and lower until your back knee lightly hovers above the floor.",
+      "Keep your front knee tracking over your toes and your torso tall.",
+      "Push evenly through your front foot to return to standing, then switch legs."
+    ],
+    home_split_squat: [
+      "Step into a split stance with one foot forward and one foot back, torso tall.",
+      "Lower straight down for 3 full seconds until both knees are bent about 90°.",
+      "Keep your front knee over your mid-foot and your weight through your front heel.",
+      "Drive through your front heel to rise back up, staying in the split stance. Switch legs after the set."
+    ],
+    home_march_hold: [
+      "Stand tall with feet hip-width apart, arms relaxed or bent for balance.",
+      "Shift your weight onto one leg and drive the other knee up to hip height.",
+      "Pause for 2 seconds at the top, staying tall and steady without wobbling.",
+      "Lower the foot with control and repeat, then switch legs."
+    ],
+    gym_dead_bug: [
+      "Lie on your back with arms reaching straight up and knees bent 90° over your hips.",
+      "Press your lower back gently into the floor and brace your core.",
+      "Slowly extend one arm overhead and the opposite leg out long, keeping your back flat.",
+      "Return to the start and switch sides. Move slowly and keep breathing."
+    ],
+    home_dead_bug: [
+      "Lie on your back with arms reaching straight up and knees bent 90° over your hips.",
+      "Press your lower back gently into the floor and brace your core.",
+      "Slowly extend one arm overhead and the opposite leg out long, keeping your back flat.",
+      "Return to the start and switch sides. Move slowly and keep breathing."
+    ],
+    gym_pallof_press: [
+      "Set a cable at chest height, stand sideways to the machine, and hold the handle at your chest with both hands.",
+      "Step away until the cable is taut, feet shoulder-width apart, knees soft.",
+      "Press the handle straight out in front of your chest, resisting the pull to rotate.",
+      "Hold for a moment, then bring the handle back to your chest. Switch sides after the set."
+    ],
+    gym_plank: [
+      "Lie face down, then prop yourself on your forearms with elbows directly under your shoulders.",
+      "Extend your legs back so you rest on your forearms and toes.",
+      "Make a straight line from head to heels—squeeze glutes and brace your core so hips don't sag or pike.",
+      "Breathe steadily and hold for the target time."
+    ],
+    home_plank: [
+      "Lie face down, then prop yourself on your forearms with elbows directly under your shoulders.",
+      "Extend your legs back so you rest on your forearms and toes.",
+      "Make a straight line from head to heels—squeeze glutes and brace your core so hips don't sag or pike.",
+      "Breathe steadily and hold for the target time."
+    ],
+    home_side_plank: [
+      "Lie on your side with legs straight and prop yourself on your forearm, elbow under your shoulder.",
+      "Lift your hips until your body forms a straight line from head to feet.",
+      "Keep your neck neutral and your hips from sagging or rolling forward.",
+      "Hold for the target time, then switch sides."
+    ],
+    gym_incline_walk: [
+      "Set the treadmill to a 6–10% incline and a speed of about 3.0–3.5 mph.",
+      "Walk tall with a natural arm swing, breathing at a pace where you can still talk.",
+      "Avoid holding the handrails—let your legs and core do the work.",
+      "Keep going for the planned minutes, then lower the incline before stepping off."
+    ],
+    gym_bike_intervals: [
+      "Adjust the seat so your knee is slightly bent at the bottom of the pedal stroke.",
+      "Warm up with an easy spin for 2–3 minutes.",
+      "Alternate 45 seconds of brisk effort with 45 seconds of easy spinning.",
+      "Keep a smooth cadence. This builds aerobic fitness with zero joint impact."
+    ],
+    gym_rower_steady: [
+      "Sit tall, strap your feet in, and hold the handle with arms extended and knees bent.",
+      "Drive with your legs first, then lean back slightly and pull the handle to your lower ribs.",
+      "Return in reverse order: arms out, lean forward, then bend your knees.",
+      "Keep a controlled stroke rate of about 22–26 strokes per minute."
+    ],
+    home_emom_cardio: [
+      "Clear some floor space and set a timer for 40-second work rounds.",
+      "Round 1: brisk step-jacks—step one foot out and raise your arms, no jumping.",
+      "Round 2: shadow boxing. Round 3: fast march in place. Then rest 60 seconds.",
+      "Repeat the circuit for the planned minutes, keeping a pace where you can still speak short sentences."
+    ],
+    home_brisk_walk: [
+      "Stand tall and start walking at a purposeful pace.",
+      "Swing your arms naturally and take comfortable, even strides.",
+      "Keep breathing deeper but steady—fast enough to raise your heart rate while still able to talk.",
+      "Continue for the planned minutes. Hills or a faster pace add intensity."
+    ]
+  };
+
+  function getHowToSteps(ex) {
+    if (!ex) return [];
+    if (HOWTO_STEPS[ex.id]) return HOWTO_STEPS[ex.id].slice();
+    // Custom exercises: use the user's own cue plus two general coaching steps.
+    var out = ["Set up in a stable, balanced position and brace your core gently."];
+    (ex.cues || []).forEach(function (c) { if (c) out.push(c); });
+    out.push("Move with control, exhale through the effort, and stop 1–3 reps before your form breaks down.");
+    return out;
+  }
+
+  PT.DEMO_MEDIA = DEMO_MEDIA;
+  PT.demoImageSrc = demoImageSrc;
+  PT.HOWTO_STEPS = HOWTO_STEPS;
+  PT.getHowToSteps = getHowToSteps;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { DEMO_MEDIA: DEMO_MEDIA, demoImageSrc: demoImageSrc, HOWTO_STEPS: HOWTO_STEPS, getHowToSteps: getHowToSteps };
   }
 })(typeof window !== "undefined" ? window : globalThis);
 
@@ -5527,377 +6060,100 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
 /* components/ExerciseDetailModal.jsx */
 (function (root) {
   var PT = root.PT = root.PT || {};
-  function AnimatedMovementDemo(props) {
-    var type = props.type || "squat";
+  function ExerciseDemoPlayer(props) {
+    var ex = props.ex || {};
     var paused = !!props.paused;
-    var animClass = "anim-demo-svg" + (paused ? " is-paused" : "");
-    var body = "var(--text)";
-    var accent = "#FF5A1F";
-    var cobalt = "#2563EB";
-    var emerald = "#059669";
-    var scenes = {
-      squat: React.createElement("g", {
-        className: "anim-move-squat"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "112",
-        rx: "46",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("g", {
-        className: "anim-body-part"
-      }, React.createElement("circle", {
-        cx: "90",
-        cy: "24",
-        r: "10",
-        fill: body
-      }), React.createElement("path", {
-        d: "M90 36 L90 66",
-        stroke: body,
-        strokeWidth: "9",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M90 66 L66 84 L74 108",
-        stroke: accent,
-        strokeWidth: "8.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("path", {
-        d: "M90 66 L114 84 L106 108",
-        stroke: accent,
-        strokeWidth: "8.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("path", {
-        d: "M90 42 L70 52 L84 56",
-        stroke: cobalt,
-        strokeWidth: "6.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("path", {
-        d: "M90 42 L110 52 L96 56",
-        stroke: cobalt,
-        strokeWidth: "6.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("rect", {
-        x: "81",
-        y: "48",
-        width: "18",
-        height: "12",
-        rx: "4",
-        fill: accent,
-        className: "anim-glow-pulse"
-      }))),
-      hinge: React.createElement("g", {
-        className: "anim-move-hinge"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "112",
-        rx: "46",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("g", {
-        className: "anim-body-part"
-      }, React.createElement("circle", {
-        cx: "122",
-        cy: "36",
-        r: "10",
-        fill: body
-      }), React.createElement("path", {
-        d: "M114 44 L76 62",
-        stroke: body,
-        strokeWidth: "9",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M76 62 L80 108",
-        stroke: accent,
-        strokeWidth: "8.5",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M76 62 L96 108",
-        stroke: accent,
-        strokeWidth: "8.5",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M106 49 L102 88",
-        stroke: cobalt,
-        strokeWidth: "6.5",
-        strokeLinecap: "round"
-      }), React.createElement("rect", {
-        x: "92",
-        y: "86",
-        width: "20",
-        height: "9",
-        rx: "3.5",
-        fill: accent,
-        className: "anim-glow-pulse"
-      }))),
-      push: React.createElement("g", {
-        className: "anim-move-press"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "112",
-        rx: "54",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("rect", {
-        x: "38",
-        y: "86",
-        width: "104",
-        height: "10",
-        rx: "5",
-        fill: "var(--surface-3)"
-      }), React.createElement("circle", {
-        cx: "132",
-        cy: "74",
-        r: "9",
-        fill: body
-      }), React.createElement("path", {
-        d: "M52 78 L122 78",
-        stroke: body,
-        strokeWidth: "9",
-        strokeLinecap: "round"
-      }), React.createElement("g", {
-        className: "anim-press-arms"
-      }, React.createElement("path", {
-        d: "M106 76 L106 38",
-        stroke: accent,
-        strokeWidth: "7.5",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M84 76 L84 38",
-        stroke: accent,
-        strokeWidth: "7.5",
-        strokeLinecap: "round"
-      }), React.createElement("rect", {
-        x: "72",
-        y: "30",
-        width: "46",
-        height: "9",
-        rx: "4",
-        fill: cobalt,
-        className: "anim-glow-pulse"
-      }))),
-      press: React.createElement("g", {
-        className: "anim-move-press"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "112",
-        rx: "40",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("circle", {
-        cx: "90",
-        cy: "40",
-        r: "9.5",
-        fill: body
-      }), React.createElement("path", {
-        d: "M90 52 L90 80 L76 108 M90 80 L104 108",
-        stroke: body,
-        strokeWidth: "8.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("g", {
-        className: "anim-press-arms"
-      }, React.createElement("path", {
-        d: "M76 56 L66 26 M104 56 L114 26",
-        stroke: accent,
-        strokeWidth: "7",
-        strokeLinecap: "round"
-      }), React.createElement("rect", {
-        x: "56",
-        y: "18",
-        width: "20",
-        height: "8",
-        rx: "3.5",
-        fill: cobalt,
-        className: "anim-glow-pulse"
-      }), React.createElement("rect", {
-        x: "104",
-        y: "18",
-        width: "20",
-        height: "8",
-        rx: "3.5",
-        fill: cobalt,
-        className: "anim-glow-pulse"
-      }))),
-      row: React.createElement("g", {
-        className: "anim-move-row"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "112",
-        rx: "48",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("circle", {
-        cx: "122",
-        cy: "42",
-        r: "9.5",
-        fill: body
-      }), React.createElement("path", {
-        d: "M114 50 L74 68 L70 108 M74 68 L94 108",
-        stroke: body,
-        strokeWidth: "8.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("g", {
-        className: "anim-row-arm"
-      }, React.createElement("path", {
-        d: "M104 54 L94 82 L114 70",
-        stroke: accent,
-        strokeWidth: "7.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("rect", {
-        x: "106",
-        y: "68",
-        width: "18",
-        height: "9",
-        rx: "3.5",
-        fill: cobalt,
-        className: "anim-glow-pulse"
-      }))),
-      pull: React.createElement("g", {
-        className: "anim-move-row"
-      }, React.createElement("rect", {
-        x: "36",
-        y: "16",
-        width: "108",
-        height: "7",
-        rx: "3.5",
-        fill: cobalt
-      }), React.createElement("g", {
-        className: "anim-body-part"
-      }, React.createElement("circle", {
-        cx: "90",
-        cy: "52",
-        r: "9.5",
-        fill: body
-      }), React.createElement("path", {
-        d: "M90 64 L90 96",
-        stroke: body,
-        strokeWidth: "8.5",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M90 66 L64 42 L68 22 M90 66 L116 42 L112 22",
-        stroke: accent,
-        strokeWidth: "7",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }))),
-      lunge: React.createElement("g", {
-        className: "anim-move-squat"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "112",
-        rx: "52",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("g", {
-        className: "anim-body-part"
-      }, React.createElement("circle", {
-        cx: "90",
-        cy: "24",
-        r: "9.5",
-        fill: body
-      }), React.createElement("path", {
-        d: "M90 36 L90 68",
-        stroke: body,
-        strokeWidth: "8.5",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M90 68 L116 80 L116 108",
-        stroke: accent,
-        strokeWidth: "8",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("path", {
-        d: "M90 68 L62 84 L54 106",
-        stroke: cobalt,
-        strokeWidth: "8",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }))),
-      core: React.createElement("g", {
-        className: "anim-move-core"
-      }, React.createElement("ellipse", {
-        cx: "90",
-        cy: "108",
-        rx: "60",
-        ry: "7",
-        fill: "var(--surface-3)",
-        opacity: "0.7"
-      }), React.createElement("g", {
-        className: "anim-body-part"
-      }, React.createElement("circle", {
-        cx: "132",
-        cy: "72",
-        r: "9",
-        fill: body
-      }), React.createElement("path", {
-        d: "M122 76 L44 92",
-        stroke: body,
-        strokeWidth: "9.5",
-        strokeLinecap: "round"
-      }), React.createElement("path", {
-        d: "M114 78 L114 104 L132 104",
-        stroke: emerald,
-        strokeWidth: "7.5",
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      }), React.createElement("ellipse", {
-        cx: "86",
-        cy: "84",
-        rx: "18",
-        ry: "6",
-        fill: accent,
-        opacity: "0.75",
-        className: "anim-glow-pulse"
-      }))),
-      cardio: React.createElement("g", null, React.createElement("path", {
-        d: "M20 68 L50 68 L66 32 L86 96 L106 46 L120 68 L160 68",
-        stroke: emerald,
-        strokeWidth: "6",
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-        className: "anim-cardio-line"
-      }), React.createElement("circle", {
-        cx: "86",
-        cy: "96",
-        r: "6",
-        fill: accent,
-        className: "anim-glow-pulse"
-      }))
-    };
+    var hasMedia = !!(PT.demoImageSrc && PT.demoImageSrc(ex.id, 0));
+    var frameState = React.useState(0);
+    var frame = frameState[0],
+      setFrame = frameState[1];
+    var failedState = React.useState(false);
+    var failed = failedState[0],
+      setFailed = failedState[1];
+    React.useEffect(function () {
+      setFrame(0);
+      setFailed(false);
+    }, [ex.id]);
+    React.useEffect(function () {
+      if (paused || !hasMedia || failed) return;
+      var t = setInterval(function () {
+        setFrame(function (f) {
+          return f ? 0 : 1;
+        });
+      }, 1400);
+      return function () {
+        clearInterval(t);
+      };
+    }, [paused, hasMedia, failed, ex.id]);
+    if (!hasMedia || failed) {
+      return React.createElement("div", {
+        className: "howto-demo",
+        "data-testid": "howto-demo"
+      }, React.createElement("div", {
+        className: "howto-demo-fallback"
+      }, React.createElement("div", {
+        style: {
+          fontWeight: 700,
+          marginBottom: "4px"
+        }
+      }, ex.name), React.createElement("div", {
+        className: "body-xs"
+      }, "Follow the step-by-step guide below for this move.")));
+    }
+    var src0 = PT.demoImageSrc(ex.id, 0);
+    var src1 = PT.demoImageSrc(ex.id, 1);
+    var phase = frame ? "Peak" : "Start";
     return React.createElement("div", {
-      className: "howto-anim-stage"
-    }, React.createElement("svg", {
-      className: animClass,
-      width: "180",
-      height: "126",
-      viewBox: "0 0 180 126",
-      fill: "none",
-      "aria-hidden": "true"
-    }, scenes[type] || scenes.squat), React.createElement("button", {
+      className: "howto-demo",
+      "data-testid": "howto-demo",
+      "data-frame": frame,
+      "data-phase": phase
+    }, React.createElement("button", {
       type: "button",
-      className: "pill",
+      className: "howto-demo-photo",
+      "data-testid": "howto-demo-photo",
+      "aria-label": "Showing " + phase + " position. Tap to switch between Start and Peak.",
+      onClick: function () {
+        setFrame(function (f) {
+          return f ? 0 : 1;
+        });
+      }
+    }, React.createElement("img", {
+      src: src0,
+      alt: ex.name + " — start position",
+      "data-testid": "howto-img-start",
+      className: "howto-demo-img" + (frame === 0 ? " is-active" : ""),
+      decoding: "async",
+      onError: function () {
+        setFailed(true);
+      }
+    }), React.createElement("img", {
+      src: src1,
+      alt: ex.name + " — peak position",
+      "data-testid": "howto-img-peak",
+      className: "howto-demo-img" + (frame === 1 ? " is-active" : ""),
+      decoding: "async",
+      onError: function () {
+        setFailed(true);
+      }
+    })), React.createElement("div", {
+      className: "howto-phase-pill",
+      "data-testid": "howto-phase-pill",
+      "aria-live": "polite"
+    }, React.createElement("span", {
+      className: "howto-phase-dot" + (frame === 0 ? " is-on" : "")
+    }), React.createElement("span", {
+      className: frame === 0 ? "is-current" : ""
+    }, "Start"), React.createElement("span", {
+      className: "howto-phase-sep"
+    }, "\u2194"), React.createElement("span", {
+      className: frame === 1 ? "is-current" : ""
+    }, "Peak"), React.createElement("span", {
+      className: "howto-phase-dot" + (frame === 1 ? " is-on" : "")
+    })), React.createElement("button", {
+      type: "button",
+      className: "pill howto-demo-toggle",
       "data-testid": "howto-anim-toggle",
-      style: {
-        minHeight: "32px",
-        padding: "4px 12px",
-        fontSize: "12px",
-        position: "absolute",
-        top: "10px",
-        right: "10px",
-        background: "var(--surface)"
-      },
       onClick: props.onTogglePause
     }, paused ? "Play" : "Pause"));
   }
@@ -6161,7 +6417,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var activeMetricMeta = metricOptions.find(function (m) {
       return m.id === metric;
     }) || metricOptions[0];
-    var steps = ["Set up with balanced posture, brace your core gently, and check your " + (ex.equipment || "bodyweight").toLowerCase() + " positioning."].concat(ex.cues || []).concat(["Control the lowering phase (2–3 seconds), exhale through the effort, and stay 1–3 reps shy of form breakdown."]);
+    var steps = PT.getHowToSteps ? PT.getHowToSteps(ex) : ex.cues || [];
     function handleSaveNote() {
       if (props.onSaveNote) props.onSaveNote(exerciseId, noteText);
       setSavedMsg(true);
@@ -6463,8 +6719,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     })), tab === "howto" && React.createElement("div", {
       className: "stack-md",
       "data-testid": "detail-howto-tab"
-    }, React.createElement(AnimatedMovementDemo, {
-      type: ex.diagram || "squat",
+    }, React.createElement(ExerciseDemoPlayer, {
+      ex: ex,
       paused: paused,
       onTogglePause: function () {
         setPaused(function (v) {
@@ -6472,6 +6728,25 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         });
       }
     }), React.createElement("div", {
+      className: "howto-muscle-chips",
+      "data-testid": "howto-muscle-chips"
+    }, (ex.primaryMuscles || []).map(function (m) {
+      return React.createElement("span", {
+        key: "p" + m,
+        className: "howto-muscle-chip is-primary"
+      }, MUSCLE_GROUPS[m] ? MUSCLE_GROUPS[m].label : m);
+    }), (ex.secondaryMuscles || []).map(function (m) {
+      return React.createElement("span", {
+        key: "s" + m,
+        className: "howto-muscle-chip is-secondary"
+      }, MUSCLE_GROUPS[m] ? MUSCLE_GROUPS[m].label : m);
+    }), (ex.primaryMuscles || []).length > 0 && React.createElement("span", {
+      className: "howto-muscle-legend"
+    }, React.createElement("i", {
+      className: "dot-primary"
+    }), "Primary ", React.createElement("i", {
+      className: "dot-secondary"
+    }), "Secondary")), React.createElement("div", {
       className: "card stack-sm",
       style: {
         padding: "14px",
@@ -6559,6 +6834,36 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     if (f === "bodyweight") return !!ex.isBodyweight || eq.indexOf("bodyweight") !== -1;
     if (f === "cardio") return ex.pattern === "conditioning" || eq.indexOf("bike") !== -1 || eq.indexOf("treadmill") !== -1 || eq.indexOf("walk") !== -1;
     return eq.indexOf(f) !== -1;
+  }
+  function ExerciseThumb(props) {
+    var ex = props.ex;
+    var Icons = props.Icons;
+    var src = PT.demoImageSrc ? PT.demoImageSrc(ex.id, 0) : null;
+    var failedState = React.useState(false);
+    var failed = failedState[0],
+      setFailed = failedState[1];
+    React.useEffect(function () {
+      setFailed(false);
+    }, [src]);
+    var showPhoto = !!src && !failed;
+    return React.createElement("div", {
+      className: "ex-lib-avatar" + (showPhoto ? " has-photo" : "") + (props.isSelected ? " is-selected" : ""),
+      "data-testid": "lib-thumb-" + ex.id
+    }, props.isSelected ? React.createElement(Icons.Check, {
+      size: 18
+    }) : showPhoto ? React.createElement("img", {
+      src: src,
+      alt: "",
+      loading: "lazy",
+      decoding: "async",
+      className: "ex-lib-thumb-img",
+      "data-testid": "lib-thumb-img-" + ex.id,
+      onError: function () {
+        setFailed(true);
+      }
+    }) : React.createElement(Icons.Dumbbell, {
+      size: 17
+    }));
   }
   function ExerciseLibraryModal(props) {
     var Icons = PT.Icons;
@@ -6681,13 +6986,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
             setSelectedEx(isSelected ? null : ex);
           }
         }
-      }, React.createElement("div", {
-        className: "ex-lib-avatar"
-      }, isSelected ? React.createElement(Icons.Check, {
-        size: 18
-      }) : React.createElement(Icons.Dumbbell, {
-        size: 17
-      })), React.createElement("div", {
+      }, React.createElement(ExerciseThumb, {
+        ex: ex,
+        isSelected: isSelected,
+        Icons: Icons
+      }), React.createElement("div", {
         style: {
           flex: 1,
           minWidth: 0

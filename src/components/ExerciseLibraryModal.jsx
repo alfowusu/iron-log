@@ -15,6 +15,25 @@
     return eq.indexOf(f) !== -1;
   }
 
+  function ExerciseThumb(props) {
+    var ex = props.ex;
+    var Icons = props.Icons;
+    var src = PT.demoImageSrc ? PT.demoImageSrc(ex.id, 0) : null;
+    var failedState = React.useState(false);
+    var failed = failedState[0], setFailed = failedState[1];
+    React.useEffect(function () { setFailed(false); }, [src]);
+    var showPhoto = !!src && !failed;
+    return (
+      <div className={"ex-lib-avatar" + (showPhoto ? " has-photo" : "") + (props.isSelected ? " is-selected" : "")} data-testid={"lib-thumb-" + ex.id}>
+        {props.isSelected ? <Icons.Check size={18} /> : (
+          showPhoto
+            ? <img src={src} alt="" loading="lazy" decoding="async" className="ex-lib-thumb-img" data-testid={"lib-thumb-img-" + ex.id} onError={function () { setFailed(true); }} />
+            : <Icons.Dumbbell size={17} />
+        )}
+      </div>
+    );
+  }
+
   function ExerciseLibraryModal(props) {
     var Icons = PT.Icons;
     var state = props.state;
@@ -134,9 +153,7 @@
             }
           }}
         >
-          <div className="ex-lib-avatar">
-            {isSelected ? <Icons.Check size={18} /> : <Icons.Dumbbell size={17} />}
-          </div>
+          <ExerciseThumb ex={ex} isSelected={isSelected} Icons={Icons} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="row gap-6" style={{ flexWrap: "wrap" }}>
               <span style={{ fontSize: "15px", fontWeight: 700, color: "var(--text)" }}>{ex.name}</span>

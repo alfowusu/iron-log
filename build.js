@@ -13,6 +13,7 @@ const template = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8');
 
 const files = [
   'data/exercises.js',
+  'data/howto.js',
   'engine/program.js',
   'engine/storage.js',
   'components/Icons.jsx',

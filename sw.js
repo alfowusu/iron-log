@@ -1,6 +1,6 @@
 // Personal Trainer service worker: works offline after the first visit.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'pt-v14';
+const VERSION = 'pt-v15';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './vendor/react.production.min.js', './vendor/react-dom.production.min.js'];
 self.addEventListener('install', e => {
@@ -13,6 +13,16 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin === location.origin && url.pathname.indexOf('/media/exercises/') !== -1) {
+    // Exercise demo photos: cache first (they never change within a version), then fill the cache on demand.
+    e.respondWith(caches.open(VERSION).then(function (c) {
+      return c.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (r) { if (r && r.ok) c.put(req, r.clone()); return r; });
+      });
+    }).catch(function () { return fetch(req); }));
+    return;
+  }
   if (url.origin === location.origin) {
     // App files: network first so updates arrive, cache fallback when offline
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return r; })

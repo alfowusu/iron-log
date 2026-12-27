@@ -2,129 +2,76 @@
 (function (root) {
   var PT = root.PT = root.PT || {};
 
-  function AnimatedMovementDemo(props) {
-    var type = props.type || "squat";
+  // Realistic Start <-> Peak photo demo. Alternates frames every 1.4s; tap the photo to flip frames.
+  function ExerciseDemoPlayer(props) {
+    var ex = props.ex || {};
     var paused = !!props.paused;
-    var animClass = "anim-demo-svg" + (paused ? " is-paused" : "");
-    var body = "var(--text)";
-    var accent = "#FF5A1F";
-    var cobalt = "#2563EB";
-    var emerald = "#059669";
+    var hasMedia = !!(PT.demoImageSrc && PT.demoImageSrc(ex.id, 0));
+    var frameState = React.useState(0);
+    var frame = frameState[0], setFrame = frameState[1];
+    var failedState = React.useState(false);
+    var failed = failedState[0], setFailed = failedState[1];
 
-    var scenes = {
-      squat: (
-        <g className="anim-move-squat">
-          <ellipse cx="90" cy="112" rx="46" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <g className="anim-body-part">
-            <circle cx="90" cy="24" r="10" fill={body} />
-            <path d="M90 36 L90 66" stroke={body} strokeWidth="9" strokeLinecap="round" />
-            <path d="M90 66 L66 84 L74 108" stroke={accent} strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M90 66 L114 84 L106 108" stroke={accent} strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M90 42 L70 52 L84 56" stroke={cobalt} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M90 42 L110 52 L96 56" stroke={cobalt} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-            <rect x="81" y="48" width="18" height="12" rx="4" fill={accent} className="anim-glow-pulse" />
-          </g>
-        </g>
-      ),
-      hinge: (
-        <g className="anim-move-hinge">
-          <ellipse cx="90" cy="112" rx="46" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <g className="anim-body-part">
-            <circle cx="122" cy="36" r="10" fill={body} />
-            <path d="M114 44 L76 62" stroke={body} strokeWidth="9" strokeLinecap="round" />
-            <path d="M76 62 L80 108" stroke={accent} strokeWidth="8.5" strokeLinecap="round" />
-            <path d="M76 62 L96 108" stroke={accent} strokeWidth="8.5" strokeLinecap="round" />
-            <path d="M106 49 L102 88" stroke={cobalt} strokeWidth="6.5" strokeLinecap="round" />
-            <rect x="92" y="86" width="20" height="9" rx="3.5" fill={accent} className="anim-glow-pulse" />
-          </g>
-        </g>
-      ),
-      push: (
-        <g className="anim-move-press">
-          <ellipse cx="90" cy="112" rx="54" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <rect x="38" y="86" width="104" height="10" rx="5" fill="var(--surface-3)" />
-          <circle cx="132" cy="74" r="9" fill={body} />
-          <path d="M52 78 L122 78" stroke={body} strokeWidth="9" strokeLinecap="round" />
-          <g className="anim-press-arms">
-            <path d="M106 76 L106 38" stroke={accent} strokeWidth="7.5" strokeLinecap="round" />
-            <path d="M84 76 L84 38" stroke={accent} strokeWidth="7.5" strokeLinecap="round" />
-            <rect x="72" y="30" width="46" height="9" rx="4" fill={cobalt} className="anim-glow-pulse" />
-          </g>
-        </g>
-      ),
-      press: (
-        <g className="anim-move-press">
-          <ellipse cx="90" cy="112" rx="40" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <circle cx="90" cy="40" r="9.5" fill={body} />
-          <path d="M90 52 L90 80 L76 108 M90 80 L104 108" stroke={body} strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
-          <g className="anim-press-arms">
-            <path d="M76 56 L66 26 M104 56 L114 26" stroke={accent} strokeWidth="7" strokeLinecap="round" />
-            <rect x="56" y="18" width="20" height="8" rx="3.5" fill={cobalt} className="anim-glow-pulse" />
-            <rect x="104" y="18" width="20" height="8" rx="3.5" fill={cobalt} className="anim-glow-pulse" />
-          </g>
-        </g>
-      ),
-      row: (
-        <g className="anim-move-row">
-          <ellipse cx="90" cy="112" rx="48" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <circle cx="122" cy="42" r="9.5" fill={body} />
-          <path d="M114 50 L74 68 L70 108 M74 68 L94 108" stroke={body} strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
-          <g className="anim-row-arm">
-            <path d="M104 54 L94 82 L114 70" stroke={accent} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
-            <rect x="106" y="68" width="18" height="9" rx="3.5" fill={cobalt} className="anim-glow-pulse" />
-          </g>
-        </g>
-      ),
-      pull: (
-        <g className="anim-move-row">
-          <rect x="36" y="16" width="108" height="7" rx="3.5" fill={cobalt} />
-          <g className="anim-body-part">
-            <circle cx="90" cy="52" r="9.5" fill={body} />
-            <path d="M90 64 L90 96" stroke={body} strokeWidth="8.5" strokeLinecap="round" />
-            <path d="M90 66 L64 42 L68 22 M90 66 L116 42 L112 22" stroke={accent} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        </g>
-      ),
-      lunge: (
-        <g className="anim-move-squat">
-          <ellipse cx="90" cy="112" rx="52" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <g className="anim-body-part">
-            <circle cx="90" cy="24" r="9.5" fill={body} />
-            <path d="M90 36 L90 68" stroke={body} strokeWidth="8.5" strokeLinecap="round" />
-            <path d="M90 68 L116 80 L116 108" stroke={accent} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M90 68 L62 84 L54 106" stroke={cobalt} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        </g>
-      ),
-      core: (
-        <g className="anim-move-core">
-          <ellipse cx="90" cy="108" rx="60" ry="7" fill="var(--surface-3)" opacity="0.7" />
-          <g className="anim-body-part">
-            <circle cx="132" cy="72" r="9" fill={body} />
-            <path d="M122 76 L44 92" stroke={body} strokeWidth="9.5" strokeLinecap="round" />
-            <path d="M114 78 L114 104 L132 104" stroke={emerald} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
-            <ellipse cx="86" cy="84" rx="18" ry="6" fill={accent} opacity="0.75" className="anim-glow-pulse" />
-          </g>
-        </g>
-      ),
-      cardio: (
-        <g>
-          <path d="M20 68 L50 68 L66 32 L86 96 L106 46 L120 68 L160 68" stroke={emerald} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="anim-cardio-line" />
-          <circle cx="86" cy="96" r="6" fill={accent} className="anim-glow-pulse" />
-        </g>
-      )
-    };
+    React.useEffect(function () { setFrame(0); setFailed(false); }, [ex.id]);
+
+    React.useEffect(function () {
+      if (paused || !hasMedia || failed) return;
+      var t = setInterval(function () { setFrame(function (f) { return f ? 0 : 1; }); }, 1400);
+      return function () { clearInterval(t); };
+    }, [paused, hasMedia, failed, ex.id]);
+
+    if (!hasMedia || failed) {
+      return (
+        <div className="howto-demo" data-testid="howto-demo">
+          <div className="howto-demo-fallback">
+            <div style={{ fontWeight: 700, marginBottom: "4px" }}>{ex.name}</div>
+            <div className="body-xs">Follow the step-by-step guide below for this move.</div>
+          </div>
+        </div>
+      );
+    }
+
+    var src0 = PT.demoImageSrc(ex.id, 0);
+    var src1 = PT.demoImageSrc(ex.id, 1);
+    var phase = frame ? "Peak" : "Start";
 
     return (
-      <div className="howto-anim-stage">
-        <svg className={animClass} width="180" height="126" viewBox="0 0 180 126" fill="none" aria-hidden="true">
-          {scenes[type] || scenes.squat}
-        </svg>
+      <div className="howto-demo" data-testid="howto-demo" data-frame={frame} data-phase={phase}>
         <button
           type="button"
-          className="pill"
+          className="howto-demo-photo"
+          data-testid="howto-demo-photo"
+          aria-label={"Showing " + phase + " position. Tap to switch between Start and Peak."}
+          onClick={function () { setFrame(function (f) { return f ? 0 : 1; }); }}
+        >
+          <img
+            src={src0}
+            alt={ex.name + " — start position"}
+            data-testid="howto-img-start"
+            className={"howto-demo-img" + (frame === 0 ? " is-active" : "")}
+            decoding="async"
+            onError={function () { setFailed(true); }}
+          />
+          <img
+            src={src1}
+            alt={ex.name + " — peak position"}
+            data-testid="howto-img-peak"
+            className={"howto-demo-img" + (frame === 1 ? " is-active" : "")}
+            decoding="async"
+            onError={function () { setFailed(true); }}
+          />
+        </button>
+        <div className="howto-phase-pill" data-testid="howto-phase-pill" aria-live="polite">
+          <span className={"howto-phase-dot" + (frame === 0 ? " is-on" : "")}></span>
+          <span className={frame === 0 ? "is-current" : ""}>Start</span>
+          <span className="howto-phase-sep">↔</span>
+          <span className={frame === 1 ? "is-current" : ""}>Peak</span>
+          <span className={"howto-phase-dot" + (frame === 1 ? " is-on" : "")}></span>
+        </div>
+        <button
+          type="button"
+          className="pill howto-demo-toggle"
           data-testid="howto-anim-toggle"
-          style={{ minHeight: "32px", padding: "4px 12px", fontSize: "12px", position: "absolute", top: "10px", right: "10px", background: "var(--surface)" }}
           onClick={props.onTogglePause}
         >
           {paused ? "Play" : "Pause"}
@@ -303,11 +250,7 @@
         ];
     var activeMetricMeta = metricOptions.find(function (m) { return m.id === metric; }) || metricOptions[0];
 
-    var steps = [
-      "Set up with balanced posture, brace your core gently, and check your " + (ex.equipment || "bodyweight").toLowerCase() + " positioning."
-    ].concat(ex.cues || []).concat([
-      "Control the lowering phase (2–3 seconds), exhale through the effort, and stay 1–3 reps shy of form breakdown."
-    ]);
+    var steps = PT.getHowToSteps ? PT.getHowToSteps(ex) : (ex.cues || []);
 
     function handleSaveNote() {
       if (props.onSaveNote) props.onSaveNote(exerciseId, noteText);
@@ -486,11 +429,23 @@
           {/* ── HOW TO TAB ── */}
           {tab === "howto" && (
             <div className="stack-md" data-testid="detail-howto-tab">
-              <AnimatedMovementDemo
-                type={ex.diagram || "squat"}
+              <ExerciseDemoPlayer
+                ex={ex}
                 paused={paused}
                 onTogglePause={function () { setPaused(function (v) { return !v; }); }}
               />
+
+              <div className="howto-muscle-chips" data-testid="howto-muscle-chips">
+                {(ex.primaryMuscles || []).map(function (m) {
+                  return <span key={"p" + m} className="howto-muscle-chip is-primary">{MUSCLE_GROUPS[m] ? MUSCLE_GROUPS[m].label : m}</span>;
+                })}
+                {(ex.secondaryMuscles || []).map(function (m) {
+                  return <span key={"s" + m} className="howto-muscle-chip is-secondary">{MUSCLE_GROUPS[m] ? MUSCLE_GROUPS[m].label : m}</span>;
+                })}
+                {((ex.primaryMuscles || []).length > 0) && (
+                  <span className="howto-muscle-legend"><i className="dot-primary"></i>Primary <i className="dot-secondary"></i>Secondary</span>
+                )}
+              </div>
 
               <div className="card stack-sm" style={{ padding: "14px", gap: "10px" }}>
                 <div className="eyebrow" style={{ color: "var(--cobalt)" }}>Step-by-Step Form Guide</div>
