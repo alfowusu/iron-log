@@ -179,6 +179,10 @@
     try {
       ls.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    // Cloud sync hook: localStorage is always written first; sync runs in the background.
+    if (!storageObj && PT.cloudSync && typeof PT.cloudSync.onLocalSave === "function") {
+      try { PT.cloudSync.onLocalSave(state); } catch (e) {}
+    }
   }
 
   // ── JSON & CSV EXPORT / IMPORT ────────────────────────────────────────────

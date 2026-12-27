@@ -2051,6 +2051,51 @@
   PT.buildSessionPlan = buildSessionPlan;
   PT.computeNextSetAdjustment = computeNextSetAdjustment;
   PT.completeWorkout = completeWorkout;
+  // Rebuild derived progression (patternProgress, PRs, block position, debrief aches)
+  // from the workout list — used after a cloud merge combines two devices' logs.
+  function rebuildMergedState(state) {
+    var next = JSON.parse(JSON.stringify(state));
+    var remaining = next.workouts || [];
+    var base = JSON.parse(JSON.stringify(next));
+    base.workouts = [];
+    base.patternProgress = {};
+    base.prs = [];
+    var adapt = ensureAdaptations(base);
+    adapt.stepDowns = {};
+    adapt.reintroductions = {};
+    base.painFlags = (base.painFlags || []).filter(function (f) {
+      return String(f.note || "").indexOf("Noted after") !== 0;
+    });
+    var rebuilt = replayDerivedState(base, remaining);
+    var marker = next.block && next.block.restartMarker;
+    var blockBase = {
+      number: marker ? (marker.number || 1) : 1,
+      week: 1,
+      sessionsInWeek: 0,
+      nextDayKey: "A",
+      startedAt: marker ? marker.startedAt : ((next.block && next.block.startedAt) || localISO())
+    };
+    var counted = remaining;
+    if (marker && Array.isArray(marker.priorIds)) {
+      counted = remaining.filter(function (w) { return marker.priorIds.indexOf(w.id) === -1; });
+      blockBase.restartMarker = marker;
+    }
+    var sim = JSON.parse(JSON.stringify(rebuilt));
+    sim.workouts = [];
+    sim.block = blockBase;
+    sim.patternProgress = {};
+    sim.prs = [];
+    sim.painFlags = [];
+    var simAdapt = ensureAdaptations(sim);
+    simAdapt.stepDowns = {};
+    simAdapt.reintroductions = {};
+    var after = replayDerivedState(sim, counted);
+    rebuilt.block = after.block;
+    if (marker) rebuilt.block.restartMarker = marker;
+    return rebuilt;
+  }
+
+  PT.rebuildMergedState = rebuildMergedState;
   PT.deleteWorkout = deleteWorkout;
   PT.restartBlock = restartBlock;
   PT.generateWeeklyReview = generateWeeklyReview;
@@ -2116,6 +2161,7 @@
       QUICK_ROUTINES: QUICK_ROUTINES,
       buildQuickRoutinePlan: buildQuickRoutinePlan,
       deleteWorkout: deleteWorkout,
+      rebuildMergedState: rebuildMergedState,
       restartBlock: restartBlock
     };
   }

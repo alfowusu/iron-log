@@ -16,6 +16,7 @@ const files = [
   'data/howto.js',
   'engine/program.js',
   'engine/storage.js',
+  'engine/cloudSync.js',
   'components/Icons.jsx',
   'components/AnatomyMap.jsx',
   'components/ConfettiBurst.jsx',

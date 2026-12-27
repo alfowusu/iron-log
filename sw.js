@@ -1,8 +1,9 @@
 // Personal Trainer service worker: works offline after the first visit.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'pt-v15';
+const VERSION = 'pt-v16';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './vendor/react.production.min.js', './vendor/react-dom.production.min.js'];
+  './vendor/react.production.min.js', './vendor/react-dom.production.min.js',
+  './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -13,6 +14,11 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Never intercept or cache Firebase / Google sign-in / Firestore traffic.
+  if (/firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|accounts\.google\.com|firebaseinstallations\.googleapis\.com/.test(url.hostname) ||
+      url.pathname.indexOf('/__/auth/') !== -1) {
+    return;
+  }
   if (url.origin === location.origin && url.pathname.indexOf('/media/exercises/') !== -1) {
     // Exercise demo photos: cache first (they never change within a version), then fill the cache on demand.
     e.respondWith(caches.open(VERSION).then(function (c) {

@@ -2,6 +2,146 @@
 (function (root) {
   var PT = root.PT = root.PT || {};
 
+
+  // ── Cloud Sync (Cross-Device) card ───────────────────────────────────────
+  function useCloudStatus() {
+    var cs = PT.cloudSync;
+    var st = React.useState(function () { return cs ? cs.getStatus() : { available: false, signedIn: false }; });
+    var status = st[0], setStatus = st[1];
+    React.useEffect(function () {
+      if (!cs) return;
+      setStatus(cs.getStatus());
+      var unsub = cs.subscribe(function (s) { setStatus(s); });
+      var tick = setInterval(function () { setStatus(cs.getStatus()); }, 30000);
+      return function () { unsub(); clearInterval(tick); };
+    }, []);
+    return status;
+  }
+
+  function CloudSyncCard() {
+    var cs = PT.cloudSync;
+    var status = useCloudStatus();
+    var modeState = React.useState("signin"); // signin | create
+    var mode = modeState[0], setMode = modeState[1];
+    var emailState = React.useState("");
+    var email = emailState[0], setEmail = emailState[1];
+    var pwState = React.useState("");
+    var pw = pwState[0], setPw = pwState[1];
+    var busyState = React.useState("");
+    var busy = busyState[0], setBusy = busyState[1];
+    var localErrState = React.useState("");
+    var localErr = localErrState[0], setLocalErr = localErrState[1];
+
+    if (!cs) return null;
+
+    function run(label, promise) {
+      setLocalErr("");
+      setBusy(label);
+      promise.then(function () { setBusy(""); setPw(""); }).catch(function (err) {
+        setBusy("");
+        setLocalErr(cs.friendlyError(err));
+      });
+    }
+    function submitEmail(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (!email.trim()) { setLocalErr("Please enter your email."); return; }
+      if (!pw) { setLocalErr("Please enter your password."); return; }
+      if (mode === "create" && pw.length < 6) { setLocalErr("Password needs at least 6 characters."); return; }
+      run("email", mode === "create" ? cs.createAccount(email, pw) : cs.signInEmail(email, pw));
+    }
+    function forgot() {
+      if (!email.trim()) { setLocalErr("Enter your email above first, then tap Forgot password."); return; }
+      run("reset", cs.resetPassword(email));
+    }
+
+    var err = localErr || status.error || "";
+    var label = cs.describeStatus(status);
+    var dotColor = status.phase === "synced" ? "var(--green)" : status.phase === "syncing" ? "var(--cobalt)" : status.phase === "error" ? "var(--red)" : "var(--amber)";
+
+    return (
+      <div className="cloud-sync-card stack-md" data-testid="cloud-sync-card">
+        <div className="row-between" style={{ alignItems: "flex-start", gap: "10px" }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="row gap-8" style={{ alignItems: "center" }}>
+              <span className="cloud-sync-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 8.5 4.5 4.5 0 0 0 6.5 19z" /><path d="M12 12v5" /><path d="m9.5 14.5 2.5-2.5 2.5 2.5" /></svg>
+              </span>
+              <div style={{ fontSize: "15px", fontWeight: 800 }}>Cloud Sync (Cross-Device)</div>
+            </div>
+          </div>
+          {status.signedIn && (
+            <span className="cloud-sync-badge" data-testid="cloud-sync-badge">
+              <span className="cloud-sync-dot" style={{ background: dotColor }} />
+              {label}
+            </span>
+          )}
+        </div>
+
+        {!status.signedIn ? (
+          <div className="stack-md">
+            <div className="body-sm">Sign in once to automatically sync workouts, PRs, and notes across any phone or browser.</div>
+            {!status.available && (
+              <div className="body-xs" style={{ color: "var(--amber)", fontWeight: 600 }}>Cloud sync is loading or unavailable offline. Your workouts are always saved on this phone.</div>
+            )}
+            <button type="button" className="btn-google" data-testid="cloud-google-btn" disabled={!!busy || !status.available} onClick={function () { run("google", cs.signInGoogle()); }}>
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+              {busy === "google" ? "Opening Google…" : "Continue with Google"}
+            </button>
+
+            <div className="cloud-sync-or"><span>or use email &amp; password</span></div>
+
+            <div className="segmented" role="tablist" aria-label="Email sign-in mode" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              <button type="button" role="tab" aria-selected={mode === "signin"} className={"seg-btn" + (mode === "signin" ? " active" : "")} data-testid="cloud-mode-signin" onClick={function () { setMode("signin"); setLocalErr(""); }}>Sign In</button>
+              <button type="button" role="tab" aria-selected={mode === "create"} className={"seg-btn" + (mode === "create" ? " active" : "")} data-testid="cloud-mode-create" onClick={function () { setMode("create"); setLocalErr(""); }}>Create Account</button>
+            </div>
+            <form className="stack-sm" onSubmit={submitEmail} autoComplete="on">
+              <input className="field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" placeholder="Email" aria-label="Email" data-testid="cloud-email" value={email} onChange={function (e) { setEmail(e.target.value); }} />
+              <input className="field" type="password" autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder={mode === "create" ? "Password (6+ characters)" : "Password"} aria-label="Password" data-testid="cloud-password" value={pw} onChange={function (e) { setPw(e.target.value); }} />
+              <button type="submit" className="btn-primary" data-testid="cloud-email-submit" disabled={!!busy || !status.available} style={{ minHeight: "46px" }}>
+                {busy === "email" ? "Please wait…" : (mode === "create" ? "Create Account & Sync" : "Sign In & Sync")}
+              </button>
+            </form>
+            <div className="row-between">
+              <button type="button" className="btn-ghost" data-testid="cloud-forgot" style={{ minHeight: "36px", fontSize: "13px", padding: "4px 0" }} onClick={forgot}>Forgot password?</button>
+              <span className="body-xs" style={{ textAlign: "right" }}>Works best inside the<br />Home Screen app</span>
+            </div>
+          </div>
+        ) : (
+          <div className="stack-md">
+            <div>
+              <div className="body-xs">Signed in as</div>
+              <div data-testid="cloud-signed-email" style={{ fontSize: "15px", fontWeight: 700, wordBreak: "break-all" }}>{status.email}</div>
+            </div>
+            <div className="body-xs">Workouts save instantly on this phone, then sync to your private cloud automatically. Opening the app on another device pulls the latest.</div>
+            <div className="row gap-8">
+              <button type="button" className="btn-primary" data-testid="cloud-sync-now" style={{ flex: 1, minHeight: "44px", boxShadow: "none" }} disabled={status.phase === "syncing"} onClick={function () { cs.syncNow("manual"); }}>
+                {status.phase === "syncing" ? "Syncing…" : "Sync Now"}
+              </button>
+              <button type="button" className="btn-secondary" data-testid="cloud-sign-out" style={{ flex: 1, minHeight: "44px" }} onClick={function () { cs.signOut(); }}>Sign Out</button>
+            </div>
+          </div>
+        )}
+
+        {err && <div className="body-sm" data-testid="cloud-error" role="alert" style={{ color: "var(--red)", fontWeight: 600 }}>{err}</div>}
+        {!err && status.message && <div className="body-sm" data-testid="cloud-message" style={{ color: "var(--green)", fontWeight: 600 }}>{status.message}</div>}
+      </div>
+    );
+  }
+
+  function CloudStatusPill() {
+    var cs = PT.cloudSync;
+    var status = useCloudStatus();
+    if (!cs || !status.signedIn) return null;
+    var label = cs.describeStatus(status);
+    var dotColor = status.phase === "synced" ? "var(--green)" : status.phase === "syncing" ? "var(--cobalt)" : status.phase === "error" ? "var(--red)" : "var(--amber)";
+    return (
+      <span className="cloud-sync-badge cloud-sync-badge-subtle" data-testid="today-cloud-status" title={label}>
+        <span className="cloud-sync-dot" style={{ background: dotColor }} />
+        {status.phase === "synced" ? "Cloud synced" : label}
+      </span>
+    );
+  }
+
   function CoachTab(props) {
     var Icons = PT.Icons;
     var state = props.state;
@@ -375,6 +515,11 @@
             </div>
           </div>
 
+          <CloudSyncCard />
+
+          <div className="divider" />
+          <div className="eyebrow">Other backup options</div>
+
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
             <button type="button" className="btn-secondary" onClick={function () { PT.exportJSON(state); }}>
               <Icons.Download size={16} /> Export JSON
@@ -493,4 +638,5 @@
   }
 
   PT.CoachTab = CoachTab;
+  PT.CloudStatusPill = CloudStatusPill;
 })(typeof window !== "undefined" ? window : globalThis);

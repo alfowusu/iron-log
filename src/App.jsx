@@ -48,6 +48,15 @@
       if (meta) meta.setAttribute("content", theme === "dark" ? "#090C12" : "#F4F6FA");
     }, [theme]);
 
+    // Cloud sync: start Firebase auth listener, and refresh UI when another device's data arrives.
+    React.useEffect(function () {
+      if (!PT.cloudSync) return;
+      PT.cloudSync.onRemoteState(function (next) {
+        if (next && next.version === 2) setState(next);
+      });
+      PT.cloudSync.init();
+    }, []);
+
     function updateState(updater) {
       setState(function (prev) {
         var next = typeof updater === "function" ? updater(prev) : updater;

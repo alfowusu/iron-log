@@ -1372,3 +1372,68 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .howto-demo-img { transition: none; }
 }
+
+/* Cloud Sync (pt-v16) */
+.cloud-sync-card {
+  padding: 14px;
+  border-radius: var(--radius-md, 16px);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+}
+.cloud-sync-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent-soft, rgba(37, 99, 235, 0.12));
+  color: var(--accent);
+  flex: none;
+}
+.cloud-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2, var(--text));
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+.cloud-sync-badge-subtle { font-size: 11px; padding: 3px 8px; }
+.cloud-sync-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  border-radius: var(--radius-sm, 12px);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-google:disabled { opacity: 0.6; cursor: default; }
+.cloud-sync-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3, var(--text-2, var(--text)));
+  font-size: 12px;
+  font-weight: 600;
+}
+.cloud-sync-or::before, .cloud-sync-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-strong);
+}

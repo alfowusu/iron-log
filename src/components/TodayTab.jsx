@@ -109,6 +109,9 @@
             <span className="badge badge-cobalt tabular">Week {plan.blockWeek} of 6</span>
           </div>
         </div>
+        {PT.CloudStatusPill && (
+          <div style={{ marginTop: "-8px" }}><PT.CloudStatusPill /></div>
+        )}
 
 
         {/* Resume In-Progress Workout Banner (Never Lose Progress) */}
