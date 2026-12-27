@@ -378,8 +378,86 @@
     return out;
   }
 
+
+  // Looping motion demos in media/motion/. Some warm-ups and cool-downs reuse a matching exercise clip.
+  var MOTION_ALIAS = {
+    wu_a1: "wu_walk", wu_b1: "wu_walk", wu_c1: "wu_walk", wu_d1: "wu_walk",
+    cd_a3: "cd_breath", cd_b3: "cd_breath", cd_c3: "cd_breath"
+  };
+  var MOTION_FILES = {
+    gym_goblet_squat:1, gym_leg_press:1, gym_back_squat:1, gym_box_squat:1,
+    home_bw_squat:1, home_tempo_squat:1, home_bulgarian_squat:1, home_wall_sit:1,
+    gym_db_rdl:1, gym_hip_thrust:1, gym_leg_curl:1, gym_kb_swing:1,
+    home_glute_bridge:1, home_single_leg_bridge:1, home_hamstring_walkout:1,
+    gym_db_bench:1, gym_incline_db_press:1, gym_machine_chest_press:1, gym_cable_flye:1,
+    home_incline_pushup:1, home_pushup:1, home_decline_pushup:1, home_floor_squeeze:1,
+    gym_db_ohp:1, gym_landmine_press:1, gym_lateral_raise:1, home_pike_pushup:1, home_wall_slide:1,
+    gym_cable_row:1, gym_db_row:1, gym_chest_supported_row:1, gym_face_pull:1,
+    home_prone_ytw:1, home_towel_row:1,
+    gym_lat_pulldown:1, gym_neutral_pulldown:1, gym_assisted_pullup:1,
+    home_floor_pullover:1, home_superman_pull:1,
+    gym_reverse_lunge:1, gym_step_up:1, gym_farmers_carry:1,
+    home_reverse_lunge:1, home_split_squat:1, home_march_hold:1,
+    gym_dead_bug:1, gym_pallof_press:1, gym_plank:1,
+    home_dead_bug:1, home_plank:1, home_side_plank:1,
+    gym_incline_walk:1, gym_bike_intervals:1, gym_rower_steady:1,
+    home_emom_cardio:1, home_brisk_walk:1,
+    wu_a2:1, wu_a3:1, wu_a4:1, wu_b2:1, wu_b3:1, wu_b4:1, wu_c2:1, wu_c3:1, wu_c4:1, wu_d2:1, wu_walk:1,
+    cd_a1:1, cd_a2:1, cd_b1:1, cd_b2:1, cd_c1:1, cd_c2:1, cd_d1:1, cd_d2:1, cd_breath:1
+  };
+
+  function motionKey(id) {
+    if (!id) return null;
+    var key = MOTION_ALIAS[id] || id;
+    return MOTION_FILES[key] ? key : null;
+  }
+  function motionVideoSrc(id) {
+    var key = motionKey(id);
+    return key ? ("./media/motion/" + key + ".mp4") : null;
+  }
+  function motionPosterSrc(id) {
+    var key = motionKey(id);
+    if (!key) return null;
+    return "./media/motion/" + key + ".webp";
+  }
+
+  var PREP_STEPS = {
+    wu_a1: ["Walk briskly or march in place for about 2 minutes.", "Swing your arms naturally and keep your breathing easy.", "Stop while you feel warm, not tired."],
+    wu_a2: ["Step into a long lunge and place both hands on the floor inside the front foot.", "Drop the back knee slightly, then rotate the inside arm up toward the ceiling.", "Return the hand down, stand, and switch sides."],
+    wu_a3: ["Stand tall and sweep both arms in smooth circles, forward then backward.", "Keep the circles controlled, not flung.", "Finish by squeezing your shoulder blades together for a second, then relax."],
+    wu_a4: ["Stand with feet about shoulder-width apart.", "Sit down into an easy bodyweight squat, chest tall.", "Stand back up smoothly and repeat for 8 relaxed reps."],
+    wu_b1: ["Use a light bike, row, or brisk march for about 2 minutes.", "Keep the pace easy enough to breathe through your nose or speak.", "Finish when your body feels warm."],
+    wu_b2: ["Stand tall with hands behind your head and a soft bend in the knees.", "Push your hips back and hinge until you feel the hamstrings load.", "Drive the hips forward to stand tall. Repeat for 10 smooth reps."],
+    wu_b3: ["Start in a half-kneeling or tall stance.", "Reach one arm overhead and gently open the upper back to the side.", "Return to center and switch sides."],
+    wu_b4: ["Lie on your back with knees bent and feet flat.", "Squeeze your glutes and lift your hips until your body is straight from knees to shoulders.", "Lower with control and repeat for 10 reps."],
+    wu_c1: ["Walk briskly or pedal an easy bike for about 2 minutes.", "Let your heart rate rise gradually.", "Keep it conversational."],
+    wu_c2: ["Step one foot back into a reverse lunge.", "Reach both arms overhead as you sink, keeping the front knee stacked.", "Stand and switch legs."],
+    wu_c3: ["Stand facing a wall, forearms on the wall if you have one.", "Slide your arms upward, then back down, keeping ribs down.", "Or sweep your arms out and up in a wide arc."],
+    wu_c4: ["Lie on your back with arms up and knees bent over hips.", "Lower the opposite arm and leg slowly while your low back stays gently pressed down.", "Return and switch sides."],
+    wu_d1: ["Start at an easy pace for about 3 minutes.", "Let breathing settle into a steady rhythm.", "Only build pace once you feel loose."],
+    wu_d2: ["Make slow circles with your ankles, then your hips.", "Add easy shoulder circles or arm sweeps.", "Keep every circle smooth and pain-free."],
+    cd_a1: ["Place a forearm on a doorway or wall, elbow about shoulder height.", "Step through or turn away gently until you feel the chest open.", "Hold about 30 seconds, then switch sides."],
+    cd_a2: ["Kneel on one knee with the other foot forward.", "Tuck your pelvis slightly and shift forward until the front of the back hip stretches.", "Hold about 30 seconds, then switch sides."],
+    cd_a3: ["Sit or stand tall and relax your shoulders.", "Breathe in through your nose for 4 seconds.", "Breathe out slowly for 6 seconds, for about 60 seconds."],
+    cd_b1: ["Sit with one leg long, or stand and hinge slightly.", "Reach toward the toes of the straight leg with a long spine.", "Hold about 30 seconds without bouncing, then switch sides."],
+    cd_b2: ["Kneel and sit your hips back toward your heels.", "Reach your fingertips forward and let your chest sink.", "Breathe slowly and hold about 45 seconds."],
+    cd_b3: ["Sit or stand tall and relax your shoulders.", "Inhale through your nose for 4 seconds.", "Exhale slowly for 6 seconds, for about 60 seconds."],
+    cd_c1: ["Lie on your back and cross one ankle over the opposite knee.", "Draw the uncrossed thigh toward you until you feel the glute stretch.", "Hold about 30 seconds, then switch sides."],
+    cd_c2: ["Bring one arm straight across your chest.", "Use the other arm to hug it gently closer, shoulders down.", "Hold about 30 seconds, then switch sides."],
+    cd_c3: ["Sit or stand tall and relax your shoulders.", "Inhale through your nose for 4 seconds.", "Exhale slowly for 6 seconds, for about 60 seconds."],
+    cd_d1: ["Walk easily for about 2 minutes.", "Let your heart rate come down gradually.", "Keep breathing slow and relaxed."],
+    cd_d2: ["Stand facing a wall and step one foot back.", "Keep the back heel down and the back knee straight to stretch the calf.", "Then do the kneeling hip-flexor stretch. Hold about 30 seconds each side."]
+  };
+  function getPrepSteps(id, fallbackCue) {
+    if (PREP_STEPS[id]) return PREP_STEPS[id].slice();
+    return fallbackCue ? [fallbackCue] : [];
+  }
+
   PT.DEMO_MEDIA = DEMO_MEDIA;
   PT.demoImageSrc = demoImageSrc;
+  PT.motionVideoSrc = motionVideoSrc;
+  PT.motionPosterSrc = motionPosterSrc;
+  PT.getPrepSteps = getPrepSteps;
   PT.HOWTO_STEPS = HOWTO_STEPS;
   PT.getHowToSteps = getHowToSteps;
   if (typeof module !== "undefined" && module.exports) {

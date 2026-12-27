@@ -2,80 +2,115 @@
 (function (root) {
   var PT = root.PT = root.PT || {};
 
-  // Realistic Start <-> Peak photo demo. Alternates frames every 1.4s; tap the photo to flip frames.
-  function ExerciseDemoPlayer(props) {
-    var ex = props.ex || {};
-    var paused = !!props.paused;
-    var hasMedia = !!(PT.demoImageSrc && PT.demoImageSrc(ex.id, 0));
-    var frameState = React.useState(0);
-    var frame = frameState[0], setFrame = frameState[1];
+  // Looping motion demo. Falls back to the Start/Peak photos if the video cannot play.
+  function MotionDemo(props) {
+    var id = props.id;
+    var name = props.name || "Exercise";
+    var compact = !!props.compact;
+    var videoSrc = PT.motionVideoSrc ? PT.motionVideoSrc(id) : null;
+    var poster = PT.motionPosterSrc ? PT.motionPosterSrc(id) : (PT.demoImageSrc ? PT.demoImageSrc(id, 0) : null);
+    var videoRef = React.useRef(null);
+    var pausedState = React.useState(false);
+    var paused = pausedState[0], setPaused = pausedState[1];
     var failedState = React.useState(false);
     var failed = failedState[0], setFailed = failedState[1];
 
-    React.useEffect(function () { setFrame(0); setFailed(false); }, [ex.id]);
+    React.useEffect(function () {
+      setPaused(false);
+      setFailed(false);
+    }, [id]);
 
     React.useEffect(function () {
-      if (paused || !hasMedia || failed) return;
-      var t = setInterval(function () { setFrame(function (f) { return f ? 0 : 1; }); }, 1400);
-      return function () { clearInterval(t); };
-    }, [paused, hasMedia, failed, ex.id]);
+      var v = videoRef.current;
+      if (!v || failed) return;
+      if (paused) v.pause();
+      else {
+        var play = v.play();
+        if (play && play.catch) play.catch(function () {});
+      }
+    }, [paused, failed, id, videoSrc]);
 
-    if (!hasMedia || failed) {
+    function toggle() { setPaused(function (v) { return !v; }); }
+
+    if (!videoSrc || failed) {
+      if (PT.ExerciseDemoPlayerLegacy) {
+        return <PT.ExerciseDemoPlayerLegacy ex={{ id: id, name: name }} paused={paused} onTogglePause={toggle} />;
+      }
       return (
-        <div className="howto-demo" data-testid="howto-demo">
-          <div className="howto-demo-fallback">
-            <div style={{ fontWeight: 700, marginBottom: "4px" }}>{ex.name}</div>
-            <div className="body-xs">Follow the step-by-step guide below for this move.</div>
-          </div>
+        <div className="howto-demo" data-testid={props.testId || "howto-demo"}>
+          {poster ? <img src={poster} alt={name} className="motion-poster-fallback" /> : <div className="howto-demo-fallback"><div style={{ fontWeight: 700 }}>{name}</div></div>}
         </div>
       );
     }
 
-    var src0 = PT.demoImageSrc(ex.id, 0);
-    var src1 = PT.demoImageSrc(ex.id, 1);
-    var phase = frame ? "Peak" : "Start";
-
     return (
-      <div className="howto-demo" data-testid="howto-demo" data-frame={frame} data-phase={phase}>
+      <div className={"howto-demo motion-demo" + (compact ? " is-compact" : "")} data-testid={props.testId || "howto-demo"} data-paused={paused ? "1" : "0"}>
         <button
           type="button"
-          className="howto-demo-photo"
-          data-testid="howto-demo-photo"
-          aria-label={"Showing " + phase + " position. Tap to switch between Start and Peak."}
-          onClick={function () { setFrame(function (f) { return f ? 0 : 1; }); }}
+          className="howto-demo-photo motion-demo-hit"
+          data-testid={(props.testId || "howto-demo") + "-tap"}
+          aria-label={(paused ? "Play" : "Pause") + " motion demo for " + name}
+          onClick={toggle}
         >
-          <img
-            src={src0}
-            alt={ex.name + " — start position"}
-            data-testid="howto-img-start"
-            className={"howto-demo-img" + (frame === 0 ? " is-active" : "")}
-            decoding="async"
-            onError={function () { setFailed(true); }}
-          />
-          <img
-            src={src1}
-            alt={ex.name + " — peak position"}
-            data-testid="howto-img-peak"
-            className={"howto-demo-img" + (frame === 1 ? " is-active" : "")}
-            decoding="async"
+          <video
+            ref={videoRef}
+            className="motion-demo-video"
+            data-testid={props.videoTestId || "motion-demo-video"}
+            src={videoSrc}
+            poster={poster || undefined}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
             onError={function () { setFailed(true); }}
           />
         </button>
-        <div className="howto-phase-pill" data-testid="howto-phase-pill" aria-live="polite">
-          <span className={"howto-phase-dot" + (frame === 0 ? " is-on" : "")}></span>
-          <span className={frame === 0 ? "is-current" : ""}>Start</span>
-          <span className="howto-phase-sep">↔</span>
-          <span className={frame === 1 ? "is-current" : ""}>Peak</span>
-          <span className={"howto-phase-dot" + (frame === 1 ? " is-on" : "")}></span>
-        </div>
         <button
           type="button"
           className="pill howto-demo-toggle"
-          data-testid="howto-anim-toggle"
-          onClick={props.onTogglePause}
+          data-testid={props.toggleTestId || "howto-anim-toggle"}
+          onClick={toggle}
         >
           {paused ? "Play" : "Pause"}
         </button>
+      </div>
+    );
+  }
+
+  function MoveDemoModal(props) {
+    var Icons = PT.Icons;
+    var move = props.move;
+    if (!move) return null;
+    var steps = PT.getPrepSteps ? PT.getPrepSteps(move.id, move.cue) : (move.cue ? [move.cue] : []);
+    return (
+      <div className="sheet-backdrop" data-testid="move-demo-modal" onClick={props.onClose}>
+        <div className="sheet-panel stack-md" style={{ maxHeight: "92vh" }} onClick={function (e) { e.stopPropagation(); }}>
+          <div className="row-between" style={{ alignItems: "flex-start" }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="row gap-6" style={{ marginBottom: "5px" }}>
+                <span className="badge badge-cobalt">{props.kind || "How to"}</span>
+                {move.duration && <span className="badge tabular">{move.duration}</span>}
+              </div>
+              <h2 className="h2" style={{ fontSize: "21px" }} data-testid="move-demo-name">{move.name}</h2>
+            </div>
+            <button type="button" className="btn-ghost" data-testid="close-move-demo" onClick={props.onClose} aria-label="Close">
+              <Icons.Close size={20} />
+            </button>
+          </div>
+          <MotionDemo id={move.id} name={move.name} testId="move-demo-player" videoTestId="move-demo-video" toggleTestId="move-demo-toggle" />
+          <div className="card stack-sm" style={{ padding: "14px", gap: "10px" }}>
+            <div className="eyebrow" style={{ color: "var(--cobalt)" }}>How to do it</div>
+            {steps.map(function (st, idx) {
+              return (
+                <div key={idx} className="row" style={{ alignItems: "flex-start", gap: "10px" }}>
+                  <span className="step-num-badge tabular">{idx + 1}</span>
+                  <div style={{ fontSize: "14px", lineHeight: 1.45, color: "var(--text)" }}>{st}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     );
   }
@@ -429,10 +464,9 @@
           {/* ── HOW TO TAB ── */}
           {tab === "howto" && (
             <div className="stack-md" data-testid="detail-howto-tab">
-              <ExerciseDemoPlayer
-                ex={ex}
-                paused={paused}
-                onTogglePause={function () { setPaused(function (v) { return !v; }); }}
+              <MotionDemo
+                id={ex.id}
+                name={ex.name}
               />
 
               <div className="howto-muscle-chips" data-testid="howto-muscle-chips">
@@ -494,5 +528,7 @@
     );
   }
 
+  PT.MotionDemo = MotionDemo;
+  PT.MoveDemoModal = MoveDemoModal;
   PT.ExerciseDetailModal = ExerciseDetailModal;
 })(typeof window !== "undefined" ? window : globalThis);

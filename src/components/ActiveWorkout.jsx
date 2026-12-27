@@ -120,6 +120,10 @@
     // Collapsible anatomy & warm-up ramp toggles
     var showAnatState = React.useState(true);
     var showAnat = showAnatState[0], setShowAnat = showAnatState[1];
+    var showDemoState = React.useState(true);
+    var showDemo = showDemoState[0], setShowDemo = showDemoState[1];
+    var moveDemoState = React.useState(null);
+    var moveDemo = moveDemoState[0], setMoveDemo = moveDemoState[1];
     var showRampState = React.useState(false);
     var showRamp = showRampState[0], setShowRamp = showRampState[1];
 
@@ -636,16 +640,16 @@
               {plan.warmups.map(function (w) {
                 var checked = !!wuDone[w.id];
                 return (
-                  <button
+                  <div
                     key={w.id}
-                    type="button"
                     className="card"
+                    data-testid={"warmup-card-" + w.id}
+                    onClick={function () { toggleWarmup(w.id); }}
                     style={{
                       textAlign: "left", padding: "15px 16px",
                       borderColor: checked ? "var(--green-border)" : "var(--border)",
                       background: checked ? "var(--green-soft)" : "var(--surface)"
                     }}
-                    onClick={function () { toggleWarmup(w.id); }}
                   >
                     <div className="row-between">
                       <div style={{ paddingRight: "12px" }}>
@@ -653,6 +657,13 @@
                         <div className="body-xs" style={{ marginTop: "3px" }}>{w.cue}</div>
                       </div>
                       <div className="row gap-8" style={{ flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="ex-info-btn"
+                          data-testid={"warmup-info-" + w.id}
+                          aria-label={"How to do " + w.name}
+                          onClick={function (e) { e.stopPropagation(); setMoveDemo({ move: w, kind: "Warm-Up" }); }}
+                        >i</button>
                         <span className="badge tabular">{w.duration}</span>
                         <div style={{
                           width: "28px", height: "28px", borderRadius: "99px",
@@ -664,12 +675,15 @@
                         </div>
                       </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           </div>
 
+          {moveDemo && PT.MoveDemoModal && (
+            <PT.MoveDemoModal move={moveDemo.move} kind={moveDemo.kind} onClose={function () { setMoveDemo(null); }} />
+          )}
           {renderExitSheet()}
           <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="begin-working-btn" onClick={function () { setPhase("working"); }}>
@@ -755,6 +769,15 @@
                 >
                   {showAnat ? "Hide Body" : "Muscles"}
                 </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  data-testid="toggle-inline-demo"
+                  style={{ fontSize: "12px", padding: "6px 10px", borderRadius: "10px", background: "var(--surface-2)" }}
+                  onClick={function () { setShowDemo(function (v) { return !v; }); }}
+                >
+                  {showDemo ? "Hide Demo" : "Show Demo"}
+                </button>
               </div>
             </div>
 
@@ -812,6 +835,16 @@
                   primaryMuscles={curEx.primaryMuscles || []}
                   secondaryMuscles={curEx.secondaryMuscles || []}
                 />
+              </div>
+            )}
+
+            {showDemo && PT.MotionDemo && (
+              <div className="card" data-testid="active-motion-demo" style={{ padding: "10px" }}>
+                <div className="row-between" style={{ marginBottom: "6px", padding: "0 4px" }}>
+                  <span className="eyebrow" style={{ color: "var(--cobalt)" }}>Motion Demo</span>
+                  <span className="body-xs">Loops so you can check your form</span>
+                </div>
+                <PT.MotionDemo id={curEx.id} name={curEx.name} compact={true} testId="active-demo-player" videoTestId="active-demo-video" toggleTestId="active-demo-toggle" />
               </div>
             )}
 
@@ -1375,30 +1408,48 @@
               {plan.cooldowns.map(function (c) {
                 var checked = !!cdDone[c.id];
                 return (
-                  <button
+                  <div
                     key={c.id}
-                    type="button"
                     className="card"
+                    data-testid={"cooldown-card-" + c.id}
+                    onClick={function () { toggleCooldown(c.id); }}
                     style={{
                       textAlign: "left", padding: "15px 16px",
                       borderColor: checked ? "var(--green-border)" : "var(--border)",
                       background: checked ? "var(--green-soft)" : "var(--surface)"
                     }}
-                    onClick={function () { toggleCooldown(c.id); }}
                   >
                     <div className="row-between">
                       <div style={{ paddingRight: "12px" }}>
                         <div style={{ fontSize: "16px", fontWeight: 700 }}>{c.name}</div>
                         <div className="body-xs" style={{ marginTop: "3px" }}>{c.cue}</div>
                       </div>
-                      <span className="badge tabular">{c.duration}</span>
+                      <div className="row gap-8" style={{ flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="ex-info-btn"
+                          data-testid={"cooldown-info-" + c.id}
+                          aria-label={"How to do " + c.name}
+                          onClick={function (e) { e.stopPropagation(); setMoveDemo({ move: c, kind: "Cool-Down" }); }}
+                        >i</button>
+                        <button
+                          type="button"
+                          className="badge tabular"
+                          data-testid={"cooldown-check-" + c.id}
+                          onClick={function () { toggleCooldown(c.id); }}
+                          style={{ border: "none" }}
+                        >{c.duration}</button>
+                      </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           </div>
 
+          {moveDemo && PT.MoveDemoModal && (
+            <PT.MoveDemoModal move={moveDemo.move} kind={moveDemo.kind} onClose={function () { setMoveDemo(null); }} />
+          )}
           <div className="rest-bar">
             <button type="button" className="btn-primary" data-testid="to-debrief-btn" onClick={function () { setPhase("debrief"); }}>
               Continue to 15-Sec Debrief <Icons.ChevronRight size={18} />

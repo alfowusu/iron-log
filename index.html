@@ -1453,6 +1453,27 @@ html[data-theme="dark"] {
   background: var(--border-strong);
 }
 
+/* Looping motion demos */
+.motion-demo-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: var(--surface-2);
+  border-radius: 14px;
+}
+.motion-demo .howto-demo-photo {
+  background: var(--surface-2);
+}
+.motion-demo.is-compact .motion-demo-video {
+  max-height: 220px;
+}
+.motion-poster-fallback {
+  width: 100%;
+  display: block;
+  border-radius: 14px;
+}
+
   </style>
 </head>
 <body>
@@ -2383,8 +2404,86 @@ html[data-theme="dark"] {
     return out;
   }
 
+
+  // Looping motion demos in media/motion/. Some warm-ups and cool-downs reuse a matching exercise clip.
+  var MOTION_ALIAS = {
+    wu_a1: "wu_walk", wu_b1: "wu_walk", wu_c1: "wu_walk", wu_d1: "wu_walk",
+    cd_a3: "cd_breath", cd_b3: "cd_breath", cd_c3: "cd_breath"
+  };
+  var MOTION_FILES = {
+    gym_goblet_squat:1, gym_leg_press:1, gym_back_squat:1, gym_box_squat:1,
+    home_bw_squat:1, home_tempo_squat:1, home_bulgarian_squat:1, home_wall_sit:1,
+    gym_db_rdl:1, gym_hip_thrust:1, gym_leg_curl:1, gym_kb_swing:1,
+    home_glute_bridge:1, home_single_leg_bridge:1, home_hamstring_walkout:1,
+    gym_db_bench:1, gym_incline_db_press:1, gym_machine_chest_press:1, gym_cable_flye:1,
+    home_incline_pushup:1, home_pushup:1, home_decline_pushup:1, home_floor_squeeze:1,
+    gym_db_ohp:1, gym_landmine_press:1, gym_lateral_raise:1, home_pike_pushup:1, home_wall_slide:1,
+    gym_cable_row:1, gym_db_row:1, gym_chest_supported_row:1, gym_face_pull:1,
+    home_prone_ytw:1, home_towel_row:1,
+    gym_lat_pulldown:1, gym_neutral_pulldown:1, gym_assisted_pullup:1,
+    home_floor_pullover:1, home_superman_pull:1,
+    gym_reverse_lunge:1, gym_step_up:1, gym_farmers_carry:1,
+    home_reverse_lunge:1, home_split_squat:1, home_march_hold:1,
+    gym_dead_bug:1, gym_pallof_press:1, gym_plank:1,
+    home_dead_bug:1, home_plank:1, home_side_plank:1,
+    gym_incline_walk:1, gym_bike_intervals:1, gym_rower_steady:1,
+    home_emom_cardio:1, home_brisk_walk:1,
+    wu_a2:1, wu_a3:1, wu_a4:1, wu_b2:1, wu_b3:1, wu_b4:1, wu_c2:1, wu_c3:1, wu_c4:1, wu_d2:1, wu_walk:1,
+    cd_a1:1, cd_a2:1, cd_b1:1, cd_b2:1, cd_c1:1, cd_c2:1, cd_d1:1, cd_d2:1, cd_breath:1
+  };
+
+  function motionKey(id) {
+    if (!id) return null;
+    var key = MOTION_ALIAS[id] || id;
+    return MOTION_FILES[key] ? key : null;
+  }
+  function motionVideoSrc(id) {
+    var key = motionKey(id);
+    return key ? ("./media/motion/" + key + ".mp4") : null;
+  }
+  function motionPosterSrc(id) {
+    var key = motionKey(id);
+    if (!key) return null;
+    return "./media/motion/" + key + ".webp";
+  }
+
+  var PREP_STEPS = {
+    wu_a1: ["Walk briskly or march in place for about 2 minutes.", "Swing your arms naturally and keep your breathing easy.", "Stop while you feel warm, not tired."],
+    wu_a2: ["Step into a long lunge and place both hands on the floor inside the front foot.", "Drop the back knee slightly, then rotate the inside arm up toward the ceiling.", "Return the hand down, stand, and switch sides."],
+    wu_a3: ["Stand tall and sweep both arms in smooth circles, forward then backward.", "Keep the circles controlled, not flung.", "Finish by squeezing your shoulder blades together for a second, then relax."],
+    wu_a4: ["Stand with feet about shoulder-width apart.", "Sit down into an easy bodyweight squat, chest tall.", "Stand back up smoothly and repeat for 8 relaxed reps."],
+    wu_b1: ["Use a light bike, row, or brisk march for about 2 minutes.", "Keep the pace easy enough to breathe through your nose or speak.", "Finish when your body feels warm."],
+    wu_b2: ["Stand tall with hands behind your head and a soft bend in the knees.", "Push your hips back and hinge until you feel the hamstrings load.", "Drive the hips forward to stand tall. Repeat for 10 smooth reps."],
+    wu_b3: ["Start in a half-kneeling or tall stance.", "Reach one arm overhead and gently open the upper back to the side.", "Return to center and switch sides."],
+    wu_b4: ["Lie on your back with knees bent and feet flat.", "Squeeze your glutes and lift your hips until your body is straight from knees to shoulders.", "Lower with control and repeat for 10 reps."],
+    wu_c1: ["Walk briskly or pedal an easy bike for about 2 minutes.", "Let your heart rate rise gradually.", "Keep it conversational."],
+    wu_c2: ["Step one foot back into a reverse lunge.", "Reach both arms overhead as you sink, keeping the front knee stacked.", "Stand and switch legs."],
+    wu_c3: ["Stand facing a wall, forearms on the wall if you have one.", "Slide your arms upward, then back down, keeping ribs down.", "Or sweep your arms out and up in a wide arc."],
+    wu_c4: ["Lie on your back with arms up and knees bent over hips.", "Lower the opposite arm and leg slowly while your low back stays gently pressed down.", "Return and switch sides."],
+    wu_d1: ["Start at an easy pace for about 3 minutes.", "Let breathing settle into a steady rhythm.", "Only build pace once you feel loose."],
+    wu_d2: ["Make slow circles with your ankles, then your hips.", "Add easy shoulder circles or arm sweeps.", "Keep every circle smooth and pain-free."],
+    cd_a1: ["Place a forearm on a doorway or wall, elbow about shoulder height.", "Step through or turn away gently until you feel the chest open.", "Hold about 30 seconds, then switch sides."],
+    cd_a2: ["Kneel on one knee with the other foot forward.", "Tuck your pelvis slightly and shift forward until the front of the back hip stretches.", "Hold about 30 seconds, then switch sides."],
+    cd_a3: ["Sit or stand tall and relax your shoulders.", "Breathe in through your nose for 4 seconds.", "Breathe out slowly for 6 seconds, for about 60 seconds."],
+    cd_b1: ["Sit with one leg long, or stand and hinge slightly.", "Reach toward the toes of the straight leg with a long spine.", "Hold about 30 seconds without bouncing, then switch sides."],
+    cd_b2: ["Kneel and sit your hips back toward your heels.", "Reach your fingertips forward and let your chest sink.", "Breathe slowly and hold about 45 seconds."],
+    cd_b3: ["Sit or stand tall and relax your shoulders.", "Inhale through your nose for 4 seconds.", "Exhale slowly for 6 seconds, for about 60 seconds."],
+    cd_c1: ["Lie on your back and cross one ankle over the opposite knee.", "Draw the uncrossed thigh toward you until you feel the glute stretch.", "Hold about 30 seconds, then switch sides."],
+    cd_c2: ["Bring one arm straight across your chest.", "Use the other arm to hug it gently closer, shoulders down.", "Hold about 30 seconds, then switch sides."],
+    cd_c3: ["Sit or stand tall and relax your shoulders.", "Inhale through your nose for 4 seconds.", "Exhale slowly for 6 seconds, for about 60 seconds."],
+    cd_d1: ["Walk easily for about 2 minutes.", "Let your heart rate come down gradually.", "Keep breathing slow and relaxed."],
+    cd_d2: ["Stand facing a wall and step one foot back.", "Keep the back heel down and the back knee straight to stretch the calf.", "Then do the kneeling hip-flexor stretch. Hold about 30 seconds each side."]
+  };
+  function getPrepSteps(id, fallbackCue) {
+    if (PREP_STEPS[id]) return PREP_STEPS[id].slice();
+    return fallbackCue ? [fallbackCue] : [];
+  }
+
   PT.DEMO_MEDIA = DEMO_MEDIA;
   PT.demoImageSrc = demoImageSrc;
+  PT.motionVideoSrc = motionVideoSrc;
+  PT.motionPosterSrc = motionPosterSrc;
+  PT.getPrepSteps = getPrepSteps;
   PT.HOWTO_STEPS = HOWTO_STEPS;
   PT.getHowToSteps = getHowToSteps;
   if (typeof module !== "undefined" && module.exports) {
@@ -6761,102 +6860,178 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
 /* components/ExerciseDetailModal.jsx */
 (function (root) {
   var PT = root.PT = root.PT || {};
-  function ExerciseDemoPlayer(props) {
-    var ex = props.ex || {};
-    var paused = !!props.paused;
-    var hasMedia = !!(PT.demoImageSrc && PT.demoImageSrc(ex.id, 0));
-    var frameState = React.useState(0);
-    var frame = frameState[0],
-      setFrame = frameState[1];
+  function MotionDemo(props) {
+    var id = props.id;
+    var name = props.name || "Exercise";
+    var compact = !!props.compact;
+    var videoSrc = PT.motionVideoSrc ? PT.motionVideoSrc(id) : null;
+    var poster = PT.motionPosterSrc ? PT.motionPosterSrc(id) : PT.demoImageSrc ? PT.demoImageSrc(id, 0) : null;
+    var videoRef = React.useRef(null);
+    var pausedState = React.useState(false);
+    var paused = pausedState[0],
+      setPaused = pausedState[1];
     var failedState = React.useState(false);
     var failed = failedState[0],
       setFailed = failedState[1];
     React.useEffect(function () {
-      setFrame(0);
+      setPaused(false);
       setFailed(false);
-    }, [ex.id]);
+    }, [id]);
     React.useEffect(function () {
-      if (paused || !hasMedia || failed) return;
-      var t = setInterval(function () {
-        setFrame(function (f) {
-          return f ? 0 : 1;
+      var v = videoRef.current;
+      if (!v || failed) return;
+      if (paused) v.pause();else {
+        var play = v.play();
+        if (play && play.catch) play.catch(function () {});
+      }
+    }, [paused, failed, id, videoSrc]);
+    function toggle() {
+      setPaused(function (v) {
+        return !v;
+      });
+    }
+    if (!videoSrc || failed) {
+      if (PT.ExerciseDemoPlayerLegacy) {
+        return React.createElement(PT.ExerciseDemoPlayerLegacy, {
+          ex: {
+            id: id,
+            name: name
+          },
+          paused: paused,
+          onTogglePause: toggle
         });
-      }, 1400);
-      return function () {
-        clearInterval(t);
-      };
-    }, [paused, hasMedia, failed, ex.id]);
-    if (!hasMedia || failed) {
+      }
       return React.createElement("div", {
         className: "howto-demo",
-        "data-testid": "howto-demo"
-      }, React.createElement("div", {
+        "data-testid": props.testId || "howto-demo"
+      }, poster ? React.createElement("img", {
+        src: poster,
+        alt: name,
+        className: "motion-poster-fallback"
+      }) : React.createElement("div", {
         className: "howto-demo-fallback"
       }, React.createElement("div", {
         style: {
-          fontWeight: 700,
-          marginBottom: "4px"
+          fontWeight: 700
         }
-      }, ex.name), React.createElement("div", {
-        className: "body-xs"
-      }, "Follow the step-by-step guide below for this move.")));
+      }, name)));
     }
-    var src0 = PT.demoImageSrc(ex.id, 0);
-    var src1 = PT.demoImageSrc(ex.id, 1);
-    var phase = frame ? "Peak" : "Start";
     return React.createElement("div", {
-      className: "howto-demo",
-      "data-testid": "howto-demo",
-      "data-frame": frame,
-      "data-phase": phase
+      className: "howto-demo motion-demo" + (compact ? " is-compact" : ""),
+      "data-testid": props.testId || "howto-demo",
+      "data-paused": paused ? "1" : "0"
     }, React.createElement("button", {
       type: "button",
-      className: "howto-demo-photo",
-      "data-testid": "howto-demo-photo",
-      "aria-label": "Showing " + phase + " position. Tap to switch between Start and Peak.",
-      onClick: function () {
-        setFrame(function (f) {
-          return f ? 0 : 1;
-        });
-      }
-    }, React.createElement("img", {
-      src: src0,
-      alt: ex.name + " — start position",
-      "data-testid": "howto-img-start",
-      className: "howto-demo-img" + (frame === 0 ? " is-active" : ""),
-      decoding: "async",
+      className: "howto-demo-photo motion-demo-hit",
+      "data-testid": (props.testId || "howto-demo") + "-tap",
+      "aria-label": (paused ? "Play" : "Pause") + " motion demo for " + name,
+      onClick: toggle
+    }, React.createElement("video", {
+      ref: videoRef,
+      className: "motion-demo-video",
+      "data-testid": props.videoTestId || "motion-demo-video",
+      src: videoSrc,
+      poster: poster || undefined,
+      autoPlay: true,
+      loop: true,
+      muted: true,
+      playsInline: true,
+      preload: "metadata",
       onError: function () {
         setFailed(true);
       }
-    }), React.createElement("img", {
-      src: src1,
-      alt: ex.name + " — peak position",
-      "data-testid": "howto-img-peak",
-      className: "howto-demo-img" + (frame === 1 ? " is-active" : ""),
-      decoding: "async",
-      onError: function () {
-        setFailed(true);
-      }
-    })), React.createElement("div", {
-      className: "howto-phase-pill",
-      "data-testid": "howto-phase-pill",
-      "aria-live": "polite"
-    }, React.createElement("span", {
-      className: "howto-phase-dot" + (frame === 0 ? " is-on" : "")
-    }), React.createElement("span", {
-      className: frame === 0 ? "is-current" : ""
-    }, "Start"), React.createElement("span", {
-      className: "howto-phase-sep"
-    }, "\u2194"), React.createElement("span", {
-      className: frame === 1 ? "is-current" : ""
-    }, "Peak"), React.createElement("span", {
-      className: "howto-phase-dot" + (frame === 1 ? " is-on" : "")
     })), React.createElement("button", {
       type: "button",
       className: "pill howto-demo-toggle",
-      "data-testid": "howto-anim-toggle",
-      onClick: props.onTogglePause
+      "data-testid": props.toggleTestId || "howto-anim-toggle",
+      onClick: toggle
     }, paused ? "Play" : "Pause"));
+  }
+  function MoveDemoModal(props) {
+    var Icons = PT.Icons;
+    var move = props.move;
+    if (!move) return null;
+    var steps = PT.getPrepSteps ? PT.getPrepSteps(move.id, move.cue) : move.cue ? [move.cue] : [];
+    return React.createElement("div", {
+      className: "sheet-backdrop",
+      "data-testid": "move-demo-modal",
+      onClick: props.onClose
+    }, React.createElement("div", {
+      className: "sheet-panel stack-md",
+      style: {
+        maxHeight: "92vh"
+      },
+      onClick: function (e) {
+        e.stopPropagation();
+      }
+    }, React.createElement("div", {
+      className: "row-between",
+      style: {
+        alignItems: "flex-start"
+      }
+    }, React.createElement("div", {
+      style: {
+        minWidth: 0,
+        flex: 1
+      }
+    }, React.createElement("div", {
+      className: "row gap-6",
+      style: {
+        marginBottom: "5px"
+      }
+    }, React.createElement("span", {
+      className: "badge badge-cobalt"
+    }, props.kind || "How to"), move.duration && React.createElement("span", {
+      className: "badge tabular"
+    }, move.duration)), React.createElement("h2", {
+      className: "h2",
+      style: {
+        fontSize: "21px"
+      },
+      "data-testid": "move-demo-name"
+    }, move.name)), React.createElement("button", {
+      type: "button",
+      className: "btn-ghost",
+      "data-testid": "close-move-demo",
+      onClick: props.onClose,
+      "aria-label": "Close"
+    }, React.createElement(Icons.Close, {
+      size: 20
+    }))), React.createElement(MotionDemo, {
+      id: move.id,
+      name: move.name,
+      testId: "move-demo-player",
+      videoTestId: "move-demo-video",
+      toggleTestId: "move-demo-toggle"
+    }), React.createElement("div", {
+      className: "card stack-sm",
+      style: {
+        padding: "14px",
+        gap: "10px"
+      }
+    }, React.createElement("div", {
+      className: "eyebrow",
+      style: {
+        color: "var(--cobalt)"
+      }
+    }, "How to do it"), steps.map(function (st, idx) {
+      return React.createElement("div", {
+        key: idx,
+        className: "row",
+        style: {
+          alignItems: "flex-start",
+          gap: "10px"
+        }
+      }, React.createElement("span", {
+        className: "step-num-badge tabular"
+      }, idx + 1), React.createElement("div", {
+        style: {
+          fontSize: "14px",
+          lineHeight: 1.45,
+          color: "var(--text)"
+        }
+      }, st));
+    }))));
   }
   function ScrubbableProgressChart(props) {
     var points = props.points || [];
@@ -7420,14 +7595,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     })), tab === "howto" && React.createElement("div", {
       className: "stack-md",
       "data-testid": "detail-howto-tab"
-    }, React.createElement(ExerciseDemoPlayer, {
-      ex: ex,
-      paused: paused,
-      onTogglePause: function () {
-        setPaused(function (v) {
-          return !v;
-        });
-      }
+    }, React.createElement(MotionDemo, {
+      id: ex.id,
+      name: ex.name
     }), React.createElement("div", {
       className: "howto-muscle-chips",
       "data-testid": "howto-muscle-chips"
@@ -7521,6 +7691,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onClick: handleSaveNote
     }, "Save Pinned Note")))));
   }
+  PT.MotionDemo = MotionDemo;
+  PT.MoveDemoModal = MoveDemoModal;
   PT.ExerciseDetailModal = ExerciseDetailModal;
 })(typeof window !== "undefined" ? window : globalThis);
 
@@ -9690,6 +9862,12 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     var showAnatState = React.useState(true);
     var showAnat = showAnatState[0],
       setShowAnat = showAnatState[1];
+    var showDemoState = React.useState(true);
+    var showDemo = showDemoState[0],
+      setShowDemo = showDemoState[1];
+    var moveDemoState = React.useState(null);
+    var moveDemo = moveDemoState[0],
+      setMoveDemo = moveDemoState[1];
     var showRampState = React.useState(false);
     var showRamp = showRampState[0],
       setShowRamp = showRampState[1];
@@ -10300,18 +10478,18 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         className: "stack-sm"
       }, plan.warmups.map(function (w) {
         var checked = !!wuDone[w.id];
-        return React.createElement("button", {
+        return React.createElement("div", {
           key: w.id,
-          type: "button",
           className: "card",
+          "data-testid": "warmup-card-" + w.id,
+          onClick: function () {
+            toggleWarmup(w.id);
+          },
           style: {
             textAlign: "left",
             padding: "15px 16px",
             borderColor: checked ? "var(--green-border)" : "var(--border)",
             background: checked ? "var(--green-soft)" : "var(--surface)"
-          },
-          onClick: function () {
-            toggleWarmup(w.id);
           }
         }, React.createElement("div", {
           className: "row-between"
@@ -10334,7 +10512,19 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           style: {
             flexShrink: 0
           }
-        }, React.createElement("span", {
+        }, React.createElement("button", {
+          type: "button",
+          className: "ex-info-btn",
+          "data-testid": "warmup-info-" + w.id,
+          "aria-label": "How to do " + w.name,
+          onClick: function (e) {
+            e.stopPropagation();
+            setMoveDemo({
+              move: w,
+              kind: "Warm-Up"
+            });
+          }
+        }, "i"), React.createElement("span", {
           className: "badge tabular"
         }, w.duration), React.createElement("div", {
           style: {
@@ -10351,7 +10541,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }, checked && React.createElement(Icons.Check, {
           size: 15
         })))));
-      }))), renderExitSheet(), React.createElement("div", {
+      }))), moveDemo && PT.MoveDemoModal && React.createElement(PT.MoveDemoModal, {
+        move: moveDemo.move,
+        kind: moveDemo.kind,
+        onClose: function () {
+          setMoveDemo(null);
+        }
+      }), renderExitSheet(), React.createElement("div", {
         className: "rest-bar"
       }, React.createElement("button", {
         type: "button",
@@ -10510,7 +10706,22 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
             return !v;
           });
         }
-      }, showAnat ? "Hide Body" : "Muscles"))), curItem.stepDownInfo && React.createElement("div", {
+      }, showAnat ? "Hide Body" : "Muscles"), React.createElement("button", {
+        type: "button",
+        className: "btn-ghost",
+        "data-testid": "toggle-inline-demo",
+        style: {
+          fontSize: "12px",
+          padding: "6px 10px",
+          borderRadius: "10px",
+          background: "var(--surface-2)"
+        },
+        onClick: function () {
+          setShowDemo(function (v) {
+            return !v;
+          });
+        }
+      }, showDemo ? "Hide Demo" : "Show Demo"))), curItem.stepDownInfo && React.createElement("div", {
         className: "coach-note",
         "data-testid": "active-stepdown-note",
         style: {
@@ -10603,6 +10814,32 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         compact: true,
         primaryMuscles: curEx.primaryMuscles || [],
         secondaryMuscles: curEx.secondaryMuscles || []
+      })), showDemo && PT.MotionDemo && React.createElement("div", {
+        className: "card",
+        "data-testid": "active-motion-demo",
+        style: {
+          padding: "10px"
+        }
+      }, React.createElement("div", {
+        className: "row-between",
+        style: {
+          marginBottom: "6px",
+          padding: "0 4px"
+        }
+      }, React.createElement("span", {
+        className: "eyebrow",
+        style: {
+          color: "var(--cobalt)"
+        }
+      }, "Motion Demo"), React.createElement("span", {
+        className: "body-xs"
+      }, "Loops so you can check your form")), React.createElement(PT.MotionDemo, {
+        id: curEx.id,
+        name: curEx.name,
+        compact: true,
+        testId: "active-demo-player",
+        videoTestId: "active-demo-video",
+        toggleTestId: "active-demo-toggle"
       })), React.createElement("div", {
         className: "card stack-sm",
         style: {
@@ -11456,18 +11693,18 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         className: "stack-sm"
       }, plan.cooldowns.map(function (c) {
         var checked = !!cdDone[c.id];
-        return React.createElement("button", {
+        return React.createElement("div", {
           key: c.id,
-          type: "button",
           className: "card",
+          "data-testid": "cooldown-card-" + c.id,
+          onClick: function () {
+            toggleCooldown(c.id);
+          },
           style: {
             textAlign: "left",
             padding: "15px 16px",
             borderColor: checked ? "var(--green-border)" : "var(--border)",
             background: checked ? "var(--green-soft)" : "var(--surface)"
-          },
-          onClick: function () {
-            toggleCooldown(c.id);
           }
         }, React.createElement("div", {
           className: "row-between"
@@ -11485,10 +11722,41 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           style: {
             marginTop: "3px"
           }
-        }, c.cue)), React.createElement("span", {
-          className: "badge tabular"
-        }, c.duration)));
-      }))), React.createElement("div", {
+        }, c.cue)), React.createElement("div", {
+          className: "row gap-8",
+          style: {
+            flexShrink: 0
+          }
+        }, React.createElement("button", {
+          type: "button",
+          className: "ex-info-btn",
+          "data-testid": "cooldown-info-" + c.id,
+          "aria-label": "How to do " + c.name,
+          onClick: function (e) {
+            e.stopPropagation();
+            setMoveDemo({
+              move: c,
+              kind: "Cool-Down"
+            });
+          }
+        }, "i"), React.createElement("button", {
+          type: "button",
+          className: "badge tabular",
+          "data-testid": "cooldown-check-" + c.id,
+          onClick: function () {
+            toggleCooldown(c.id);
+          },
+          style: {
+            border: "none"
+          }
+        }, c.duration))));
+      }))), moveDemo && PT.MoveDemoModal && React.createElement(PT.MoveDemoModal, {
+        move: moveDemo.move,
+        kind: moveDemo.kind,
+        onClose: function () {
+          setMoveDemo(null);
+        }
+      }), React.createElement("div", {
         className: "rest-bar"
       }, React.createElement("button", {
         type: "button",

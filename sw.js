@@ -1,6 +1,6 @@
 // Personal Trainer service worker: works offline after the first visit.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'pt-v16';
+const VERSION = 'pt-v17';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './vendor/react.production.min.js', './vendor/react-dom.production.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js'];
@@ -19,6 +19,14 @@ self.addEventListener('fetch', e => {
       url.pathname.indexOf('/__/auth/') !== -1) {
     return;
   }
+  // Motion clips: never intercept. iOS Safari video uses Range requests, and a cached 200 would break seeking/playback.
+  if (url.origin === location.origin && url.pathname.indexOf('/media/motion/') !== -1) {
+    return;
+  }
+  if (req.headers && req.headers.get('range')) {
+    return;
+  }
+
   if (url.origin === location.origin && url.pathname.indexOf('/media/exercises/') !== -1) {
     // Exercise demo photos: cache first (they never change within a version), then fill the cache on demand.
     e.respondWith(caches.open(VERSION).then(function (c) {
