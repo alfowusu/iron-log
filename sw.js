@@ -1,9 +1,10 @@
 // Personal Trainer service worker: works offline after the first visit.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'pt-v21';
+const VERSION = 'pt-v22';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './vendor/react.production.min.js', './vendor/react-dom.production.min.js',
-  './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js'];
+  './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js',
+  './media/anatomy/front.webp?v=pt-v22', './media/anatomy/back.webp?v=pt-v22'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -27,7 +28,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  if (url.origin === location.origin && url.pathname.indexOf('/media/exercises/') !== -1) {
+  if (url.origin === location.origin && url.pathname.indexOf('/media/exercises/') !== -1 || url.pathname.indexOf('/media/anatomy/') !== -1) {
     // Exercise demo photos: cache first (they never change within a version), then fill the cache on demand.
     e.respondWith(caches.open(VERSION).then(function (c) {
       return c.match(req).then(function (hit) {

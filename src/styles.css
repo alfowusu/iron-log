@@ -1458,3 +1458,89 @@ html[data-theme="dark"] {
   display: block;
   border-radius: 14px;
 }
+
+/* ── pt-v22 PHOTOREALISTIC ANATOMY + ANIMATED MUSCLE HIGHLIGHTS ── */
+.anatomy-photo .anatomy-svg {
+  overflow: visible;
+}
+.anatomy-photo .anatomy-base {
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+}
+html[data-theme="dark"] .anatomy-photo .anatomy-base {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+.anatomy-highlights {
+  isolation: isolate;
+}
+.anat-muscle {
+  fill-opacity: 0;
+  stroke: none;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  transition: fill-opacity 0.25s ease, opacity 0.25s ease;
+}
+.anat-muscle.is-interactive {
+  pointer-events: all;
+  cursor: pointer;
+}
+.anat-idle.is-interactive {
+  fill-opacity: 0.001;
+}
+.anat-muscle:focus {
+  outline: none;
+}
+.anat-primary {
+  fill-opacity: 0.62;
+  stroke: rgba(255, 90, 31, 0.85);
+  animation: musclePulse 2.4s ease-in-out infinite;
+}
+.anat-secondary {
+  fill-opacity: 0.5;
+  stroke: rgba(59, 130, 246, 0.7);
+  animation: muscleShimmer 3.2s ease-in-out infinite;
+}
+.anat-heat1 { fill-opacity: 0.46; }
+.anat-heat2 { fill-opacity: 0.58; }
+.anat-heat3 { fill-opacity: 0.64; }
+.anat-heat4 {
+  fill-opacity: 0.7;
+  animation: musclePulse 2.4s ease-in-out infinite;
+}
+.anat-muscle.is-dimmed {
+  opacity: 0.45;
+}
+.anat-muscle.is-selected {
+  stroke: var(--text);
+  stroke-width: 3.4;
+  fill-opacity: 0.78;
+  animation: none;
+}
+@keyframes musclePulse {
+  0%, 100% {
+    fill-opacity: 0.5;
+    filter: drop-shadow(0 0 0 rgba(255, 90, 31, 0));
+  }
+  50% {
+    fill-opacity: 0.74;
+    filter: drop-shadow(0 0 7px rgba(255, 90, 31, 0.75));
+  }
+}
+@keyframes muscleShimmer {
+  0%, 100% {
+    fill-opacity: 0.4;
+    filter: drop-shadow(0 0 0 rgba(59, 130, 246, 0));
+  }
+  50% {
+    fill-opacity: 0.6;
+    filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.65));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anat-primary,
+  .anat-secondary,
+  .anat-heat4 {
+    animation: none;
+  }
+}
