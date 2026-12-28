@@ -413,12 +413,12 @@
   }
   function motionVideoSrc(id) {
     var key = motionKey(id);
-    return key ? ("./media/motion/" + key + ".mp4?v=pt-v18") : null;
+    return key ? ("./media/motion/" + key + ".mp4?v=pt-v19") : null;
   }
   function motionPosterSrc(id) {
     var key = motionKey(id);
     if (!key) return null;
-    return "./media/motion/" + key + ".webp?v=pt-v18";
+    return "./media/motion/" + key + ".webp?v=pt-v19";
   }
 
   var PREP_STEPS = {
